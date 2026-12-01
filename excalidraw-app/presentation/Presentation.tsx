@@ -259,6 +259,43 @@ export function PresentationScene(props: {
     setExcalidrawAPI(api);
   }, []);
 
+  const goToSlide = useCallback(
+    (index: number) => {
+      if (
+        animationStartTime === null &&
+        index !== frameIndex &&
+        index >= 0 &&
+        index < frames.length
+      ) {
+        renderFrame(index);
+      }
+    },
+    [frameIndex, frames.length, renderFrame],
+  );
+
+  // Lousa: painel de passos (P) e barra de navegação (B)
+  const [showSteps, setShowSteps] = useState(true);
+  const [showBar, setShowBar] = useState(true);
+  useEffect(() => {
+    const handleToggle = (e: KeyboardEvent) => {
+      const key = e.key.toLowerCase();
+      if (key === "p") {
+        setShowSteps((v) => !v);
+      } else if (key === "b") {
+        setShowBar((v) => !v);
+      } else if (e.key === "Home") {
+        goToSlide(0);
+      } else if (e.key === "End") {
+        goToSlide(frames.length - 1);
+      }
+    };
+    document.addEventListener("keydown", handleToggle, true);
+    return () => document.removeEventListener("keydown", handleToggle, true);
+  }, [frames.length, goToSlide]);
+
+  const stepName = (frame: ExcalidrawFrameElement, index: number) =>
+    (frame.name || `Passo ${index + 1}`).replace(/^\s*\d+\s*[-.:)]\s*/, "");
+
   // Render
   return (
     <div className="presentation-presentation" ref={presentationSceneDiv}>
@@ -267,6 +304,77 @@ export function PresentationScene(props: {
         <div className="presentation-overlay" onClick={prevSlide}></div>
         <div className="presentation-overlay" onClick={nextSlide}></div>
       </div>
+
+      {showSteps && (
+        <nav className="lousa-steps" aria-label="Passos">
+          <div className="lousa-steps__title">passos</div>
+          <ol>
+            {frames.map((frame, index) => (
+              <li
+                key={frame.id}
+                className={
+                  index === frameIndex
+                    ? "is-current"
+                    : index < frameIndex
+                    ? "is-done"
+                    : ""
+                }
+              >
+                <button type="button" onClick={() => goToSlide(index)}>
+                  <span className="lousa-steps__num">{index + 1}</span>
+                  <span className="lousa-steps__name">
+                    {stepName(frame, index)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+
+      {showBar && (
+        <div className="lousa-bar" role="toolbar" aria-label="Navegação">
+          <button
+            type="button"
+            className="lousa-bar__arrow"
+            onClick={prevSlide}
+            disabled={frameIndex === 0}
+            aria-label="Passo anterior"
+          >
+            ←
+          </button>
+          <div className="lousa-bar__dots">
+            {frames.map((frame, index) => (
+              <button
+                type="button"
+                key={frame.id}
+                title={stepName(frame, index)}
+                aria-label={`Ir para o passo ${index + 1}`}
+                className={
+                  index === frameIndex
+                    ? "lousa-dot is-current"
+                    : index < frameIndex
+                    ? "lousa-dot is-done"
+                    : "lousa-dot"
+                }
+                onClick={() => goToSlide(index)}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            className="lousa-bar__arrow"
+            onClick={nextSlide}
+            disabled={frameIndex === frames.length - 1}
+            aria-label="Próximo passo"
+          >
+            →
+          </button>
+          <span className="lousa-bar__count">
+            {frameIndex + 1} / {frames.length}
+          </span>
+        </div>
+      )}
 
       {/* We want the canvas to be in a div that has the exact same size as the scaled (zoomed in) frame */}
       {/* The rest is going to be black through the outer div */}

@@ -1,66 +1,39 @@
-# Excalidraw Smart Presentation
+# Lousa
 
-Create dynamic, animated presentations directly within Excalidraw.
+Lousa de apresentações em modo escuro, com cara de quadro desenhado à mão. É um fork do [Excalidraw Smart Presentation](README-original.md), que por sua vez é um fork do [Excalidraw](https://github.com/excalidraw/excalidraw) (licença MIT, ver `LICENSE`).
 
-This tool allows you to define **frames** as slides, automatically animating elements that persist between frames. It enables seamless transitions and a structured way to present ideas visually.
+![Passo 7 da aula de exemplo](exemplos/hc-auditor-passo-7.png)
 
-https://github.com/user-attachments/assets/62033fca-03ca-489f-aeeb-5d51331deac9
+## O que muda em relação ao Excalidraw
 
-**Presentation source:** Available in [`./presentation-docs`](./presentation-docs).
+- **Modo escuro de verdade.** O Excalidraw normal inverte as cores no modo escuro; aqui não. Cada elemento aparece com a cor gravada no arquivo (giz claro sobre fundo escuro).
+- **Cores de lousa** como padrão: giz `#e9ecef`, verde `#69db7c`, amarelo `#ffd43b`, azul `#4dabf7`, vermelho `#ff8787`, fundo `#121417`.
+- **Apresentação por passos**, com:
+  - painel **"passos"** no canto direito, mostrando o passo atual em verde (clique para pular);
+  - **barra embaixo**, com pontinhos, setas e contador;
+  - **transição suave** (550 ms, entra e sai devagar). Peças que existem nos dois passos se movem, as novas surgem e as que saem somem.
 
-## How to Use
+## Como rodar no seu PC
 
-1. **Create Frames:**
+Precisa do Node 20 ou mais novo e do Yarn 1 (`npm install -g yarn`).
 
-   - Use the **Frame tool** (`f` key, toolbar, or command palette).
-   - Each frame represents a slide.
+```bash
+yarn        # instala as dependências (só na primeira vez, ~1 min)
+yarn start  # abre em http://localhost:3000
+```
 
-2. **Define Slide Order:**
+## Como apresentar
 
-   - Frames are ordered based on their **y-axis position**.
+1. Abra uma aula: menu (canto superior esquerdo) > **Open** > `exemplos/hc-auditor.excalidraw`.
+2. Clique em **Present** (canto inferior direito). A apresentação abre numa aba nova.
+3. Teclas: `→` e `←` avançam e voltam, `Home` e `End` vão para o primeiro e o último passo, `P` mostra ou esconde o painel de passos, `B` mostra ou esconde a barra.
 
-3. **Animations:**
+## Como uma aula é montada (para pessoas e IAs)
 
-   - Elements that are duplicated from one frame to the other are animated on slide transition by interpolating the changes in their properties.
-   - This behavior can be customized (see below).
+- Cada **moldura** (frame) é um passo. A ordem é de cima para baixo. O nome da moldura vira o nome no painel (o número inicial, como `03 - `, é retirado).
+- Para a lousa "ir sendo preenchida", cada passo repete as peças do passo anterior e acrescenta as novas.
+- Peças com o mesmo `customData.name` em dois passos seguidos são tratadas como a mesma peça e se movem ou mudam de cor na transição.
+- Use as cores de lousa acima e a fonte `fontFamily: 5` (Excalifont, traço à mão).
+- Exemplo de gerador: `scripts/lousa/gerar_aula_exemplo.py` (gera `exemplos/hc-auditor.excalidraw`).
 
-4. **Present Your Slides:**
-
-   - Click **"Present"** in the bottom-right corner (also accessible via the command palette or menu).
-   - Navigate using `→` / `←` arrow keys, or click the sides of the presentation.
-
-https://github.com/user-attachments/assets/7920f88c-01c0-4b3f-8620-13bd5ae86d03
-
-## Tips & Tricks
-
-- **Start from a Specific Slide:**
-
-  - Select a frame, then click **"Present"**.
-
-- **Maintain a 16:9 Aspect Ratio or any exact size:**
-
-  - Edit frame size via **"Canvas & Shape Properties"** (`Alt + /` or command palette).
-
-- **Duplicate an element into the exact same position in the next frame:**
-
-  - Select an element, then press **`Ctrl + Shift + D`**
-  - Or use **"Duplicate into next frame"** from the command palette.
-
-https://github.com/user-attachments/assets/05e9a464-6e82-492b-9961-af0500822534
-
-- **Fix Unintended Animations:**
-
-  - Elements with the **same name** in consecutive frames are animated.
-  - Elements are given the same name on duplication, hence why duplicated elements are animated.
-  - Rename elements in **"Canvas & Shape Properties"** to prevent unwanted animations or to animate different elements.
-
-https://github.com/user-attachments/assets/6f5cc273-15b3-4c63-aa4c-2b67f6051e03
-
-## Current Limitations
-
-- Animation duration (300 ms) and type (linear) are not customizable.
-- Can't create shareable links.
-
-## Other demos
-
-[Excalidraw freedraw tool presentation](https://www.youtube.com/watch?v=DLzGZTuciMo)
+Os próximos passos do projeto estão em [PLANO.md](PLANO.md).

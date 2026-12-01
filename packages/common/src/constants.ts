@@ -4,7 +4,7 @@ import type {
 } from "@excalidraw/element/types";
 import type { AppProps, AppState } from "@excalidraw/excalidraw/types";
 
-import { COLOR_PALETTE } from "./colors";
+import { COLOR_PALETTE, LOUSA_COLORS } from "./colors";
 
 export const isDarwin = /Mac|iPod|iPhone|iPad/.test(navigator.platform);
 export const isWindows = /^Win/.test(navigator.platform);
@@ -307,7 +307,8 @@ export const IDLE_THRESHOLD = 60_000;
 export const ACTIVE_THRESHOLD = 3_000;
 
 // duplicates --theme-filter, should be removed soon
-export const THEME_FILTER = "invert(93%) hue-rotate(180deg)";
+// Lousa: o modo escuro não inverte as cores; cada elemento aparece com a cor gravada.
+export const THEME_FILTER = "none";
 
 export const URL_QUERY_KEYS = {
   addLibrary: "addLibrary",
@@ -429,7 +430,7 @@ export const DEFAULT_ELEMENT_PROPS: {
   opacity: ExcalidrawElement["opacity"];
   locked: ExcalidrawElement["locked"];
 } = {
-  strokeColor: COLOR_PALETTE.black,
+  strokeColor: LOUSA_COLORS.chalk,
   backgroundColor: COLOR_PALETTE.transparent,
   fillStyle: "solid",
   strokeWidth: 2,

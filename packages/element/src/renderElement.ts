@@ -77,8 +77,8 @@ import type { RoughCanvas } from "roughjs/bin/canvas";
 // as a temp hack to make images in dark theme look closer to original
 // color scheme (it's still not quite there and the colors look slightly
 // desatured, alas...)
-export const IMAGE_INVERT_FILTER =
-  "invert(100%) hue-rotate(180deg) saturate(1.25)";
+// Lousa: imagens também não são invertidas no modo escuro.
+export const IMAGE_INVERT_FILTER = "none";
 
 const isPendingImageElement = (
   element: ExcalidrawElement,

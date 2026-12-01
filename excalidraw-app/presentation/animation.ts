@@ -183,7 +183,10 @@ const progressAnimation = (
 };
 
 export let animationStartTime: number | null = null;
-const ANIMATION_DURATION_MS = 300;
+// Lousa: transição um pouco mais longa e suave (entra e sai devagar)
+const ANIMATION_DURATION_MS = 550;
+const easeInOutCubic = (t: number) =>
+  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 export const animate = (
   timestamp: number,
@@ -195,7 +198,7 @@ export const animate = (
     animationStartTime = timestamp;
   }
   const elapsed = timestamp - animationStartTime;
-  const progress = Math.min(elapsed / ANIMATION_DURATION_MS, 1);
+  const progress = easeInOutCubic(Math.min(elapsed / ANIMATION_DURATION_MS, 1));
 
   const names = new Set([...oldElements.keys(), ...newElements.keys()]);
   const intermediateElements: ExcalidrawElement[] = [];

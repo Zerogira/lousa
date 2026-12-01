@@ -51,6 +51,16 @@ export const getSpecificColorShades = (
   return indexArr.map((index) => oc[color][index]) as any as ColorTuple;
 };
 
+// Cores da lousa (fundo escuro e "giz")
+export const LOUSA_COLORS = {
+  background: "#121417",
+  chalk: "#e9ecef",
+  green: "#69db7c",
+  yellow: "#ffd43b",
+  blue: "#4dabf7",
+  red: "#ff8787",
+} as const;
+
 export const COLOR_PALETTE = {
   transparent: "transparent",
   black: "#1e1e1e",
@@ -90,33 +100,29 @@ const COMMON_ELEMENT_SHADES = pick(COLOR_PALETTE, [
 
 // ORDER matters for positioning in quick picker
 export const DEFAULT_ELEMENT_STROKE_PICKS = [
-  COLOR_PALETTE.black,
-  COLOR_PALETTE.red[DEFAULT_ELEMENT_STROKE_COLOR_INDEX],
-  COLOR_PALETTE.green[DEFAULT_ELEMENT_STROKE_COLOR_INDEX],
-  COLOR_PALETTE.blue[DEFAULT_ELEMENT_STROKE_COLOR_INDEX],
-  COLOR_PALETTE.yellow[DEFAULT_ELEMENT_STROKE_COLOR_INDEX],
+  LOUSA_COLORS.chalk,
+  LOUSA_COLORS.red,
+  LOUSA_COLORS.green,
+  LOUSA_COLORS.blue,
+  LOUSA_COLORS.yellow,
 ] as ColorTuple;
 
 // ORDER matters for positioning in quick picker
 export const DEFAULT_ELEMENT_BACKGROUND_PICKS = [
   COLOR_PALETTE.transparent,
-  COLOR_PALETTE.red[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
-  COLOR_PALETTE.green[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
-  COLOR_PALETTE.blue[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
-  COLOR_PALETTE.yellow[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
+  "#3b1f22", // vermelho escuro
+  "#1d3324", // verde escuro
+  "#1b2d42", // azul escuro
+  "#3a3216", // amarelo escuro
 ] as ColorTuple;
 
 // ORDER matters for positioning in quick picker
 export const DEFAULT_CANVAS_BACKGROUND_PICKS = [
+  LOUSA_COLORS.background,
+  "#0b0d10", // quase preto
+  "#16211b", // lousa verde
+  "#111a26", // azul noite
   COLOR_PALETTE.white,
-  // radix slate2
-  "#f8f9fa",
-  // radix blue2
-  "#f5faff",
-  // radix yellow2
-  "#fffce8",
-  // radix bronze2
-  "#fdf8f6",
 ] as ColorTuple;
 
 // -----------------------------------------------------------------------------
