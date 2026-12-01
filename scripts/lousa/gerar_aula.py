@@ -172,6 +172,27 @@ class Builder:
         )
         return el
 
+    def ellipse(
+        self,
+        name: str,
+        x: float,
+        y: float,
+        w: float,
+        h: float,
+        stroke: str,
+        bg: str = "transparent",
+    ) -> dict[str, Any]:
+        return self.base(
+            "ellipse",
+            x,
+            y,
+            w,
+            h,
+            name,
+            stroke=stroke,
+            bg=bg,
+        )
+
     def box(
         self,
         name: str,
@@ -346,55 +367,173 @@ def build_piece(
     raise ValueError(f"Tipo de peça desconhecido: {tipo!r}")
 
 
+def build_section_header(
+    b: Builder,
+    secao_nome: str,
+    icone: str,
+    y: float,
+) -> list[dict[str, Any]]:
+    size_circle = 56
+    icon_el = b.ellipse(
+        "sec-icone",
+        MARGIN_X,
+        y,
+        size_circle,
+        size_circle,
+        stroke=CORES["verde"],
+        bg=CORES["verde"],
+    )
+    num_el = b.text(
+        "sec-num",
+        icone,
+        MARGIN_X + size_circle / 2,
+        y + 11,
+        size=28,
+        color="#121417",
+        align="center",
+    )
+    title_el = b.text(
+        "sec-titulo",
+        secao_nome,
+        MARGIN_X + size_circle + 20,
+        y - 2,
+        size=46,
+        color=CORES["giz"],
+    )
+    return [icon_el, num_el, title_el]
+
+
 def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
     b = Builder()
     titulo = str(roteiro["titulo"])
     subtitulo = roteiro.get("subtitulo")
     giz_padrao = bool(roteiro.get("giz", True))
-    passos = roteiro.get("passos", [])
-    if not passos:
-        raise ValueError("O roteiro precisa ter pelo menos um passo em 'passos'.")
 
-    header_els: list[dict[str, Any]] = [
-        b.text("titulo", titulo, MARGIN_X, 60, size=46, color=CORES["giz"])
-    ]
-    if subtitulo:
-        header_els.append(
-            b.text("subtitulo", str(subtitulo), MARGIN_X, 145, size=26, color=CORES["suave"])
-        )
+    raw_secoes = roteiro.get("secoes")
+    if raw_secoes:
+        secoes = [
+            {
+                "secao": str(s["secao"]),
+                "icone": str(s.get("icone") or (idx + 1)),
+                "passos": s.get("passos", []),
+            }
+            for idx, s in enumerate(raw_secoes)
+        ]
+    else:
+        passos_diretos = roteiro.get("passos", [])
+        if not passos_diretos:
+            raise ValueError(
+                "O roteiro precisa ter 'secoes' ou pelo menos um passo em 'passos'.",
+            )
+        secoes = [{"secao": "", "icone": "1", "passos": passos_diretos}]
 
     anchors: dict[str, tuple[float, float, float, float]] = {}
-    step_states: list[tuple[str, bool, list[dict[str, Any]]]] = []
-    current_els: list[dict[str, Any]] = list(header_els)
+    step_states: list[tuple[str, bool, str | None, list[dict[str, Any]]]] = []
+    content_els: list[dict[str, Any]] = []
+    global_idx = 0
 
-    for step_idx, passo in enumerate(passos):
-        remover = set(str(r) for r in passo.get("remover", []))
-        if remover:
-            current_els = [
-                el
-                for el in current_els
-                if el["customData"]["name"] not in remover
-                and not any(el["customData"]["name"].startswith(f"{r}-") for r in remover)
+    for sec_idx, sec in enumerate(secoes):
+        secao_nome = sec["secao"]
+        icone = sec["icone"]
+        passos = sec["passos"]
+        if not passos:
+            continue
+
+        if raw_secoes:
+            if sec_idx == 0:
+                header_els: list[dict[str, Any]] = [
+                    b.text("titulo", titulo, MARGIN_X, 55, size=46, color=CORES["giz"]),
+                ]
+                if subtitulo:
+                    header_els.append(
+                        b.text(
+                            "subtitulo",
+                            str(subtitulo),
+                            MARGIN_X,
+                            130,
+                            size=24,
+                            color=CORES["suave"],
+                        )
+                    )
+                header_els.extend(
+                    build_section_header(b, secao_nome, icone, 200 if subtitulo else 150)
+                )
+            else:
+                header_els = [
+                    b.text(
+                        "titulo-discreto",
+                        titulo,
+                        MARGIN_X,
+                        32,
+                        size=18,
+                        color=CORES["suave"],
+                    ),
+                    *build_section_header(b, secao_nome, icone, 72),
+                ]
+        else:
+            header_els = [
+                b.text("titulo", titulo, MARGIN_X, 60, size=46, color=CORES["giz"])
             ]
+            if subtitulo:
+                header_els.append(
+                    b.text(
+                        "subtitulo",
+                        str(subtitulo),
+                        MARGIN_X,
+                        145,
+                        size=26,
+                        color=CORES["suave"],
+                    )
+                )
 
-        novas: list[dict[str, Any]] = []
-        for piece_idx, peca in enumerate(passo.get("pecas", [])):
-            novas.extend(build_piece(b, peca, step_idx * 100 + piece_idx, anchors))
+        for local_idx, passo in enumerate(passos):
+            remover = set(str(r) for r in passo.get("remover", []))
+            if remover:
+                content_els = [
+                    el
+                    for el in content_els
+                    if el["customData"]["name"] not in remover
+                    and not any(
+                        el["customData"]["name"].startswith(f"{r}-") for r in remover
+                    )
+                ]
 
-        current_els = current_els + novas
-        giz = bool(passo.get("giz", giz_padrao))
-        step_states.append((str(passo["nome"]), giz, list(current_els)))
+            novas: list[dict[str, Any]] = []
+            for piece_idx, peca in enumerate(passo.get("pecas", [])):
+                novas.extend(
+                    build_piece(b, peca, global_idx * 100 + piece_idx, anchors)
+                )
+
+            content_els = content_els + novas
+            giz = bool(passo.get("giz", giz_padrao))
+            passo_nome = str(passo["nome"])
+            frame_label = (
+                f"{secao_nome} > {passo_nome}" if secao_nome else passo_nome
+            )
+            step_icone = icone if (raw_secoes and local_idx == 0) else None
+            step_states.append(
+                (frame_label, giz, step_icone, list(header_els) + list(content_els))
+            )
+            global_idx += 1
+
+    if not step_states:
+        raise ValueError("O roteiro precisa ter pelo menos um passo.")
 
     frames: list[dict[str, Any]] = []
     elements: list[dict[str, Any]] = []
 
-    for i, (nome, giz, els) in enumerate(step_states):
+    for i, (nome, giz, step_icone, els) in enumerate(step_states):
         fy = i * (H + GAP)
         frame = b.base("frame", 0, fy, W, H, f"frame-{i}", stroke=CORES["giz"])
         frame["id"] = rid(b.rng)
         frame["name"] = f"{i + 1:02d} - {nome}"
+        custom_data: dict[str, Any] = {}
         if giz:
-            frame["customData"] = {"chalkDraw": True}
+            custom_data["chalkDraw"] = True
+        if step_icone:
+            custom_data["icone"] = step_icone
+        if custom_data:
+            frame["customData"] = custom_data
         else:
             frame.pop("customData", None)
         frames.append(frame)

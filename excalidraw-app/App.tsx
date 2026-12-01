@@ -134,6 +134,7 @@ import CollabError, { collabErrorIndicatorAtom } from "./collab/CollabError";
 import { useHandleAppTheme } from "./useHandleAppTheme";
 import { AulasMenu } from "./lousa/AulasMenu";
 import { loadAulaFromUrl } from "./lousa/loadAula";
+import { criarNovaSecao, criarNovoPasso } from "./lousa/novoBloco";
 import { getPreferredLanguage } from "./app-language/language-detector";
 import { useAppLangCode } from "./app-language/language-state";
 import DebugCanvas, {
@@ -433,6 +434,73 @@ const ExcalidrawWrapper = () => {
     },
     [excalidrawAPI],
   );
+
+  const handleNovoPasso = useCallback(() => {
+    if (!excalidrawAPI) {
+      return;
+    }
+    const appState = excalidrawAPI.getAppState();
+    const res = criarNovoPasso(
+      excalidrawAPI.getSceneElementsIncludingDeleted(),
+      appState.selectedElementIds,
+    );
+    excalidrawAPI.updateScene({
+      elements: res.elements,
+      appState: {
+        selectedElementIds: { [res.newFrame.id]: true },
+      },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+    excalidrawAPI.scrollToContent(res.newFrame, {
+      fitToContent: true,
+      animate: true,
+    });
+  }, [excalidrawAPI]);
+
+  const handleNovaSecao = useCallback(() => {
+    if (!excalidrawAPI) {
+      return;
+    }
+    const res = criarNovaSecao(
+      excalidrawAPI.getSceneElementsIncludingDeleted(),
+    );
+    excalidrawAPI.updateScene({
+      elements: res.elements,
+      appState: {
+        selectedElementIds: { [res.newFrame.id]: true },
+      },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+    excalidrawAPI.scrollToContent(res.newFrame, {
+      fitToContent: true,
+      animate: true,
+    });
+  }, [excalidrawAPI]);
+
+  useEffect(() => {
+    const handleLousaShortcuts = (e: KeyboardEvent) => {
+      if (
+        !e.altKey ||
+        !e.shiftKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+      const key = e.key.toLowerCase();
+      if (key === "p") {
+        e.preventDefault();
+        handleNovoPasso();
+      } else if (key === "s") {
+        e.preventDefault();
+        handleNovaSecao();
+      }
+    };
+    window.addEventListener("keydown", handleLousaShortcuts);
+    return () => window.removeEventListener("keydown", handleLousaShortcuts);
+  }, [handleNovaSecao, handleNovoPasso]);
 
   const [, setShareDialogState] = useAtom(shareDialogStateAtom);
   const [collabAPI] = useAtom(collabAPIAtom);
@@ -891,7 +959,12 @@ const ExcalidrawWrapper = () => {
         "is-collaborating": isCollaborating,
       })}
     >
-      <AulasMenu currentAula={currentAula} onSelectAula={handleSelectAula} />
+      <AulasMenu
+        currentAula={currentAula}
+        onSelectAula={handleSelectAula}
+        onNovoPasso={handleNovoPasso}
+        onNovaSecao={handleNovaSecao}
+      />
       <Excalidraw
         excalidrawAPI={excalidrawRefCallback}
         onChange={onChange}

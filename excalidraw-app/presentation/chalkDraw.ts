@@ -19,10 +19,18 @@ export const prepareChalkOverlay = async (opts: {
   files?: BinaryFiles | null;
   frameWidth: number;
   frameHeight: number;
+  overlayRect?: { left: number; top: number; width: number; height: number };
   container: HTMLElement;
 }): Promise<ChalkOverlayController> => {
-  const { addedElements, appState, files, frameWidth, frameHeight, container } =
-    opts;
+  const {
+    addedElements,
+    appState,
+    files,
+    frameWidth,
+    frameHeight,
+    overlayRect,
+    container,
+  } = opts;
 
   // Âncora invisível para manter o viewBox exatamente igual ao tamanho da moldura
   const anchor = newElement({
@@ -67,6 +75,13 @@ export const prepareChalkOverlay = async (opts: {
   const texts = Array.from(svg.querySelectorAll("text"));
   for (const textEl of texts) {
     textEl.style.opacity = "0";
+  }
+
+  if (overlayRect) {
+    container.style.left = `${overlayRect.left}px`;
+    container.style.top = `${overlayRect.top}px`;
+    container.style.width = `${overlayRect.width}px`;
+    container.style.height = `${overlayRect.height}px`;
   }
 
   container.innerHTML = "";

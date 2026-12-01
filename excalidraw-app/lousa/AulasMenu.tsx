@@ -10,12 +10,16 @@ interface AulasMenuProps {
   currentAula?: string | null;
   compact?: boolean;
   onSelectAula: (aula: AulaInfo) => void | Promise<void>;
+  onNovoPasso?: () => void;
+  onNovaSecao?: () => void;
 }
 
 export const AulasMenu = ({
   currentAula,
   compact = false,
   onSelectAula,
+  onNovoPasso,
+  onNovaSecao,
 }: AulasMenuProps) => {
   const [open, setOpen] = useState(false);
   const [aulas, setAulas] = useState<AulaInfo[]>([]);
@@ -106,6 +110,36 @@ export const AulasMenu = ({
           role="listbox"
           aria-label="Aulas"
         >
+          {!compact && (onNovoPasso || onNovaSecao) && (
+            <div className="lousa-aulas__actions">
+              {onNovoPasso && (
+                <button
+                  type="button"
+                  className="lousa-aulas__action"
+                  onClick={() => {
+                    setOpen(false);
+                    onNovoPasso();
+                  }}
+                >
+                  <span>+ Novo passo</span>
+                  <kbd className="lousa-aulas__kbd">Alt+Shift+P</kbd>
+                </button>
+              )}
+              {onNovaSecao && (
+                <button
+                  type="button"
+                  className="lousa-aulas__action"
+                  onClick={() => {
+                    setOpen(false);
+                    onNovaSecao();
+                  }}
+                >
+                  <span>+ Nova seção</span>
+                  <kbd className="lousa-aulas__kbd">Alt+Shift+S</kbd>
+                </button>
+              )}
+            </div>
+          )}
           {loading && aulas.length === 0 ? (
             <div className="lousa-aulas__empty">Carregando...</div>
           ) : error ? (

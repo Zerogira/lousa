@@ -2,140 +2,158 @@
   "titulo": "HC Auditor: como funciona",
   "subtitulo": "Auditor automático de código e documentação (backend FastAPI, frontend React)",
   "giz": true,
-  "passos": [
+  "secoes": [
     {
-      "nome": "A ideia",
-      "pecas": []
-    },
-    {
-      "nome": "Pendência vira job",
-      "pecas": [
+      "secao": "A ideia",
+      "icone": "1",
+      "passos": [
         {
-          "tipo": "cartao",
-          "id": "pend",
-          "col": 1,
-          "linha": 1,
-          "titulo": "Pendência",
-          "subtitulo": "algo mudou\nno repositório",
-          "cor": "giz"
-        },
-        {
-          "tipo": "cartao",
-          "id": "job",
-          "col": 2,
-          "linha": 1,
-          "titulo": "Job",
-          "subtitulo": "auditoria\nna fila",
-          "cor": "amarelo"
-        },
-        {
-          "tipo": "seta",
-          "id": "a1",
-          "de": "pend",
-          "para": "job",
-          "cor": "giz"
+          "nome": "Visão geral",
+          "pecas": []
         }
       ]
     },
     {
-      "nome": "Regras + IA",
-      "pecas": [
+      "secao": "Como funciona",
+      "icone": "2",
+      "passos": [
         {
-          "tipo": "cartao",
-          "id": "ia",
-          "col": 3,
-          "linha": 1,
-          "titulo": "Regras + IA",
-          "subtitulo": "Haiku com contexto\n(padrão)",
-          "cor": "verde"
+          "nome": "Pendência vira job",
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "pend",
+              "col": 1,
+              "linha": 1,
+              "titulo": "Pendência",
+              "subtitulo": "algo mudou\nno repositório",
+              "cor": "giz"
+            },
+            {
+              "tipo": "cartao",
+              "id": "job",
+              "col": 2,
+              "linha": 1,
+              "titulo": "Job",
+              "subtitulo": "auditoria\nna fila",
+              "cor": "amarelo"
+            },
+            {
+              "tipo": "seta",
+              "id": "a1",
+              "de": "pend",
+              "para": "job",
+              "cor": "giz"
+            }
+          ]
         },
         {
-          "tipo": "seta",
-          "id": "a2",
-          "de": "job",
-          "para": "ia",
-          "cor": "giz"
+          "nome": "Regras + IA",
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "ia",
+              "col": 3,
+              "linha": 1,
+              "titulo": "Regras + IA",
+              "subtitulo": "Haiku com contexto\n(padrão)",
+              "cor": "verde"
+            },
+            {
+              "tipo": "seta",
+              "id": "a2",
+              "de": "job",
+              "para": "ia",
+              "cor": "giz"
+            }
+          ]
+        },
+        {
+          "nome": "Relatório",
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "rel",
+              "col": 4,
+              "linha": 1,
+              "titulo": "Relatório",
+              "subtitulo": "tabela por\ncategoria",
+              "cor": "azul"
+            },
+            {
+              "tipo": "seta",
+              "id": "a3",
+              "de": "ia",
+              "para": "rel",
+              "cor": "giz"
+            }
+          ]
+        },
+        {
+          "nome": "Por que Haiku com contexto",
+          "pecas": [
+            {
+              "tipo": "caixa",
+              "id": "custo-box",
+              "col": 3,
+              "linha": 2,
+              "estilo": "tracejada",
+              "cor": "verde",
+              "texto": "US$ 0,026 por execução\n3,3 de 12 pontos\n13% de falsos positivos"
+            },
+            {
+              "tipo": "seta",
+              "id": "a4",
+              "de": "ia",
+              "para": "custo-box",
+              "cor": "verde"
+            },
+            {
+              "tipo": "texto",
+              "id": "custo-nota",
+              "col": 4,
+              "linha": 2.15,
+              "tamanho": 21,
+              "cor": "suave",
+              "texto": "o agêntico acha mais (6,0),\nmas custa o dobro"
+            }
+          ]
         }
       ]
     },
     {
-      "nome": "Relatório",
-      "pecas": [
+      "secao": "Qualidade e foco",
+      "icone": "3",
+      "passos": [
         {
-          "tipo": "cartao",
-          "id": "rel",
-          "col": 4,
-          "linha": 1,
-          "titulo": "Relatório",
-          "subtitulo": "tabela por\ncategoria",
-          "cor": "azul"
+          "nome": "Qualidade medida",
+          "pecas": [
+            {
+              "tipo": "texto",
+              "id": "q",
+              "col": 1,
+              "linha": 2.15,
+              "tamanho": 26,
+              "cor": "amarelo",
+              "texto": "madrugada de 21/11: precisão 48% → 73%",
+              "subtitulo": "falsos positivos 37 → 15"
+            }
+          ]
         },
         {
-          "tipo": "seta",
-          "id": "a3",
-          "de": "ia",
-          "para": "rel",
-          "cor": "giz"
-        }
-      ]
-    },
-    {
-      "nome": "Por que Haiku com contexto",
-      "pecas": [
-        {
-          "tipo": "caixa",
-          "id": "custo-box",
-          "col": 3,
-          "linha": 2,
-          "estilo": "tracejada",
-          "cor": "verde",
-          "texto": "US$ 0,026 por execução\n3,3 de 12 pontos\n13% de falsos positivos"
-        },
-        {
-          "tipo": "seta",
-          "id": "a4",
-          "de": "ia",
-          "para": "custo-box",
-          "cor": "verde"
-        },
-        {
-          "tipo": "texto",
-          "id": "custo-nota",
-          "col": 4,
-          "linha": 2.15,
-          "tamanho": 21,
-          "cor": "suave",
-          "texto": "o agêntico acha mais (6,0),\nmas custa o dobro"
-        }
-      ]
-    },
-    {
-      "nome": "Qualidade medida",
-      "pecas": [
-        {
-          "tipo": "texto",
-          "id": "q",
-          "col": 1,
-          "linha": 2.15,
-          "tamanho": 26,
-          "cor": "amarelo",
-          "texto": "madrugada de 21/11: precisão 48% → 73%",
-          "subtitulo": "falsos positivos 37 → 15"
-        }
-      ]
-    },
-    {
-      "nome": "Foco agora",
-      "pecas": [
-        {
-          "tipo": "caixa",
-          "id": "foco-box",
-          "col": 1,
-          "linha": 3,
-          "largura": 4,
-          "estilo": "tracejada",
-          "cor": "vermelho",
-          "texto": "Foco: over-engineering. Só conta o que apaga código sem mudar comportamento; o resto vira \"Duvidoso\"."
+          "nome": "Foco agora",
+          "pecas": [
+            {
+              "tipo": "caixa",
+              "id": "foco-box",
+              "col": 1,
+              "linha": 3,
+              "largura": 4,
+              "estilo": "tracejada",
+              "cor": "vermelho",
+              "texto": "Foco: over-engineering. Só conta o que apaga código sem mudar comportamento; o resto vira \"Duvidoso\"."
+            }
+          ]
         }
       ]
     }

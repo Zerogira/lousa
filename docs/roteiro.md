@@ -17,21 +17,28 @@ Depois, abra no navegador em `http://localhost:3000/?aula=minha-aula.excalidraw`
   "titulo": "Título da aula",
   "subtitulo": "Frase curta opcional abaixo do título",
   "giz": true,
-  "passos": [
+  "secoes": [
     {
-      "nome": "Nome do passo",
-      "giz": true,
-      "remover": ["id-de-peca-antiga"],
-      "pecas": []
+      "secao": "Como funciona",
+      "icone": "1",
+      "passos": [
+        {
+          "nome": "Nome do passo",
+          "giz": true,
+          "remover": ["id-de-peca-antiga"],
+          "pecas": []
+        }
+      ]
     }
   ]
 }
 ```
 
-- `titulo`: aparece no topo de todos os passos.
-- `subtitulo` (opcional): aparece logo abaixo do título em cinza suave.
+- `titulo`: aparece grande na capa (primeira seção) e pequeno/discreto no canto superior das seções seguintes.
+- `subtitulo` (opcional): aparece abaixo do título na capa em cinza suave.
 - `giz` (opcional, padrão `true`): liga o efeito de giz sendo traçado nas peças novas (`customData.chalkDraw`). Pode ser sobrescrito em cada passo.
-- `passos`: lista em ordem de apresentação. Cada passo mantém as peças dos passos anteriores, aplica `remover` (opcional) e acrescenta `pecas`.
+- `secoes`: agrupa os passos em seções. O gerador cria automaticamente na primeira moldura de cada seção o cabeçalho numerado (`sec-icone`, `sec-num`, `sec-titulo`) e nomeia as molduras como `NN - Seção > Passo`. O campo `icone` é opcional (padrão: número da seção).
+- `passos` (formato legado): ainda é aceito diretamente na raiz caso não use `secoes` (vira uma seção implícita). Cada passo mantém as peças dos passos anteriores, aplica `remover` (opcional) e acrescenta `pecas`.
 
 ## Grade (sem pixels)
 

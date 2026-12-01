@@ -23,6 +23,7 @@ import { LocalData } from "../data/LocalData";
 import { updateStaleImageStatuses } from "../data/FileManager";
 import { AulasMenu } from "../lousa/AulasMenu";
 import { loadAulaFromUrl } from "../lousa/loadAula";
+import { buildSections } from "../lousa/sections";
 
 import { prepareChalkOverlay } from "./chalkDraw";
 
@@ -32,6 +33,7 @@ import type { AulaInfo } from "../lousa/loadAula";
 
 const RE_PRESENTATION_LINK = /^#presentation=(\d+)$/;
 const BOARD_TRANSITION_MS = 550;
+const STEPS_PANEL_WIDTH = 260;
 
 const easeInOutCubic = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -152,11 +154,36 @@ export function PresentationScene(props: {
   const [frameIndex, setFrameIndex] = useState(initialFrameIndex);
   const [fullBoard, setFullBoard] = useState(false);
   const [isTransitioningBoard, setIsTransitioningBoard] = useState(false);
+  const [showSteps, setShowSteps] = useState(true);
+  const [showBar, setShowBar] = useState(true);
   const boardAnimRef = useRef<number | null>(null);
   const chalkOverlayRef = useRef<HTMLDivElement>(null);
 
   const [excalidrawAPI, setExcalidrawAPI] =
     useState<ExcalidrawImperativeAPI | null>(null);
+
+  // Presentation div observer to know by how much we need to zoom in
+  const presentationSceneDiv = useRef<HTMLDivElement>(null);
+  const [presentationWidth, setPresentationWidth] = useState(1);
+  const [presentationHeight, setPresentationHeight] = useState(1);
+  const canvasViewportWidth = showSteps
+    ? Math.max(320, presentationWidth - STEPS_PANEL_WIDTH)
+    : presentationWidth;
+  const stepCamera = useMemo(
+    () =>
+      cameraForBox(
+        {
+          minX: 0,
+          minY: 0,
+          width: frames[frameIndex].width,
+          height: frames[frameIndex].height,
+        },
+        canvasViewportWidth,
+        presentationHeight,
+        0.92,
+      ),
+    [canvasViewportWidth, frameIndex, frames, presentationHeight],
+  );
 
   const renderFrame = useCallback(
     async (newFrameIndex: number) => {
@@ -205,12 +232,29 @@ export function PresentationScene(props: {
           }
         }
         if (addedElements.length > 0) {
+          const targetCam = cameraForBox(
+            {
+              minX: 0,
+              minY: 0,
+              width: newFrame.width,
+              height: newFrame.height,
+            },
+            canvasViewportWidth,
+            presentationHeight,
+            0.92,
+          );
           const controller = await prepareChalkOverlay({
             addedElements,
             appState,
             files,
             frameWidth: newFrame.width,
             frameHeight: newFrame.height,
+            overlayRect: {
+              left: (canvasViewportWidth - newFrame.width * targetCam.zoom) / 2,
+              top: (presentationHeight - newFrame.height * targetCam.zoom) / 2,
+              width: newFrame.width * targetCam.zoom,
+              height: newFrame.height * targetCam.zoom,
+            },
             container: chalkOverlayRef.current,
           });
           animateOptions = {
@@ -232,7 +276,16 @@ export function PresentationScene(props: {
         ),
       );
     },
-    [appState, elements, excalidrawAPI, files, frameIndex, frames],
+    [
+      appState,
+      canvasViewportWidth,
+      elements,
+      excalidrawAPI,
+      files,
+      frameIndex,
+      frames,
+      presentationHeight,
+    ],
   );
 
   // Render initial frame and initial state
@@ -249,6 +302,12 @@ export function PresentationScene(props: {
           appState: {
             theme: appState.theme,
             viewBackgroundColor: appState.viewBackgroundColor,
+            frameRendering: {
+              enabled: true,
+              clip: false,
+              name: false,
+              outline: false,
+            },
           },
         }),
       0,
@@ -291,16 +350,6 @@ export function PresentationScene(props: {
       });
   }, [elements, excalidrawAPI, files]);
 
-  // Presentation div observer to know by how much we need to zoom in
-  const presentationSceneDiv = useRef<HTMLDivElement>(null);
-  const [presentationWidth, setPresentationWidth] = useState(1);
-  const [presentationHeight, setPresentationHeight] = useState(1);
-  // We want the height, the width, or both to exactly fit the screen
-  const scale = Math.min(
-    presentationWidth / frames[frameIndex].width,
-    presentationHeight / frames[frameIndex].height,
-  );
-
   useEffect(() => {
     let resizeObserver: ResizeObserver | null = null;
     if (supportsResizeObserver && presentationSceneDiv.current) {
@@ -319,7 +368,7 @@ export function PresentationScene(props: {
     };
   }, []);
 
-  // Update zoom whenever scale changes
+  // Update camera whenever viewport or frame changes
   useEffect(() => {
     if (!excalidrawAPI || fullBoard || isTransitioningBoard) {
       return;
@@ -327,11 +376,15 @@ export function PresentationScene(props: {
     setTimeout(
       () =>
         excalidrawAPI.updateScene({
-          appState: { zoom: { value: scale as NormalizedZoomValue } },
+          appState: {
+            scrollX: stepCamera.scrollX,
+            scrollY: stepCamera.scrollY,
+            zoom: { value: stepCamera.zoom as NormalizedZoomValue },
+          },
         }),
       0,
     );
-  }, [excalidrawAPI, scale, fullBoard, isTransitioningBoard]);
+  }, [excalidrawAPI, fullBoard, isTransitioningBoard, stepCamera]);
 
   const toggleFullBoard = useCallback(() => {
     if (!excalidrawAPI || isTransitioningBoard || animationStartTime !== null) {
@@ -345,13 +398,13 @@ export function PresentationScene(props: {
         width: currentFrame.width,
         height: currentFrame.height,
       },
-      presentationWidth,
+      canvasViewportWidth,
       presentationHeight,
-      1,
+      0.92,
     );
     const boardCam = cameraForBox(
       computeBoardBounds(frames, elements),
-      presentationWidth,
+      canvasViewportWidth,
       presentationHeight,
       0.92,
     );
@@ -361,10 +414,10 @@ export function PresentationScene(props: {
     const toCam = entering ? boardCam : stepCam;
 
     const fromCenterX =
-      -fromCam.scrollX + presentationWidth / (2 * fromCam.zoom);
+      -fromCam.scrollX + canvasViewportWidth / (2 * fromCam.zoom);
     const fromCenterY =
       -fromCam.scrollY + presentationHeight / (2 * fromCam.zoom);
-    const toCenterX = -toCam.scrollX + presentationWidth / (2 * toCam.zoom);
+    const toCenterX = -toCam.scrollX + canvasViewportWidth / (2 * toCam.zoom);
     const toCenterY = -toCam.scrollY + presentationHeight / (2 * toCam.zoom);
 
     setIsTransitioningBoard(true);
@@ -384,7 +437,7 @@ export function PresentationScene(props: {
       const cx = fromCenterX + (toCenterX - fromCenterX) * p;
       const cy = fromCenterY + (toCenterY - fromCenterY) * p;
       const z = fromCam.zoom + (toCam.zoom - fromCam.zoom) * p;
-      const scrollX = presentationWidth / (2 * z) - cx;
+      const scrollX = canvasViewportWidth / (2 * z) - cx;
       const scrollY = presentationHeight / (2 * z) - cy;
 
       excalidrawAPI.updateScene({
@@ -405,18 +458,18 @@ export function PresentationScene(props: {
           excalidrawAPI.updateScene({
             elements: getPositionedElementsForFrame(currentFrame, elements),
             appState: {
-              scrollX: 0,
-              scrollY: 0,
-              zoom: { value: scale as NormalizedZoomValue },
+              scrollX: stepCamera.scrollX,
+              scrollY: stepCamera.scrollY,
+              zoom: { value: stepCamera.zoom as NormalizedZoomValue },
             },
           });
-          setTimeout(() => excalidrawAPI.refresh(), 0);
         }
       }
     };
 
     boardAnimRef.current = requestAnimationFrame(step);
   }, [
+    canvasViewportWidth,
     elements,
     excalidrawAPI,
     frameIndex,
@@ -424,8 +477,7 @@ export function PresentationScene(props: {
     fullBoard,
     isTransitioningBoard,
     presentationHeight,
-    presentationWidth,
-    scale,
+    stepCamera,
   ]);
 
   useEffect(() => {
@@ -504,9 +556,46 @@ export function PresentationScene(props: {
     [frameIndex, frames.length, fullBoard, isTransitioningBoard, renderFrame],
   );
 
-  // Lousa: painel de passos (P), barra de navegação (B) e quadro inteiro (F)
-  const [showSteps, setShowSteps] = useState(true);
-  const [showBar, setShowBar] = useState(true);
+  const sections = useMemo(() => buildSections(frames), [frames]);
+  const currentSectionIndex = useMemo(() => {
+    const idx = sections.findIndex((sec) =>
+      sec.passos.some((p) => p.frameIndex === frameIndex),
+    );
+    return idx === -1 ? 0 : idx;
+  }, [frameIndex, sections]);
+  const isFlatMode = sections.length === 1 && Boolean(sections[0].isLoose);
+
+  const nextSection = useCallback(() => {
+    if (fullBoard || isTransitioningBoard || animationStartTime !== null) {
+      return;
+    }
+    if (currentSectionIndex < sections.length - 1) {
+      renderFrame(sections[currentSectionIndex + 1].passos[0].frameIndex);
+    }
+  }, [
+    currentSectionIndex,
+    fullBoard,
+    isTransitioningBoard,
+    renderFrame,
+    sections,
+  ]);
+
+  const prevSection = useCallback(() => {
+    if (fullBoard || isTransitioningBoard || animationStartTime !== null) {
+      return;
+    }
+    if (currentSectionIndex > 0) {
+      renderFrame(sections[currentSectionIndex - 1].passos[0].frameIndex);
+    }
+  }, [
+    currentSectionIndex,
+    fullBoard,
+    isTransitioningBoard,
+    renderFrame,
+    sections,
+  ]);
+
+  // Lousa: painel de passos (P), barra de navegação (B), quadro inteiro (F) e seções (PageUp/PageDown ou [/])
   useEffect(() => {
     const handleToggle = (e: KeyboardEvent) => {
       if (
@@ -522,6 +611,12 @@ export function PresentationScene(props: {
         setShowBar((v) => !v);
       } else if (key === "f") {
         toggleFullBoard();
+      } else if (e.key === "PageDown" || e.key === "]") {
+        e.preventDefault();
+        nextSection();
+      } else if (e.key === "PageUp" || e.key === "[") {
+        e.preventDefault();
+        prevSection();
       } else if (e.key === "Home") {
         goToSlide(0);
       } else if (e.key === "End") {
@@ -530,14 +625,18 @@ export function PresentationScene(props: {
     };
     document.addEventListener("keydown", handleToggle, true);
     return () => document.removeEventListener("keydown", handleToggle, true);
-  }, [frames.length, goToSlide, toggleFullBoard]);
+  }, [frames.length, goToSlide, nextSection, prevSection, toggleFullBoard]);
 
   const stepName = (frame: ExcalidrawFrameElement, index: number) =>
     (frame.name || `Passo ${index + 1}`).replace(/^\s*\d+\s*[-.:)]\s*/, "");
 
   // Render
   return (
-    <div className="presentation-presentation" ref={presentationSceneDiv}>
+    <div
+      className="presentation-presentation"
+      ref={presentationSceneDiv}
+      style={{ background: appState.viewBackgroundColor }}
+    >
       {/* Used for navigating slides using the mouse */}
       <div className="presentation-overlays">
         <div className="presentation-overlay" onClick={prevSlide}></div>
@@ -554,33 +653,108 @@ export function PresentationScene(props: {
 
       {showSteps && (
         <nav className="lousa-steps" aria-label="Passos">
-          <div className="lousa-steps__title">passos</div>
-          <ol>
-            {frames.map((frame, index) => (
-              <li
-                key={frame.id}
-                className={
-                  index === frameIndex
-                    ? "is-current"
-                    : index < frameIndex
-                    ? "is-done"
-                    : ""
-                }
-              >
-                <button type="button" onClick={() => goToSlide(index)}>
-                  <span className="lousa-steps__num">{index + 1}</span>
-                  <span className="lousa-steps__name">
-                    {stepName(frame, index)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
+          <div className="lousa-steps__title">
+            {isFlatMode ? "passos" : "seções"}
+          </div>
+          {isFlatMode ? (
+            <ol>
+              {frames.map((frame, index) => (
+                <li
+                  key={frame.id}
+                  className={
+                    index === frameIndex
+                      ? "is-current"
+                      : index < frameIndex
+                      ? "is-done"
+                      : ""
+                  }
+                >
+                  <button type="button" onClick={() => goToSlide(index)}>
+                    <span className="lousa-steps__num">{index + 1}</span>
+                    <span className="lousa-steps__name">
+                      {stepName(frame, index)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <div className="lousa-sections">
+              {sections.map((section, sIdx) => {
+                const isCurrentSection = sIdx === currentSectionIndex;
+                const isDoneSection = sIdx < currentSectionIndex;
+                return (
+                  <div
+                    key={`${section.titulo}-${section.passos[0].frameIndex}`}
+                    className={
+                      isCurrentSection
+                        ? "lousa-section is-current"
+                        : isDoneSection
+                        ? "lousa-section is-done"
+                        : "lousa-section"
+                    }
+                  >
+                    <button
+                      type="button"
+                      className="lousa-section__header"
+                      onClick={() => goToSlide(section.passos[0].frameIndex)}
+                    >
+                      <span className="lousa-section__badge">
+                        {section.icone}
+                      </span>
+                      <span className="lousa-section__title">
+                        {section.titulo}
+                      </span>
+                      {!isCurrentSection && (
+                        <span className="lousa-section__meta">
+                          {section.passos.length}{" "}
+                          {section.passos.length === 1 ? "passo" : "passos"}
+                        </span>
+                      )}
+                    </button>
+                    {isCurrentSection && (
+                      <ol className="lousa-section__steps">
+                        {section.passos.map((passo) => (
+                          <li
+                            key={passo.frameIndex}
+                            className={
+                              passo.frameIndex === frameIndex
+                                ? "is-current"
+                                : passo.frameIndex < frameIndex
+                                ? "is-done"
+                                : ""
+                            }
+                          >
+                            <button
+                              type="button"
+                              onClick={() => goToSlide(passo.frameIndex)}
+                            >
+                              <span className="lousa-steps__num">
+                                {passo.frameIndex + 1}
+                              </span>
+                              <span className="lousa-steps__name">
+                                {passo.nome}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </nav>
       )}
 
       {showBar && (
-        <div className="lousa-bar" role="toolbar" aria-label="Navegação">
+        <div
+          className="lousa-bar"
+          role="toolbar"
+          aria-label="Navegação"
+          style={showSteps ? { left: "calc(50% - 130px)" } : undefined}
+        >
           <button
             type="button"
             className="lousa-bar__arrow"
@@ -590,22 +764,29 @@ export function PresentationScene(props: {
           >
             ←
           </button>
-          <div className="lousa-bar__dots">
-            {frames.map((frame, index) => (
-              <button
-                type="button"
-                key={frame.id}
-                title={stepName(frame, index)}
-                aria-label={`Ir para o passo ${index + 1}`}
-                className={
-                  index === frameIndex
-                    ? "lousa-dot is-current"
-                    : index < frameIndex
-                    ? "lousa-dot is-done"
-                    : "lousa-dot"
-                }
-                onClick={() => goToSlide(index)}
-              />
+          <div className="lousa-bar__groups">
+            {sections.map((section, sIdx) => (
+              <div
+                key={`${section.titulo}-${sIdx}`}
+                className="lousa-bar__dots"
+              >
+                {section.passos.map((passo) => (
+                  <button
+                    type="button"
+                    key={passo.frameIndex}
+                    title={passo.nome}
+                    aria-label={`Ir para o passo ${passo.frameIndex + 1}`}
+                    className={
+                      passo.frameIndex === frameIndex
+                        ? "lousa-dot is-current"
+                        : passo.frameIndex < frameIndex
+                        ? "lousa-dot is-done"
+                        : "lousa-dot"
+                    }
+                    onClick={() => goToSlide(passo.frameIndex)}
+                  />
+                ))}
+              </div>
             ))}
           </div>
           <button
@@ -617,24 +798,24 @@ export function PresentationScene(props: {
           >
             →
           </button>
+          {!isFlatMode && sections[currentSectionIndex]?.titulo && (
+            <span className="lousa-bar__section">
+              {sections[currentSectionIndex].titulo}
+            </span>
+          )}
           <span className="lousa-bar__count">
             {frameIndex + 1} / {frames.length}
           </span>
         </div>
       )}
 
-      {/* We want the canvas to be in a div that has the exact same size as the scaled (zoomed in) frame */}
-      {/* The rest is going to be black through the outer div */}
+      {/* Quadro livre ocupando a janela toda, sem borda de slide */}
       <div
-        style={
-          fullBoard || isTransitioningBoard
-            ? { position: "relative", width: "100%", height: "100%" }
-            : {
-                position: "relative",
-                width: `${frames[frameIndex].width * scale}px`,
-                height: `${frames[frameIndex].height * scale}px`,
-              }
-        }
+        style={{
+          position: "relative",
+          width: "100%",
+          height: "100%",
+        }}
       >
         <Excalidraw
           excalidrawAPI={loadExcalidrawAPI}
