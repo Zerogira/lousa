@@ -137,6 +137,7 @@ describe("contextMenu element", () => {
       "sendToBack",
       "bringToFront",
       "duplicateSelection",
+      "duplicateSelectionIntoNextFrame",
       "hyperlink",
       "copyElementLink",
       "toggleElementLock",
@@ -232,6 +233,7 @@ describe("contextMenu element", () => {
       "sendToBack",
       "bringToFront",
       "duplicateSelection",
+      "duplicateSelectionIntoNextFrame",
       "toggleElementLock",
     ];
 
@@ -290,6 +292,7 @@ describe("contextMenu element", () => {
       "sendToBack",
       "bringToFront",
       "duplicateSelection",
+      "duplicateSelectionIntoNextFrame",
       "toggleElementLock",
     ];
 
@@ -378,7 +381,7 @@ describe("contextMenu element", () => {
 
     const firstRect = API.getSelectedElement();
     expect(firstRect.id).toBe(h.elements[0].id);
-    expect(firstRect.strokeColor).toBe("#e03131");
+    expect(firstRect.strokeColor).toBe("#ffc9c9");
     expect(firstRect.backgroundColor).toBe("#a5d8ff");
     expect(firstRect.fillStyle).toBe("cross-hatch");
     expect(firstRect.strokeWidth).toBe(2); // Bold: 2

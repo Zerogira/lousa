@@ -19,6 +19,9 @@ export const AppFooter = React.memo(
       [actionManager],
     );
 
+    const isPlusEnabled = import.meta.env.VITE_APP_ENABLE_PLUS !== "false";
+    const isCollabEnabled = import.meta.env.VITE_APP_ENABLE_COLLAB !== "false";
+
     return (
       <Footer>
         <div
@@ -29,11 +32,12 @@ export const AppFooter = React.memo(
           }}
         >
           {isVisualDebuggerEnabled() && <DebugFooter onChange={onChange} />}
-          {isExcalidrawPlusSignedUser ? (
-            <ExcalidrawPlusAppLink />
-          ) : (
-            <EncryptedIcon />
-          )}
+          {isPlusEnabled &&
+            (isExcalidrawPlusSignedUser ? (
+              <ExcalidrawPlusAppLink />
+            ) : isCollabEnabled ? (
+              <EncryptedIcon />
+            ) : null)}
           <Button onSelect={onPresent} style={{ width: "fit-content" }}>
             {t("labels.present")}
           </Button>

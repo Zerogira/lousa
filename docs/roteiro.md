@@ -1,0 +1,124 @@
+# Formato do roteiro da Lousa
+
+O gerador `scripts/lousa/gerar_aula.py` transforma um arquivo JSON simples em uma apresentação `.excalidraw` no estilo de lousa escura (uma moldura `1600×900` por passo, acumulando as peças dos passos anteriores).
+
+## Como rodar
+
+```bash
+python scripts/lousa/gerar_aula.py roteiro.json aulas/minha-aula.excalidraw
+```
+
+Depois, abra no navegador em `http://localhost:3000/?aula=minha-aula.excalidraw` ou pelo menu **Aulas**.
+
+## Estrutura do JSON
+
+```json
+{
+  "titulo": "Título da aula",
+  "subtitulo": "Frase curta opcional abaixo do título",
+  "giz": true,
+  "passos": [
+    {
+      "nome": "Nome do passo",
+      "giz": true,
+      "remover": ["id-de-peca-antiga"],
+      "pecas": []
+    }
+  ]
+}
+```
+
+- `titulo`: aparece no topo de todos os passos.
+- `subtitulo` (opcional): aparece logo abaixo do título em cinza suave.
+- `giz` (opcional, padrão `true`): liga o efeito de giz sendo traçado nas peças novas (`customData.chalkDraw`). Pode ser sobrescrito em cada passo.
+- `passos`: lista em ordem de apresentação. Cada passo mantém as peças dos passos anteriores, aplica `remover` (opcional) e acrescenta `pecas`.
+
+## Grade (sem pixels)
+
+Cada moldura usa uma grade de **4 colunas** (`col`: `1` a `4`) e **3 linhas** (`linha`: `1` a `3`). Valores decimais (ex.: `linha: 2.15`) funcionam para pequenos deslocamentos verticais.
+
+- `largura` (opcional, padrão `1`): quantas colunas a peça ocupa (`1` a `4`).
+- `altura` (opcional, padrão `1`): quantas linhas a peça ocupa.
+
+## Cores pelo nome
+
+- `giz` (`#e9ecef` — branco giz)
+- `suave` ou `cinza` (`#868e96`)
+- `verde` (`#69db7c`)
+- `amarelo` (`#ffd43b`)
+- `azul` (`#4dabf7`)
+- `vermelho` (`#ff8787`)
+
+## Tipos de peça (`pecas`)
+
+### `cartao`
+
+Caixa arredondada com título centralizado e subtítulo opcional:
+
+```json
+{
+  "tipo": "cartao",
+  "id": "pend",
+  "col": 1,
+  "linha": 1,
+  "titulo": "Pendência",
+  "subtitulo": "algo mudou\nno repositório",
+  "cor": "giz"
+}
+```
+
+### `caixa`
+
+Retângulo simples (sólido ou tracejado), útil para agrupamentos, notas de custo ou destaques:
+
+```json
+{
+  "tipo": "caixa",
+  "id": "foco-box",
+  "col": 1,
+  "linha": 3,
+  "largura": 4,
+  "estilo": "tracejada",
+  "cor": "vermelho",
+  "texto": "Texto opcional dentro da caixa"
+}
+```
+
+### `texto`
+
+Texto livre na grade, com `tamanho` (`"grande"`, `"normal"`, `"pequeno"` ou número) e `subtitulo` opcional:
+
+```json
+{
+  "tipo": "texto",
+  "id": "q",
+  "col": 1,
+  "linha": 2.15,
+  "tamanho": 26,
+  "cor": "amarelo",
+  "texto": "madrugada de 21/11: precisão 48% → 73%",
+  "subtitulo": "falsos positivos 37 → 15"
+}
+```
+
+### `seta`
+
+Liga duas peças pelo `id` (ou duas posições `[col, linha]`), calculando as bordas automaticamente:
+
+```json
+{
+  "tipo": "seta",
+  "id": "a1",
+  "de": "pend",
+  "para": "job",
+  "cor": "giz"
+}
+```
+
+## Exemplo completo
+
+Veja o roteiro da aula de exemplo em `exemplos/hc-auditor.roteiro.json`:
+
+```bash
+python scripts/lousa/gerar_aula.py exemplos/hc-auditor.roteiro.json aulas/hc-auditor.excalidraw
+```

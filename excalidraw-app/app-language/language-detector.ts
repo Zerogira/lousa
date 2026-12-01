@@ -8,6 +8,20 @@ languageDetector.init({
 });
 
 export const getPreferredLanguage = () => {
+  const savedLang =
+    typeof window !== "undefined"
+      ? window.localStorage?.getItem("i18nextLng")
+      : null;
+
+  if (!savedLang && import.meta.env.VITE_APP_DEFAULT_LANG) {
+    const configured = languages.find(
+      (lang) => lang.code === import.meta.env.VITE_APP_DEFAULT_LANG,
+    )?.code;
+    if (configured) {
+      return configured;
+    }
+  }
+
   const detectedLanguages = languageDetector.detect();
 
   const detectedLanguage = Array.isArray(detectedLanguages)

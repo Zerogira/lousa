@@ -1,4 +1,6 @@
+import fs from "fs";
 import path from "path";
+import type { Plugin } from "vite";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import svgrPlugin from "vite-plugin-svgr";
@@ -8,6 +10,120 @@ import checker from "vite-plugin-checker";
 import { createHtmlPlugin } from "vite-plugin-html";
 import Sitemap from "vite-plugin-sitemap";
 import { woff2BrowserPlugin } from "../scripts/woff2/woff2-vite-plugins";
+const collectAulaFiles = (dir: string, baseDir: string): string[] => {
+  if (!fs.existsSync(dir)) {
+    return [];
+  }
+  const results: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectAulaFiles(fullPath, baseDir));
+    } else if (
+      entry.isFile() &&
+      (entry.name.endsWith(".excalidraw") ||
+        entry.name.endsWith(".excalidraw.md"))
+    ) {
+      results.push(path.relative(baseDir, fullPath).replace(/\\/g, "/"));
+    }
+  }
+  return results.sort((a, b) => a.localeCompare(b));
+};
+
+const extractFirstFrameTitle = (
+  content: string,
+  fallbackName: string,
+): string => {
+  try {
+    let jsonText = content;
+    if (/```compressed-json\b/.test(content)) {
+      return fallbackName;
+    }
+    const commentMatch = content.match(/%%([\s\S]*?)%%/);
+    if (commentMatch) {
+      const jsonMatch = commentMatch[1].match(
+        /```json[ \t]*\r?\n([\s\S]*?)\r?\n```/,
+      );
+      if (jsonMatch) {
+        jsonText = jsonMatch[1];
+      }
+    }
+    const data = JSON.parse(jsonText);
+    const frames = (Array.isArray(data?.elements) ? data.elements : [])
+      .filter((el: any) => el && el.type === "frame" && !el.isDeleted)
+      .sort((a: any, b: any) => (a.y ?? 0) - (b.y ?? 0));
+    const firstTitle = frames[0]?.name?.trim();
+    return firstTitle || fallbackName;
+  } catch {
+    return fallbackName;
+  }
+};
+
+const lousaAulasPlugin = (): Plugin => {
+  const aulasDir = path.resolve(__dirname, "../aulas");
+
+  return {
+    name: "lousa-aulas-server",
+    configureServer(server) {
+      server.middlewares.use("/aulas", (req, res, next) => {
+        if (!req.url || req.method !== "GET") {
+          return next();
+        }
+
+        const rawPath = decodeURIComponent(req.url.split("?")[0]).replace(
+          /^\/+/,
+          "",
+        );
+        if (!rawPath) {
+          res.statusCode = 404;
+          res.end("Aula não especificada");
+          return;
+        }
+
+        if (rawPath === "index.json") {
+          const files = collectAulaFiles(aulasDir, aulasDir);
+          const list = files.map((relPath) => {
+            const fullPath = path.join(aulasDir, relPath);
+            const fallback = path
+              .basename(relPath)
+              .replace(/\.excalidraw(\.md)?$/, "");
+            const content = fs.readFileSync(fullPath, "utf8");
+            return {
+              path: relPath,
+              title: extractFirstFrameTitle(content, fallback),
+            };
+          });
+          res.setHeader("Content-Type", "application/json; charset=utf-8");
+          res.end(JSON.stringify(list));
+          return;
+        }
+
+        const resolved = path.resolve(aulasDir, rawPath);
+        if (
+          resolved !== aulasDir &&
+          !resolved.startsWith(aulasDir + path.sep)
+        ) {
+          res.statusCode = 403;
+          res.end("Acesso negado");
+          return;
+        }
+
+        if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+          res.statusCode = 404;
+          res.end("Aula não encontrada");
+          return;
+        }
+
+        const contentType = resolved.endsWith(".md")
+          ? "text/markdown; charset=utf-8"
+          : "application/json; charset=utf-8";
+        res.setHeader("Content-Type", contentType);
+        fs.createReadStream(resolved).pipe(res);
+      });
+    },
+  };
+};
+
 export default defineConfig(({ mode }) => {
   // To load .env variables
   const envVars = loadEnv(mode, `../`);
@@ -291,6 +407,7 @@ export default defineConfig(({ mode }) => {
       createHtmlPlugin({
         minify: true,
       }),
+      lousaAulasPlugin(),
     ],
     publicDir: "../public",
   };

@@ -132,6 +132,8 @@ import { isBrowserStorageStateNewer } from "./data/tabSync";
 import { ShareDialog, shareDialogStateAtom } from "./share/ShareDialog";
 import CollabError, { collabErrorIndicatorAtom } from "./collab/CollabError";
 import { useHandleAppTheme } from "./useHandleAppTheme";
+import { AulasMenu } from "./lousa/AulasMenu";
+import { loadAulaFromUrl } from "./lousa/loadAula";
 import { getPreferredLanguage } from "./app-language/language-detector";
 import { useAppLangCode } from "./app-language/language-state";
 import DebugCanvas, {
@@ -145,6 +147,7 @@ import { ExcalidrawPlusIframeExport } from "./ExcalidrawPlusIframeExport";
 import "./index.scss";
 
 import type { CollabAPI } from "./collab/Collab";
+import type { AulaInfo } from "./lousa/loadAula";
 
 polyfill();
 
@@ -220,6 +223,7 @@ const initializeScene = async (opts: {
 > => {
   const searchParams = new URLSearchParams(window.location.search);
   const id = searchParams.get("id");
+  const aula = searchParams.get("aula");
   const jsonBackendMatch = window.location.hash.match(
     /^#json=([a-zA-Z0-9_-]+),([a-zA-Z0-9_-]+)$/,
   );
@@ -269,6 +273,23 @@ const initializeScene = async (opts: {
 
       roomLinkData = null;
       window.history.replaceState({}, APP_NAME, window.location.origin);
+    }
+  } else if (aula) {
+    try {
+      const data = await loadAulaFromUrl(aula);
+      return { scene: data, isExternalScene: false };
+    } catch (error: any) {
+      return {
+        scene: {
+          appState: {
+            errorMessage:
+              error instanceof Error
+                ? error.message
+                : "Não foi possível carregar a aula.",
+          },
+        },
+        isExternalScene: false,
+      };
     }
   } else if (externalUrlMatch) {
     window.history.replaceState({}, APP_NAME, window.location.origin);
@@ -343,7 +364,12 @@ const initializeScene = async (opts: {
 
 const ExcalidrawWrapper = () => {
   const [errorMessage, setErrorMessage] = useState("");
-  const isCollabDisabled = isRunningInIframe();
+  const [currentAula, setCurrentAula] = useState<string | null>(() =>
+    new URLSearchParams(window.location.search).get("aula"),
+  );
+  const isCollabDisabled =
+    isRunningInIframe() || import.meta.env.VITE_APP_ENABLE_COLLAB === "false";
+  const isPlusEnabled = import.meta.env.VITE_APP_ENABLE_PLUS !== "false";
 
   const { editorTheme, appTheme, setAppTheme } = useHandleAppTheme();
 
@@ -372,6 +398,41 @@ const ExcalidrawWrapper = () => {
 
   const [excalidrawAPI, excalidrawRefCallback] =
     useCallbackRefState<ExcalidrawImperativeAPI>();
+
+  const handleSelectAula = useCallback(
+    async (aula: AulaInfo) => {
+      if (!excalidrawAPI) {
+        return;
+      }
+      try {
+        const data = await loadAulaFromUrl(aula.path);
+        if (data.files) {
+          excalidrawAPI.addFiles(Object.values(data.files));
+        }
+        excalidrawAPI.updateScene({
+          ...data,
+          ...restore(data, null, null, { repairBindings: true }),
+          captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+        });
+        if (data.elements?.length) {
+          excalidrawAPI.scrollToContent(data.elements, { fitToContent: true });
+        }
+        setCurrentAula(aula.path);
+        window.history.replaceState(
+          {},
+          APP_NAME,
+          `?aula=${encodeURIComponent(aula.path)}`,
+        );
+      } catch (error: any) {
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : "Não foi possível carregar a aula.",
+        );
+      }
+    },
+    [excalidrawAPI],
+  );
 
   const [, setShareDialogState] = useAtom(shareDialogStateAtom);
   const [collabAPI] = useAtom(collabAPIAtom);
@@ -830,6 +891,7 @@ const ExcalidrawWrapper = () => {
         "is-collaborating": isCollaborating,
       })}
     >
+      <AulasMenu currentAula={currentAula} onSelectAula={handleSelectAula} />
       <Excalidraw
         excalidrawAPI={excalidrawRefCallback}
         onChange={onChange}
@@ -841,30 +903,31 @@ const ExcalidrawWrapper = () => {
             toggleTheme: true,
             export: {
               onExportToBackend,
-              renderCustomUI: excalidrawAPI
-                ? (elements, appState, files) => {
-                    return (
-                      <ExportToExcalidrawPlus
-                        elements={elements}
-                        appState={appState}
-                        files={files}
-                        name={excalidrawAPI.getName()}
-                        onError={(error) => {
-                          excalidrawAPI?.updateScene({
-                            appState: {
-                              errorMessage: error.message,
-                            },
-                          });
-                        }}
-                        onSuccess={() => {
-                          excalidrawAPI.updateScene({
-                            appState: { openDialog: null },
-                          });
-                        }}
-                      />
-                    );
-                  }
-                : undefined,
+              renderCustomUI:
+                isPlusEnabled && excalidrawAPI
+                  ? (elements, appState, files) => {
+                      return (
+                        <ExportToExcalidrawPlus
+                          elements={elements}
+                          appState={appState}
+                          files={files}
+                          name={excalidrawAPI.getName()}
+                          onError={(error) => {
+                            excalidrawAPI?.updateScene({
+                              appState: {
+                                errorMessage: error.message,
+                              },
+                            });
+                          }}
+                          onSuccess={() => {
+                            excalidrawAPI.updateScene({
+                              appState: { openDialog: null },
+                            });
+                          }}
+                        />
+                      );
+                    }
+                  : undefined,
             },
           },
         }}
@@ -1111,32 +1174,35 @@ const ExcalidrawWrapper = () => {
                 );
               },
             },
-            ...(isExcalidrawPlusSignedUser
+            ...(isPlusEnabled
               ? [
+                  ...(isExcalidrawPlusSignedUser
+                    ? [
+                        {
+                          ...ExcalidrawPlusAppCommand,
+                          label: "Sign in / Go to Excalidraw+",
+                        },
+                      ]
+                    : [ExcalidrawPlusCommand, ExcalidrawPlusAppCommand]),
                   {
-                    ...ExcalidrawPlusAppCommand,
-                    label: "Sign in / Go to Excalidraw+",
+                    label: t("overwriteConfirm.action.excalidrawPlus.button"),
+                    category: DEFAULT_CATEGORIES.export,
+                    icon: exportToPlus,
+                    predicate: true,
+                    keywords: ["plus", "export", "save", "backup"],
+                    perform: () => {
+                      if (excalidrawAPI) {
+                        exportToExcalidrawPlus(
+                          excalidrawAPI.getSceneElements(),
+                          excalidrawAPI.getAppState(),
+                          excalidrawAPI.getFiles(),
+                          excalidrawAPI.getName(),
+                        );
+                      }
+                    },
                   },
                 ]
-              : [ExcalidrawPlusCommand, ExcalidrawPlusAppCommand]),
-
-            {
-              label: t("overwriteConfirm.action.excalidrawPlus.button"),
-              category: DEFAULT_CATEGORIES.export,
-              icon: exportToPlus,
-              predicate: true,
-              keywords: ["plus", "export", "save", "backup"],
-              perform: () => {
-                if (excalidrawAPI) {
-                  exportToExcalidrawPlus(
-                    excalidrawAPI.getSceneElements(),
-                    excalidrawAPI.getAppState(),
-                    excalidrawAPI.getFiles(),
-                    excalidrawAPI.getName(),
-                  );
-                }
-              },
-            },
+              : []),
             {
               ...CommandPalette.defaultItems.toggleTheme,
               perform: () => {

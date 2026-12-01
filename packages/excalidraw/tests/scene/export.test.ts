@@ -116,9 +116,7 @@ describe("exportToSvg", () => {
       null,
     );
 
-    expect(svgElement.getAttribute("filter")).toMatchInlineSnapshot(
-      `"invert(93%) hue-rotate(180deg)"`,
-    );
+    expect(svgElement.getAttribute("filter")).toMatchInlineSnapshot(`"none"`);
   });
 
   it("with exportPadding", async () => {

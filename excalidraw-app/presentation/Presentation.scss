@@ -182,3 +182,16 @@ $lousa-font: "Excalifont", "Virgil", "Segoe Print", "Comic Sans MS", cursive;
     transform: scale(1.5);
   }
 }
+
+.lousa-chalk-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+
+  svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+}

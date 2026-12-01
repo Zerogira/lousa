@@ -9,6 +9,7 @@ import { isInitializedImageElement } from "@excalidraw/element/typeChecks";
 
 import type {
   AppState,
+  BinaryFiles,
   ExcalidrawImperativeAPI,
   NormalizedZoomValue,
 } from "@excalidraw/excalidraw/types";
@@ -20,10 +21,62 @@ import type {
 
 import { LocalData } from "../data/LocalData";
 import { updateStaleImageStatuses } from "../data/FileManager";
+import { AulasMenu } from "../lousa/AulasMenu";
+import { loadAulaFromUrl } from "../lousa/loadAula";
+
+import { prepareChalkOverlay } from "./chalkDraw";
 
 import "./Presentation.scss";
 
+import type { AulaInfo } from "../lousa/loadAula";
+
 const RE_PRESENTATION_LINK = /^#presentation=(\d+)$/;
+const BOARD_TRANSITION_MS = 550;
+
+const easeInOutCubic = (t: number) =>
+  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+const computeBoardBounds = (
+  frames: ExcalidrawFrameElement[],
+  elements: ExcalidrawElement[],
+) => {
+  const targets =
+    frames.length > 0 ? frames : elements.filter((el) => !el.isDeleted);
+  if (targets.length === 0) {
+    return { minX: 0, minY: 0, width: 1200, height: 700 };
+  }
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const el of targets) {
+    minX = Math.min(minX, el.x);
+    minY = Math.min(minY, el.y);
+    maxX = Math.max(maxX, el.x + el.width);
+    maxY = Math.max(maxY, el.y + el.height);
+  }
+  return {
+    minX,
+    minY,
+    width: Math.max(maxX - minX, 1),
+    height: Math.max(maxY - minY, 1),
+  };
+};
+
+const cameraForBox = (
+  box: { minX: number; minY: number; width: number; height: number },
+  vpW: number,
+  vpH: number,
+  paddingFactor: number,
+) => {
+  const zoom = Math.min(
+    (vpW * paddingFactor) / box.width,
+    (vpH * paddingFactor) / box.height,
+  );
+  const scrollX = (vpW / zoom - box.width) / 2 - box.minX;
+  const scrollY = (vpH / zoom - box.height) / 2 - box.minY;
+  return { zoom, scrollX, scrollY };
+};
 
 export const isPresentationLink = (link: string) => {
   const hash = new URL(link).hash;
@@ -82,16 +135,31 @@ export function PresentationScene(props: {
   appState: Readonly<AppState>;
   frames: ExcalidrawFrameElement[];
   initialFrameIndex?: number;
+  files?: BinaryFiles | null;
+  currentAula?: string | null;
+  onSelectAula?: (aula: AulaInfo) => void | Promise<void>;
 }) {
-  const { appState, elements, frames, initialFrameIndex = 0 } = props;
+  const {
+    appState,
+    elements,
+    frames,
+    initialFrameIndex = 0,
+    files,
+    currentAula,
+    onSelectAula,
+  } = props;
   const [loadedInitialFrame, setLoadedInitialFrame] = useState(false);
   const [frameIndex, setFrameIndex] = useState(initialFrameIndex);
+  const [fullBoard, setFullBoard] = useState(false);
+  const [isTransitioningBoard, setIsTransitioningBoard] = useState(false);
+  const boardAnimRef = useRef<number | null>(null);
+  const chalkOverlayRef = useRef<HTMLDivElement>(null);
 
   const [excalidrawAPI, setExcalidrawAPI] =
     useState<ExcalidrawImperativeAPI | null>(null);
 
   const renderFrame = useCallback(
-    (newFrameIndex: number) => {
+    async (newFrameIndex: number) => {
       if (!excalidrawAPI) {
         return;
       }
@@ -110,12 +178,61 @@ export function PresentationScene(props: {
       const oldElementsMap = buildElementMap(oldFrameElements);
       const newElementsMap = buildElementMap(newFrameElements);
 
+      const useChalkDraw = Boolean(
+        newFrame.customData?.chalkDraw ??
+          (appState as Record<string, any>).chalkDraw,
+      );
+
+      let animateOptions:
+        | {
+            hiddenNewKeys?: Set<string>;
+            onProgress?: (progress: number) => void;
+            onComplete?: () => void;
+          }
+        | undefined;
+
+      if (
+        useChalkDraw &&
+        chalkOverlayRef.current &&
+        newFrameIndex !== frameIndex
+      ) {
+        const addedElements: ExcalidrawElement[] = [];
+        const hiddenNewKeys = new Set<string>();
+        for (const [key, el] of newElementsMap.entries()) {
+          if (!oldElementsMap.has(key)) {
+            addedElements.push(el);
+            hiddenNewKeys.add(key);
+          }
+        }
+        if (addedElements.length > 0) {
+          const controller = await prepareChalkOverlay({
+            addedElements,
+            appState,
+            files,
+            frameWidth: newFrame.width,
+            frameHeight: newFrame.height,
+            container: chalkOverlayRef.current,
+          });
+          animateOptions = {
+            hiddenNewKeys,
+            onProgress: controller.update,
+            onComplete: controller.cleanup,
+          };
+        }
+      }
+
       setFrameIndex(newFrameIndex);
       requestAnimationFrame((timestamp) =>
-        animate(timestamp, excalidrawAPI, oldElementsMap, newElementsMap),
+        animate(
+          timestamp,
+          excalidrawAPI,
+          oldElementsMap,
+          newElementsMap,
+          animateOptions,
+        ),
       );
     },
-    [elements, excalidrawAPI, frameIndex, frames],
+    [appState, elements, excalidrawAPI, files, frameIndex, frames],
   );
 
   // Render initial frame and initial state
@@ -150,6 +267,9 @@ export function PresentationScene(props: {
     if (!excalidrawAPI) {
       return;
     }
+    if (files) {
+      excalidrawAPI.addFiles(Object.values(files));
+    }
     const fileIds =
       elements.reduce((acc, element) => {
         if (isInitializedImageElement(element)) {
@@ -169,7 +289,7 @@ export function PresentationScene(props: {
           elements,
         });
       });
-  }, [elements, excalidrawAPI]);
+  }, [elements, excalidrawAPI, files]);
 
   // Presentation div observer to know by how much we need to zoom in
   const presentationSceneDiv = useRef<HTMLDivElement>(null);
@@ -201,7 +321,7 @@ export function PresentationScene(props: {
 
   // Update zoom whenever scale changes
   useEffect(() => {
-    if (!excalidrawAPI) {
+    if (!excalidrawAPI || fullBoard || isTransitioningBoard) {
       return;
     }
     setTimeout(
@@ -211,19 +331,128 @@ export function PresentationScene(props: {
         }),
       0,
     );
-  }, [excalidrawAPI, scale]);
+  }, [excalidrawAPI, scale, fullBoard, isTransitioningBoard]);
+
+  const toggleFullBoard = useCallback(() => {
+    if (!excalidrawAPI || isTransitioningBoard || animationStartTime !== null) {
+      return;
+    }
+    const currentFrame = frames[frameIndex];
+    const stepCam = cameraForBox(
+      {
+        minX: currentFrame.x,
+        minY: currentFrame.y,
+        width: currentFrame.width,
+        height: currentFrame.height,
+      },
+      presentationWidth,
+      presentationHeight,
+      1,
+    );
+    const boardCam = cameraForBox(
+      computeBoardBounds(frames, elements),
+      presentationWidth,
+      presentationHeight,
+      0.92,
+    );
+
+    const entering = !fullBoard;
+    const fromCam = entering ? stepCam : boardCam;
+    const toCam = entering ? boardCam : stepCam;
+
+    const fromCenterX =
+      -fromCam.scrollX + presentationWidth / (2 * fromCam.zoom);
+    const fromCenterY =
+      -fromCam.scrollY + presentationHeight / (2 * fromCam.zoom);
+    const toCenterX = -toCam.scrollX + presentationWidth / (2 * toCam.zoom);
+    const toCenterY = -toCam.scrollY + presentationHeight / (2 * toCam.zoom);
+
+    setIsTransitioningBoard(true);
+    setFullBoard(entering);
+
+    const visibleElements = elements.filter((el) => !el.isDeleted);
+    let startTime: number | null = null;
+
+    const step = (ts: number) => {
+      if (startTime === null) {
+        startTime = ts;
+        excalidrawAPI.refresh();
+      }
+      const p = easeInOutCubic(
+        Math.min((ts - startTime) / BOARD_TRANSITION_MS, 1),
+      );
+      const cx = fromCenterX + (toCenterX - fromCenterX) * p;
+      const cy = fromCenterY + (toCenterY - fromCenterY) * p;
+      const z = fromCam.zoom + (toCam.zoom - fromCam.zoom) * p;
+      const scrollX = presentationWidth / (2 * z) - cx;
+      const scrollY = presentationHeight / (2 * z) - cy;
+
+      excalidrawAPI.updateScene({
+        elements: visibleElements,
+        appState: {
+          scrollX,
+          scrollY,
+          zoom: { value: z as NormalizedZoomValue },
+        },
+      });
+
+      if (p < 1) {
+        boardAnimRef.current = requestAnimationFrame(step);
+      } else {
+        boardAnimRef.current = null;
+        setIsTransitioningBoard(false);
+        if (!entering) {
+          excalidrawAPI.updateScene({
+            elements: getPositionedElementsForFrame(currentFrame, elements),
+            appState: {
+              scrollX: 0,
+              scrollY: 0,
+              zoom: { value: scale as NormalizedZoomValue },
+            },
+          });
+          setTimeout(() => excalidrawAPI.refresh(), 0);
+        }
+      }
+    };
+
+    boardAnimRef.current = requestAnimationFrame(step);
+  }, [
+    elements,
+    excalidrawAPI,
+    frameIndex,
+    frames,
+    fullBoard,
+    isTransitioningBoard,
+    presentationHeight,
+    presentationWidth,
+    scale,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      if (boardAnimRef.current !== null) {
+        cancelAnimationFrame(boardAnimRef.current);
+      }
+    };
+  }, []);
 
   const nextSlide = useCallback(() => {
+    if (fullBoard || isTransitioningBoard) {
+      return;
+    }
     if (animationStartTime === null && frameIndex !== frames.length - 1) {
       renderFrame(frameIndex + 1);
     }
-  }, [frameIndex, frames.length, renderFrame]);
+  }, [frameIndex, frames.length, fullBoard, isTransitioningBoard, renderFrame]);
 
   const prevSlide = useCallback(() => {
+    if (fullBoard || isTransitioningBoard) {
+      return;
+    }
     if (animationStartTime === null && frameIndex !== 0) {
       renderFrame(frameIndex - 1);
     }
-  }, [frameIndex, renderFrame]);
+  }, [frameIndex, fullBoard, isTransitioningBoard, renderFrame]);
 
   // Event listeners
   useEffect(() => {
@@ -262,6 +491,8 @@ export function PresentationScene(props: {
   const goToSlide = useCallback(
     (index: number) => {
       if (
+        !fullBoard &&
+        !isTransitioningBoard &&
         animationStartTime === null &&
         index !== frameIndex &&
         index >= 0 &&
@@ -270,19 +501,27 @@ export function PresentationScene(props: {
         renderFrame(index);
       }
     },
-    [frameIndex, frames.length, renderFrame],
+    [frameIndex, frames.length, fullBoard, isTransitioningBoard, renderFrame],
   );
 
-  // Lousa: painel de passos (P) e barra de navegação (B)
+  // Lousa: painel de passos (P), barra de navegação (B) e quadro inteiro (F)
   const [showSteps, setShowSteps] = useState(true);
   const [showBar, setShowBar] = useState(true);
   useEffect(() => {
     const handleToggle = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
       const key = e.key.toLowerCase();
       if (key === "p") {
         setShowSteps((v) => !v);
       } else if (key === "b") {
         setShowBar((v) => !v);
+      } else if (key === "f") {
+        toggleFullBoard();
       } else if (e.key === "Home") {
         goToSlide(0);
       } else if (e.key === "End") {
@@ -291,7 +530,7 @@ export function PresentationScene(props: {
     };
     document.addEventListener("keydown", handleToggle, true);
     return () => document.removeEventListener("keydown", handleToggle, true);
-  }, [frames.length, goToSlide]);
+  }, [frames.length, goToSlide, toggleFullBoard]);
 
   const stepName = (frame: ExcalidrawFrameElement, index: number) =>
     (frame.name || `Passo ${index + 1}`).replace(/^\s*\d+\s*[-.:)]\s*/, "");
@@ -304,6 +543,14 @@ export function PresentationScene(props: {
         <div className="presentation-overlay" onClick={prevSlide}></div>
         <div className="presentation-overlay" onClick={nextSlide}></div>
       </div>
+
+      {showBar && onSelectAula && (
+        <AulasMenu
+          compact
+          currentAula={currentAula}
+          onSelectAula={onSelectAula}
+        />
+      )}
 
       {showSteps && (
         <nav className="lousa-steps" aria-label="Passos">
@@ -379,16 +626,22 @@ export function PresentationScene(props: {
       {/* We want the canvas to be in a div that has the exact same size as the scaled (zoomed in) frame */}
       {/* The rest is going to be black through the outer div */}
       <div
-        style={{
-          width: `${frames[frameIndex].width * scale}px`,
-          height: `${frames[frameIndex].height * scale}px`,
-        }}
+        style={
+          fullBoard || isTransitioningBoard
+            ? { position: "relative", width: "100%", height: "100%" }
+            : {
+                position: "relative",
+                width: `${frames[frameIndex].width * scale}px`,
+                height: `${frames[frameIndex].height * scale}px`,
+              }
+        }
       >
         <Excalidraw
           excalidrawAPI={loadExcalidrawAPI}
           viewModeEnabled
           presentationModeEnabled
         />
+        <div ref={chalkOverlayRef} className="lousa-chalk-overlay" />
       </div>
     </div>
   );
@@ -400,6 +653,9 @@ export const NEED_DATA_MESSAGE = "NEED_DATA";
 export function Presentation() {
   const [elements, setElements] = useState<ExcalidrawElement[]>([]);
   const [appState, setAppState] = useState<Readonly<AppState | null>>();
+  const [files, setFiles] = useState<BinaryFiles | null>(null);
+  const [currentAula, setCurrentAula] = useState<string | null>(null);
+
   useEffect(() => {
     const channel = new BroadcastChannel(ELEMENTS_CHANNEL_NAME);
     const messageHandler = (
@@ -410,6 +666,7 @@ export function Presentation() {
       if (typeof event.data !== "string") {
         setAppState(event.data.appState);
         setElements(event.data.elements);
+        setFiles(null);
       }
     };
     channel.addEventListener("message", messageHandler);
@@ -417,6 +674,26 @@ export function Presentation() {
     return () => {
       channel.removeEventListener("message", messageHandler);
     };
+  }, []);
+
+  const handleSelectAula = useCallback(async (aula: AulaInfo) => {
+    try {
+      const data = await loadAulaFromUrl(aula.path);
+      setElements((data.elements ?? []) as ExcalidrawElement[]);
+      setAppState((prev) =>
+        prev
+          ? ({ ...prev, ...data.appState } as AppState)
+          : (data.appState as AppState),
+      );
+      setFiles(data.files ?? null);
+      setCurrentAula(aula.path);
+    } catch (error) {
+      window.alert(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível carregar a aula.",
+      );
+    }
   }, []);
 
   const frames = useMemo(() => {
@@ -428,14 +705,21 @@ export function Presentation() {
   }, [elements]);
   if (frames.length === 0 || !appState) {
     return (
-      <div>
-        <h1>Blank presentation</h1>
-        <p>
-          Learn how to make a presentation{" "}
-          <a href="https://github.com/excalidraw-smart-presentation/excalidraw-smart-presentation.github.io?tab=readme-ov-file#excalidraw-smart-presentation">
-            here
-          </a>
-        </p>
+      <div className="presentation-presentation">
+        <AulasMenu
+          compact
+          currentAula={currentAula}
+          onSelectAula={handleSelectAula}
+        />
+        <div>
+          <h1>Blank presentation</h1>
+          <p>
+            Learn how to make a presentation{" "}
+            <a href="https://github.com/excalidraw-smart-presentation/excalidraw-smart-presentation.github.io?tab=readme-ov-file#excalidraw-smart-presentation">
+              here
+            </a>
+          </p>
+        </div>
       </div>
     );
   }
@@ -444,10 +728,14 @@ export function Presentation() {
     frameIndex < 0 || frameIndex >= frames.length ? 0 : frameIndex;
   return (
     <PresentationScene
+      key={currentAula ?? "broadcast"}
       appState={appState}
       elements={elements}
       frames={frames}
-      initialFrameIndex={initialFrameIndex}
+      initialFrameIndex={currentAula ? 0 : initialFrameIndex}
+      files={files}
+      currentAula={currentAula}
+      onSelectAula={handleSelectAula}
     />
   );
 }

@@ -1,0 +1,123 @@
+.lousa-aulas {
+  position: fixed;
+  top: 16px;
+  left: 60px;
+  z-index: 4;
+  font-family: var(--ui-font, system-ui, sans-serif);
+
+  &--compact {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    z-index: 1001;
+    font-family: "Excalifont", "Virgil", "Segoe Print", "Comic Sans MS", cursive;
+
+    .lousa-aulas__trigger {
+      height: 30px;
+      padding: 0 10px;
+      font-size: 13px;
+      background: rgba(18, 20, 23, 0.82);
+      border-color: rgba(233, 236, 239, 0.12);
+      backdrop-filter: blur(6px);
+    }
+
+    .lousa-aulas__dropdown {
+      background: rgba(18, 20, 23, 0.92);
+      border-color: rgba(233, 236, 239, 0.12);
+      backdrop-filter: blur(6px);
+    }
+  }
+
+  &__trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid var(--default-border-color, rgba(233, 236, 239, 0.14));
+    background: var(--island-bg-color, #1a1d22);
+    color: var(--text-primary-color, #e9ecef);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+
+    &:hover {
+      background: var(--button-hover-bg, rgba(233, 236, 239, 0.08));
+    }
+  }
+
+  &__caret {
+    font-size: 11px;
+    opacity: 0.7;
+  }
+
+  &__dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    min-width: 240px;
+    max-width: 340px;
+    max-height: 320px;
+    overflow-y: auto;
+    padding: 6px;
+    border-radius: 10px;
+    border: 1px solid var(--default-border-color, rgba(233, 236, 239, 0.14));
+    background: var(--island-bg-color, #1a1d22);
+    color: var(--text-primary-color, #e9ecef);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+
+  &__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(233, 236, 239, 0.08);
+    }
+
+    &.is-active {
+      background: rgba(105, 219, 124, 0.14);
+      color: #69db7c;
+    }
+  }
+
+  &__item-title {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  &__item-path {
+    font-size: 11px;
+    opacity: 0.55;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__empty {
+    padding: 10px 12px;
+    font-size: 13px;
+    opacity: 0.7;
+  }
+}

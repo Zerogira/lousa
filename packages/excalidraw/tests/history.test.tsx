@@ -18,7 +18,6 @@ import {
   arrayToMap,
   COLOR_PALETTE,
   DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX,
-  DEFAULT_ELEMENT_STROKE_COLOR_INDEX,
   reseed,
 } from "@excalidraw/common";
 
@@ -105,7 +104,6 @@ const checkpoint = (name: string) => {
 const renderStaticScene = vi.spyOn(StaticScene, "renderStaticScene");
 
 const transparent = COLOR_PALETTE.transparent;
-const black = COLOR_PALETTE.black;
 const red = COLOR_PALETTE.red[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX];
 const blue = COLOR_PALETTE.blue[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX];
 const yellow = COLOR_PALETTE.yellow[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX];
@@ -1314,7 +1312,7 @@ describe("history", () => {
       expect(API.getSelectedElements().length).toBe(0);
       expect(h.elements).toEqual([
         expect.objectContaining({ id: rectangle.id }),
-        expect.objectContaining({ id: freedraw1.id, strokeColor: black }),
+        expect.objectContaining({ id: freedraw1.id, strokeColor: "#e9ecef" }),
       ]);
 
       Keyboard.undo();
@@ -1325,7 +1323,7 @@ describe("history", () => {
         expect.objectContaining({ id: rectangle.id }),
         expect.objectContaining({
           id: freedraw1.id,
-          strokeColor: black,
+          strokeColor: "#e9ecef",
           isDeleted: true,
         }),
       ]);
@@ -1343,12 +1341,12 @@ describe("history", () => {
         expect.objectContaining({ id: rectangle.id }),
         expect.objectContaining({
           id: freedraw1.id,
-          strokeColor: black,
+          strokeColor: "#e9ecef",
           isDeleted: true,
         }),
         expect.objectContaining({
           id: freedraw2.id,
-          strokeColor: COLOR_PALETTE.red[DEFAULT_ELEMENT_STROKE_COLOR_INDEX],
+          strokeColor: "#ffc9c9",
         }),
       ]);
 

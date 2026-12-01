@@ -188,11 +188,18 @@ const ANIMATION_DURATION_MS = 550;
 const easeInOutCubic = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
+export interface AnimateOptions {
+  hiddenNewKeys?: Set<string>;
+  onProgress?: (progress: number) => void;
+  onComplete?: () => void;
+}
+
 export const animate = (
   timestamp: number,
   excalidrawAPI: ExcalidrawImperativeAPI,
   oldElements: Map<string, ExcalidrawElement>,
   newElements: Map<string, ExcalidrawElement>,
+  options?: AnimateOptions,
 ) => {
   if (!animationStartTime) {
     animationStartTime = timestamp;
@@ -206,6 +213,10 @@ export const animate = (
   for (const name of names) {
     const oldEl = oldElements.get(name);
     const newEl = newElements.get(name);
+    if (progress < 1 && options?.hiddenNewKeys?.has(name) && newEl) {
+      intermediateElements.push({ ...newEl, opacity: 0 });
+      continue;
+    }
     const intermediate = progressAnimation(oldEl, newEl, progress);
     if (intermediate) {
       intermediateElements.push(intermediate);
@@ -213,13 +224,15 @@ export const animate = (
   }
 
   excalidrawAPI.updateScene({ elements: intermediateElements });
+  options?.onProgress?.(progress);
 
   if (progress < 1) {
     requestAnimationFrame((ts) =>
-      animate(ts, excalidrawAPI, oldElements, newElements),
+      animate(ts, excalidrawAPI, oldElements, newElements, options),
     );
   } else {
     // Reset for the next animation
     animationStartTime = null;
+    options?.onComplete?.();
   }
 };

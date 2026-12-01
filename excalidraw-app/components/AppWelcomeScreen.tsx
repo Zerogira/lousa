@@ -11,6 +11,7 @@ export const AppWelcomeScreen: React.FC<{
   isCollabEnabled: boolean;
 }> = React.memo((props) => {
   const { t } = useI18n();
+  const isPlusEnabled = import.meta.env.VITE_APP_ENABLE_PLUS !== "false";
   let headingContent;
 
   if (isExcalidrawPlusSignedUser) {
@@ -56,7 +57,7 @@ export const AppWelcomeScreen: React.FC<{
               onSelect={() => props.onCollabDialogOpen()}
             />
           )}
-          {!isExcalidrawPlusSignedUser && (
+          {isPlusEnabled && !isExcalidrawPlusSignedUser && (
             <WelcomeScreen.Center.MenuItemLink
               href={`${
                 import.meta.env.VITE_APP_PLUS_LP

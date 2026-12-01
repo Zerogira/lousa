@@ -13,14 +13,26 @@ Lousa de apresentações em modo escuro, com cara de quadro desenhado à mão. �
   - **barra embaixo**, com pontinhos, setas e contador;
   - **transição suave** (550 ms, entra e sai devagar). Peças que existem nos dois passos se movem, as novas surgem e as que saem somem.
 
-## Como rodar no seu PC
+## Como rodar no seu PC (Windows)
 
-Precisa do Node 20 ou mais novo e do Yarn 1 (`npm install -g yarn`).
+Precisa do Node.js 18 a 22 (https://nodejs.org). Depois, dê dois cliques em **`run.bat`** (ou rode `run.bat` num terminal na pasta do projeto). Ele faz tudo sozinho:
 
-```bash
-yarn        # instala as dependências (só na primeira vez, ~1 min)
-yarn start  # abre em http://localhost:3000
+1. confere o Node.js e o Yarn (instala o Yarn com o npm se faltar);
+2. instala as dependências **só quando mudaram** (`yarn.lock` ou `package.json`), então depois da primeira vez a subida é rápida;
+3. escolhe uma porta livre, começando na **3737**. Se estiver em uso, tenta a seguinte (3738, 3739...) e avisa qual usou;
+4. sobe a Lousa e abre o navegador.
+
+Opções:
+
+```bat
+run.bat          :: sobe na 3737 (ou na primeira livre depois dela)
+run.bat 5000     :: começa a procurar a partir da 5000
+run.bat --check  :: só confere Node, Yarn, dependências e porta, sem subir
 ```
+
+Para mudar a porta padrão, edite `PORTA_INICIAL` no começo do `run.bat`.
+
+Sem o `run.bat` (Linux, Mac ou terminal): `yarn` e depois `yarn start` (porta 3000).
 
 ## Como apresentar
 
@@ -34,6 +46,6 @@ yarn start  # abre em http://localhost:3000
 - Para a lousa "ir sendo preenchida", cada passo repete as peças do passo anterior e acrescenta as novas.
 - Peças com o mesmo `customData.name` em dois passos seguidos são tratadas como a mesma peça e se movem ou mudam de cor na transição.
 - Use as cores de lousa acima e a fonte `fontFamily: 5` (Excalifont, traço à mão).
-- Exemplo de gerador: `scripts/lousa/gerar_aula_exemplo.py` (gera `exemplos/hc-auditor.excalidraw`).
+- Gerador de aula a partir de roteiro: `scripts/lousa/gerar_aula.py` (formato em `docs/roteiro.md`, exemplo em `exemplos/hc-auditor.roteiro.json`).
 
 Os próximos passos do projeto estão em [PLANO.md](PLANO.md).

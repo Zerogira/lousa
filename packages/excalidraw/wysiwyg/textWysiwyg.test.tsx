@@ -1499,7 +1499,7 @@ describe("textWysiwyg", () => {
           opacity: 100,
           roughness: 1,
           roundness: null,
-          strokeColor: "#1e1e1e",
+          strokeColor: "#e9ecef",
           strokeStyle: "solid",
           strokeWidth: 2,
           type: "rectangle",

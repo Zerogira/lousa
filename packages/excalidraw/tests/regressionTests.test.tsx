@@ -170,7 +170,7 @@ describe("regression tests", () => {
     togglePopover("Stroke");
     UI.clickOnTestId("color-blue");
     expect(API.getSelectedElement().backgroundColor).toBe("#ffc9c9");
-    expect(API.getSelectedElement().strokeColor).toBe("#1971c2");
+    expect(API.getSelectedElement().strokeColor).toBe("#a5d8ff");
   });
 
   it("click on an element and drag it", () => {
