@@ -44,6 +44,7 @@ Depois, abra no navegador em `http://localhost:3000/?aula=minha-aula.excalidraw`
 
 Cada moldura usa uma grade de **4 colunas** (`col`: `1` a `4`) e **3 linhas** (`linha`: `1` a `3`). Valores decimais (ex.: `linha: 2.15`) funcionam para pequenos deslocamentos verticais.
 
+- `col` e `linha` são **opcionais**: sem eles, o gerador distribui as peças em fluxo da esquerda para a direita, quebrando linha automaticamente. Se não couberem na moldura, abre um passo de continuação (`(cont.)`) na mesma seção.
 - `largura` (opcional, padrão `1`): quantas colunas a peça ocupa (`1` a `4`).
 - `altura` (opcional, padrão `1`): quantas linhas a peça ocupa.
 

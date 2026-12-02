@@ -250,6 +250,42 @@ class Builder:
         )
         return el
 
+    def line(
+        self,
+        name: str,
+        x1: float,
+        y1: float,
+        x2: float,
+        y2: float,
+        stroke: str,
+        opacity: int = 100,
+        stroke_width: int = 3,
+    ) -> dict[str, Any]:
+        dx, dy = x2 - x1, y2 - y1
+        el = self.base(
+            "line",
+            x1,
+            y1,
+            dx,
+            dy,
+            name,
+            stroke=stroke,
+        )
+        el["opacity"] = opacity
+        el["strokeWidth"] = stroke_width
+        el.update(
+            {
+                "points": [[0, 0], [round(dx, 2), round(dy, 2)]],
+                "lastCommittedPoint": None,
+                "startBinding": None,
+                "endBinding": None,
+                "startArrowhead": None,
+                "endArrowhead": None,
+                "polygon": False,
+            }
+        )
+        return el
+
 
 def edge_points(
     src: tuple[float, float, float, float],
@@ -373,34 +409,55 @@ def build_section_header(
     icone: str,
     y: float,
 ) -> list[dict[str, Any]]:
-    size_circle = 56
-    icon_el = b.ellipse(
+    icon_size = 52
+    icon_el = b.box(
         "sec-icone",
         MARGIN_X,
         y,
-        size_circle,
-        size_circle,
+        icon_size,
+        icon_size,
         stroke=CORES["verde"],
         bg=CORES["verde"],
     )
     num_el = b.text(
         "sec-num",
         icone,
-        MARGIN_X + size_circle / 2,
-        y + 11,
+        MARGIN_X + icon_size / 2,
+        y + 8.5,
         size=28,
         color="#121417",
         align="center",
     )
+    title_x = MARGIN_X + icon_size + 22
+    title_y = y - 11.5
     title_el = b.text(
         "sec-titulo",
-        secao_nome,
-        MARGIN_X + size_circle + 20,
-        y - 2,
-        size=46,
+        secao_nome.upper(),
+        title_x,
+        title_y,
+        size=60,
         color=CORES["giz"],
     )
-    return [icon_el, num_el, title_el]
+
+    # Sublinhado em degradê: 9 traços seguidos com opacidade caindo de 100% para ~5%
+    underline_w = title_el["width"] * 1.4
+    underline_y = title_y + title_el["height"] + 6
+    segments = 9
+    seg_w = underline_w / segments
+    lines = [
+        b.line(
+            f"sec-linha-{i + 1}",
+            title_x + i * seg_w,
+            underline_y,
+            title_x + (i + 1) * seg_w,
+            underline_y,
+            stroke=CORES["verde"],
+            opacity=round(100 - i * (95 / (segments - 1))),
+            stroke_width=3,
+        )
+        for i in range(segments)
+    ]
+    return [icon_el, num_el, title_el, *lines]
 
 
 def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
@@ -431,6 +488,8 @@ def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
     step_states: list[tuple[str, bool, str | None, list[dict[str, Any]]]] = []
     content_els: list[dict[str, Any]] = []
     global_idx = 0
+    cur_col = 1.0
+    cur_linha = 1.0
 
     for sec_idx, sec in enumerate(secoes):
         secao_nome = sec["secao"]
@@ -498,23 +557,86 @@ def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
                     )
                 ]
 
-            novas: list[dict[str, Any]] = []
-            for piece_idx, peca in enumerate(passo.get("pecas", [])):
-                novas.extend(
-                    build_piece(b, peca, global_idx * 100 + piece_idx, anchors)
-                )
-
-            content_els = content_els + novas
             giz = bool(passo.get("giz", giz_padrao))
             passo_nome = str(passo["nome"])
-            frame_label = (
-                f"{secao_nome} > {passo_nome}" if secao_nome else passo_nome
+            cont_count = 0
+
+            def flush_step(label_suffix: str = "") -> None:
+                nonlocal global_idx
+                nome_passo = f"{passo_nome}{label_suffix}"
+                frame_label = (
+                    f"{secao_nome} > {nome_passo}" if secao_nome else nome_passo
+                )
+                step_icone = (
+                    icone
+                    if (raw_secoes and local_idx == 0 and cont_count == 0)
+                    else None
+                )
+                step_states.append(
+                    (
+                        frame_label,
+                        giz,
+                        step_icone,
+                        list(header_els) + list(content_els),
+                    )
+                )
+                global_idx += 1
+
+            for piece_idx, peca in enumerate(passo.get("pecas", [])):
+                peca_resolvida = dict(peca)
+                tipo = peca_resolvida.get("tipo")
+                if tipo != "seta" and (
+                    "col" not in peca_resolvida or "linha" not in peca_resolvida
+                ):
+                    largura = float(peca_resolvida.get("largura", 1))
+                    altura = float(peca_resolvida.get("altura", 1))
+                    if "col" not in peca_resolvida and "linha" not in peca_resolvida:
+                        if cur_col + largura - 1 > 4:
+                            cur_col = 1.0
+                            cur_linha += 1.0
+                        if cur_linha + altura - 1 > 3:
+                            suffix = (
+                                ""
+                                if cont_count == 0
+                                else f" (cont. {cont_count})"
+                            )
+                            flush_step(suffix)
+                            cont_count += 1
+                            content_els = []
+                            cur_col = 1.0
+                            cur_linha = 1.0
+                        peca_resolvida["col"] = cur_col
+                        peca_resolvida["linha"] = cur_linha
+                    else:
+                        peca_resolvida.setdefault("col", cur_col)
+                        peca_resolvida.setdefault("linha", cur_linha)
+
+                if tipo != "seta":
+                    largura = float(peca_resolvida.get("largura", 1))
+                    used_col = float(peca_resolvida["col"])
+                    used_linha = float(peca_resolvida["linha"])
+                    next_col = used_col + largura
+                    next_linha = used_linha
+                    if next_col > 4:
+                        next_col = 1.0
+                        next_linha = int(used_linha) + 1.0
+                    if (next_linha, next_col) > (cur_linha, cur_col):
+                        cur_col, cur_linha = next_col, next_linha
+
+                content_els.extend(
+                    build_piece(
+                        b, peca_resolvida, global_idx * 100 + piece_idx, anchors
+                    )
+                )
+
+            suffix = (
+                ""
+                if cont_count == 0
+                else " (cont.)"
+                if cont_count == 1
+                else f" (cont. {cont_count})"
             )
-            step_icone = icone if (raw_secoes and local_idx == 0) else None
-            step_states.append(
-                (frame_label, giz, step_icone, list(header_els) + list(content_els))
-            )
-            global_idx += 1
+            flush_step(suffix)
 
     if not step_states:
         raise ValueError("O roteiro precisa ter pelo menos um passo.")
