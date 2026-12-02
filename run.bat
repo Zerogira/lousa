@@ -12,6 +12,9 @@ rem    --check  so confere tudo (Node, Yarn, dependencias e porta) e sai,
 rem             sem subir o servidor.
 rem
 rem  O que ele faz:
+rem    0. se o fnm estiver instalado, usa nesta janela o Node do .nvmrc
+rem       (hoje 22; instala com o fnm na primeira vez). Sem fnm, usa o Node
+rem       do sistema. Nada muda fora desta janela.
 rem    1. confere o Node.js
 rem    2. confere o Yarn (instala com npm se faltar)
 rem    3. instala as dependencias so quando mudaram (yarn.lock ou package.json)
@@ -43,6 +46,35 @@ set /a PORTA_FIM=PORTA_INICIAL+TENTATIVAS-1
 echo.
 echo ==== Lousa ====
 echo.
+
+rem ---- 0. Node do projeto pelo fnm -----------------------------------------
+rem  Se houver fnm, poe a pasta do Node do .nvmrc no inicio do PATH desta
+rem  janela, e node, yarn e vite passam a usar essa versao.
+set "NODE_PROJETO="
+if exist ".nvmrc" for /f "usebackq tokens=1 delims=v " %%v in (".nvmrc") do set "NODE_PROJETO=%%v"
+set "FNM="
+where fnm >nul 2>&1 && set "FNM=fnm"
+if not defined FNM if exist "%LOCALAPPDATA%\Microsoft\WinGet\Links\fnm.exe" set "FNM=%LOCALAPPDATA%\Microsoft\WinGet\Links\fnm.exe"
+if not defined NODE_PROJETO goto fnm_fim
+if not defined FNM goto fnm_fim
+"!FNM!" exec --using=!NODE_PROJETO! -- node -v >nul 2>&1
+if errorlevel 1 (
+  if "%SO_CONFERIR%"=="1" (
+    echo O fnm esta instalado, mas sem o Node !NODE_PROJETO!. Sem --check, eu instalaria agora.
+    goto fnm_fim
+  )
+  echo Instalando o Node !NODE_PROJETO! com o fnm ^(so na primeira vez^)...
+  call "!FNM!" install !NODE_PROJETO!
+)
+set "NODE_DIR="
+for /f "delims=" %%d in ('call "!FNM!" exec --using^=!NODE_PROJETO! -- node -p process.execPath 2^>nul') do set "NODE_DIR=%%~dpd"
+if defined NODE_DIR (
+  set "PATH=!NODE_DIR!;!PATH!"
+  echo Usando o Node !NODE_PROJETO! do fnm ^(definido no .nvmrc^).
+) else (
+  echo AVISO: o fnm nao conseguiu usar o Node !NODE_PROJETO!. Sigo com o Node do sistema.
+)
+:fnm_fim
 
 rem ---- 1. Node.js -----------------------------------------------------------
 echo [1/4] Conferindo o Node.js...
