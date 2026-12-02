@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 
-import { buildSections } from "./sections";
+import { buildSections, renomearPasso } from "./sections";
 
 describe("buildSections", () => {
   it("devolve uma única lista plana para aula sem '>'", () => {
@@ -137,5 +137,15 @@ describe("buildSections", () => {
       "Como funciona",
       "Qualidade e foco",
     ]);
+  });
+
+  it("renomeia o passo mantendo a seção e o número", () => {
+    expect(renomearPasso("A ideia > Capa", " Abertura ")).toBe(
+      "A ideia > Abertura",
+    );
+    expect(renomearPasso("03 - Fluxo > Setas", "Curvas")).toBe(
+      "03 - Fluxo > Curvas",
+    );
+    expect(renomearPasso("Passo solto", "Novo")).toBe("Novo");
   });
 });

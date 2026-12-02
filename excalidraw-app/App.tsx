@@ -135,6 +135,7 @@ import CollabError, { collabErrorIndicatorAtom } from "./collab/CollabError";
 import { useHandleAppTheme } from "./useHandleAppTheme";
 import { resolverLousaConfig, salvarConfigLocal } from "./lousa/config";
 import { AulasMenu } from "./lousa/AulasMenu";
+import { NavegadorEditor } from "./lousa/NavegadorEditor";
 
 import { loadAulaFromUrl } from "./lousa/loadAula";
 import {
@@ -1564,6 +1565,13 @@ const ExcalidrawWrapper = () => {
           />
         )}
       </Excalidraw>
+      {excalidrawAPI && (
+        <NavegadorEditor
+          excalidrawAPI={excalidrawAPI}
+          onNovoPasso={handleNovoPasso}
+          onNovaSecao={handleNovaSecao}
+        />
+      )}
       {apresentacao && excalidrawAPI && (
         <ApresentacaoSobreposta
           key={apresentacao.chave}

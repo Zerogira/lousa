@@ -23,6 +23,7 @@ import { AulasMenu } from "../lousa/AulasMenu";
 import { resolverLousaConfig, salvarConfigLocal } from "../lousa/config";
 import { loadAulaFromUrl } from "../lousa/loadAula";
 import { buildSections } from "../lousa/sections";
+import { NavegadorPassos } from "../lousa/NavegadorPassos";
 
 import {
   CamadaEfeitos,
@@ -1545,9 +1546,6 @@ export function PresentationScene(props: {
     undoCurrentStepStroke,
   ]);
 
-  const stepName = (frame: ExcalidrawFrameElement, index: number) =>
-    (frame.name || `Passo ${index + 1}`).replace(/^\s*\d+\s*[-.:)]\s*/, "");
-
   const currentSection = sections[currentSectionIndex];
   const useLeftStepsCard =
     lousaConfig.posicaoPassos === "esquerda" && !isFlatMode && currentSection;
@@ -1759,11 +1757,12 @@ export function PresentationScene(props: {
       )}
 
       {showSteps && (
-        <nav className="lousa-steps" aria-label="Passos">
-          <div className="lousa-steps__header">
-            <div className="lousa-steps__title">
-              {isFlatMode ? "passos" : "seções"}
-            </div>
+        <NavegadorPassos
+          sections={sections}
+          indiceAtual={frameIndex}
+          aoEscolher={goToSlide}
+          mostrarPassosDaSecao={!useLeftStepsCard}
+          cabecalhoExtra={
             <button
               type="button"
               className={`lousa-destaque-btn${
@@ -1775,97 +1774,8 @@ export function PresentationScene(props: {
             >
               destaque
             </button>
-          </div>
-          {isFlatMode ? (
-            <ol>
-              {frames.map((frame, index) => (
-                <li
-                  key={frame.id}
-                  className={
-                    index === frameIndex
-                      ? "is-current"
-                      : index < frameIndex
-                      ? "is-done"
-                      : ""
-                  }
-                >
-                  <button type="button" onClick={() => goToSlide(index)}>
-                    <span className="lousa-steps__num">{index + 1}</span>
-                    <span className="lousa-steps__name">
-                      {stepName(frame, index)}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <div className="lousa-sections">
-              {sections.map((section, sIdx) => {
-                const isCurrentSection = sIdx === currentSectionIndex;
-                const isDoneSection = sIdx < currentSectionIndex;
-                return (
-                  <div
-                    key={`${section.titulo}-${section.passos[0].frameIndex}`}
-                    className={
-                      isCurrentSection
-                        ? "lousa-section is-current"
-                        : isDoneSection
-                        ? "lousa-section is-done"
-                        : "lousa-section"
-                    }
-                  >
-                    <button
-                      type="button"
-                      className="lousa-section__header"
-                      onClick={() => goToSlide(section.passos[0].frameIndex)}
-                    >
-                      <span className="lousa-section__badge">
-                        {section.icone}
-                      </span>
-                      <span className="lousa-section__title">
-                        {section.titulo}
-                      </span>
-                      {(!isCurrentSection || useLeftStepsCard) && (
-                        <span className="lousa-section__meta">
-                          {section.passos.length}{" "}
-                          {section.passos.length === 1 ? "passo" : "passos"}
-                        </span>
-                      )}
-                    </button>
-                    {isCurrentSection && !useLeftStepsCard && (
-                      <ol className="lousa-section__steps">
-                        {section.passos.map((passo) => (
-                          <li
-                            key={passo.frameIndex}
-                            className={
-                              passo.frameIndex === frameIndex
-                                ? "is-current"
-                                : passo.frameIndex < frameIndex
-                                ? "is-done"
-                                : ""
-                            }
-                          >
-                            <button
-                              type="button"
-                              onClick={() => goToSlide(passo.frameIndex)}
-                            >
-                              <span className="lousa-steps__num">
-                                {passo.frameIndex + 1}
-                              </span>
-                              <span className="lousa-steps__name">
-                                {passo.nome}
-                              </span>
-                            </button>
-                          </li>
-                        ))}
-                      </ol>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </nav>
+          }
+        />
       )}
 
       {showBar && (

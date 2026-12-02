@@ -109,3 +109,18 @@ export const buildSections = (frames: ReadonlyArray<FrameLike>): Section[] => {
 
   return sections;
 };
+
+/**
+ * Novo nome da moldura ao renomear um passo, mantendo o número no início
+ * (se houver) e a seção no formato `Seção > Passo`.
+ */
+export const renomearPasso = (nomeAtual: string, novoPasso: string): string => {
+  const passo = novoPasso.trim();
+  const prefixo = nomeAtual.match(/^\s*\d+\s*[-.:)]\s*/)?.[0] ?? "";
+  const resto = nomeAtual.slice(prefixo.length);
+  const sepIdx = resto.indexOf(">");
+  if (sepIdx === -1) {
+    return `${prefixo}${passo}`;
+  }
+  return `${prefixo}${resto.slice(0, sepIdx).trim()} > ${passo}`;
+};
