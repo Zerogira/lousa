@@ -341,6 +341,11 @@ export function PresentationScene(props: {
       }
       stopActiveTimeline();
       timelineRef.current = tl;
+      // Mostra já o começo do passo: enquanto o giz é preparado (pode levar
+      // perto de 1 s), a tela não pode ficar com o passo inteiro.
+      excalidrawAPI.updateScene({
+        elements: estadoNoInstante(tl, 0, revealedCount).elements,
+      });
 
       const gizElements =
         tl.revelar === "clique"
@@ -471,15 +476,6 @@ export function PresentationScene(props: {
         newFrame.customData?.velocidade ?? lousaConfig.velocidade,
       );
 
-      const tl = criarLinhaDoTempo(oldElementsMap, newElementsMap, {
-        entradaPadrao,
-        intervalo: frameAnim.intervalo,
-        duracao: frameAnim.duracao,
-        velocidade,
-        revelar,
-        reducedMotion: !lousaConfig.animacoes ? true : undefined,
-      });
-
       const allSections = buildSections(frames);
       const isFlat =
         allSections.length === 1 && Boolean(allSections[0].isLoose);
@@ -489,14 +485,38 @@ export function PresentationScene(props: {
       const newSecIdx = allSections.findIndex((sec) =>
         sec.passos.some((p) => p.frameIndex === newFrameIndex),
       );
-
-      if (
+      const deslizaEntreSecoes =
         !isFlat &&
         !fullBoard &&
         oldSecIdx !== newSecIdx &&
         lousaConfig.animacoes &&
-        !prefersReducedMotion()
-      ) {
+        !prefersReducedMotion();
+
+      // Ao deslizar para outra seção, o passo novo começa vazio e tudo entra
+      // em ordem (título, depois as peças), sem herdar peças do passo antigo.
+      const tl = criarLinhaDoTempo(
+        deslizaEntreSecoes ? new Map() : oldElementsMap,
+        newElementsMap,
+        {
+          entradaPadrao,
+          intervalo: frameAnim.intervalo,
+          duracao: frameAnim.duracao,
+          velocidade,
+          revelar,
+          reducedMotion: !lousaConfig.animacoes ? true : undefined,
+          semOrdemPrimeiro: deslizaEntreSecoes,
+        },
+      );
+
+      // Como o passo novo começa (antes da animação): usado no deslize entre
+      // seções, para não mostrar o passo inteiro e depois apagar.
+      const elementosIniciais = estadoNoInstante(
+        tl,
+        0,
+        tl.revelar === "clique" && tl.groups.length > 0 ? 0 : undefined,
+      ).elements;
+
+      if (deslizaEntreSecoes) {
         isSectionSlidingRef.current = true;
         const fromBox = calcularCaixaCameraPasso(
           currentFrame,
@@ -533,7 +553,7 @@ export function PresentationScene(props: {
           x: e.x + currentFrame.x,
           y: e.y + currentFrame.y,
         }));
-        const newOnBoard = newFrameElements.map((e) => ({
+        const newOnBoard = elementosIniciais.map((e) => ({
           ...e,
           x: e.x + newFrame.x,
           y: e.y + newFrame.y,
@@ -587,7 +607,7 @@ export function PresentationScene(props: {
         );
         prevStepCamRef.current = localToCam;
         excalidrawAPI.updateScene({
-          elements: newFrameElements,
+          elements: elementosIniciais,
           appState: {
             scrollX: localToCam.scrollX,
             scrollY: localToCam.scrollY,

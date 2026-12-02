@@ -231,4 +231,38 @@ describe("linhaDoTempo", () => {
       height: 200,
     });
   });
+
+  it("no instante 0 as peças novas ainda não aparecem", () => {
+    const tl = criarLinhaDoTempo(
+      new Map(),
+      new Map<string, ExcalidrawElement>([
+        ["a", makeRect("1", "a", 0, 0, { ordem: 1, entrada: "fade" })],
+        ["b", makeRect("2", "b", 300, 0, { ordem: 2, entrada: "giz" })],
+        ["c", makeRect("3", "c", 600, 0)],
+      ]),
+      { entradaPadrao: "surgir", reducedMotion: false },
+    );
+    const visiveis = estadoNoInstante(tl, 0).elements.filter(
+      (e) => e.opacity > 0,
+    );
+    expect(visiveis).toHaveLength(0);
+  });
+
+  it("com semOrdemPrimeiro, o cabeçalho (peças sem ordem) entra antes", () => {
+    const tl = criarLinhaDoTempo(
+      new Map(),
+      new Map<string, ExcalidrawElement>([
+        ["card", makeRect("1", "card", 0, 300, { ordem: 1 })],
+        ["sec-num", makeRect("2", "sec-num", 0, 0)],
+        ["sec-titulo", makeRect("3", "sec-titulo", 100, 0)],
+      ]),
+      { entradaPadrao: "surgir", reducedMotion: false, semOrdemPrimeiro: true },
+    );
+    expect(tl.groups).toHaveLength(2);
+    expect(tl.groups[0].items.map((i) => i.key).sort()).toEqual([
+      "sec-num",
+      "sec-titulo",
+    ]);
+    expect(tl.groups[1].items.map((i) => i.key)).toEqual(["card"]);
+  });
 });

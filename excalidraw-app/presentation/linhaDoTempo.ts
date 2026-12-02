@@ -77,6 +77,12 @@ export interface CriarLinhaDoTempoOpts {
   velocidade?: number;
   revelar?: ModoRevelar;
   reducedMotion?: boolean;
+  /**
+   * Junta as peças sem `ordem` (cabeçalho da seção, título) num grupo só que
+   * entra primeiro. Usado ao chegar numa seção nova, quando nada é herdado
+   * do passo anterior.
+   */
+  semOrdemPrimeiro?: boolean;
 }
 
 export const criarLinhaDoTempo = (
@@ -126,6 +132,7 @@ export const criarLinhaDoTempo = (
     string,
     {
       explicitOrdem: number | null;
+      primeiro: boolean;
       fileIndex: number;
       minY: number;
       minX: number;
@@ -147,7 +154,9 @@ export const criarLinhaDoTempo = (
         : null;
 
     let bucketKey: string;
-    if (explicitOrdem !== null) {
+    if (explicitOrdem === null && opts.semOrdemPrimeiro) {
+      bucketKey = "semOrdem";
+    } else if (explicitOrdem !== null) {
       bucketKey = `ordem:${explicitOrdem}`;
     } else if (newEl.groupIds && newEl.groupIds.length > 0) {
       bucketKey = `grp:${newEl.groupIds[0]}`;
@@ -172,6 +181,7 @@ export const criarLinhaDoTempo = (
     } else {
       groupBuckets.set(bucketKey, {
         explicitOrdem,
+        primeiro: bucketKey === "semOrdem",
         fileIndex,
         minY: newEl.y,
         minX: newEl.x,
@@ -182,6 +192,9 @@ export const criarLinhaDoTempo = (
   }
 
   const sortedBuckets = Array.from(groupBuckets.values()).sort((a, b) => {
+    if (a.primeiro !== b.primeiro) {
+      return a.primeiro ? -1 : 1;
+    }
     if (a.explicitOrdem !== null && b.explicitOrdem !== null) {
       if (a.explicitOrdem !== b.explicitOrdem) {
         return a.explicitOrdem - b.explicitOrdem;
