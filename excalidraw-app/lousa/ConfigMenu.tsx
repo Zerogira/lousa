@@ -153,6 +153,11 @@ export const ConfigMenu = ({
             config.painelPassos,
           )}
           {renderToggle("barraBaixo", "Barra de baixo (B)", config.barraBaixo)}
+          {renderToggle(
+            "telaCheia",
+            "Tela cheia ao apresentar",
+            config.telaCheia,
+          )}
           <div className="lousa-config__row lousa-config__row--stack">
             <span className="lousa-config__label">Onde ficam os passos</span>
             <div className="lousa-config__pills">

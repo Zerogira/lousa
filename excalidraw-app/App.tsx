@@ -32,7 +32,7 @@ import {
   isDevEnv,
 } from "@excalidraw/common";
 import polyfill from "@excalidraw/excalidraw/polyfill";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { loadFromBlob } from "@excalidraw/excalidraw/data/blob";
 import { useCallbackRefState } from "@excalidraw/excalidraw/hooks/useCallbackRefState";
 import { t } from "@excalidraw/excalidraw/i18n";
@@ -75,6 +75,7 @@ import type { ResolutionType } from "@excalidraw/common/utility-types";
 import type { ResolvablePromise } from "@excalidraw/common/utils";
 
 import { DuplicationHandler } from "./presentation/DuplicationHandler";
+import { ApresentacaoSobreposta } from "./presentation/ApresentacaoSobreposta";
 import {
   ELEMENTS_CHANNEL_NAME,
   isPresentationLink,
@@ -136,6 +137,12 @@ import { resolverLousaConfig, salvarConfigLocal } from "./lousa/config";
 import { AulasMenu } from "./lousa/AulasMenu";
 
 import { loadAulaFromUrl } from "./lousa/loadAula";
+import {
+  centroDaTela,
+  indicePassoAtual,
+  ordenarMolduras,
+  passoDoHash,
+} from "./lousa/passoAtual";
 import {
   alternarFluxoNasSetas,
   criarNovaSecao,
@@ -592,6 +599,102 @@ const ExcalidrawWrapper = () => {
     });
   }, [excalidrawAPI]);
 
+  // Apresentação na mesma guia (#presentation=N por cima do editor)
+  // ---------------------------------------------------------------------------
+  const [apresentacao, setApresentacao] = useState<{
+    passo: number;
+    chave: number;
+  } | null>(null);
+  const ultimoPassoRef = useRef(0);
+  const apresentacaoAbertaRef = useRef(false);
+  apresentacaoAbertaRef.current = apresentacao !== null;
+
+  const centralizarNoPasso = useCallback(
+    (passo: number, atraso = 0) => {
+      if (!excalidrawAPI) {
+        return;
+      }
+      setTimeout(() => {
+        const frame = ordenarMolduras(excalidrawAPI.getSceneElements())[passo];
+        if (frame) {
+          excalidrawAPI.scrollToContent(frame, {
+            fitToViewport: true,
+            viewportZoomFactor: 0.9,
+          });
+        }
+      }, atraso);
+    },
+    [excalidrawAPI],
+  );
+
+  useEffect(() => {
+    if (!excalidrawAPI) {
+      return;
+    }
+    const onHashChange = () => {
+      const passo = passoDoHash(window.location.hash);
+      if (passo !== null) {
+        ultimoPassoRef.current = passo;
+        setApresentacao((prev) => ({ passo, chave: (prev?.chave ?? 0) + 1 }));
+        return;
+      }
+      if (!apresentacaoAbertaRef.current) {
+        return;
+      }
+      setApresentacao(null);
+      // ao sair da tela cheia a janela muda de tamanho; espera um pouco
+      centralizarNoPasso(
+        ultimoPassoRef.current,
+        document.fullscreenElement ? 300 : 0,
+      );
+      setLousaConfig(
+        resolverLousaConfig(excalidrawAPI.getSceneElementsIncludingDeleted()),
+      );
+    };
+    window.addEventListener(EVENT.HASHCHANGE, onHashChange);
+    return () => window.removeEventListener(EVENT.HASHCHANGE, onHashChange);
+  }, [excalidrawAPI, centralizarNoPasso]);
+
+  const sairDaApresentacao = useCallback((passo: number) => {
+    ultimoPassoRef.current = passo;
+    if (passoDoHash(window.location.hash) !== null) {
+      // a entrada #presentation=N foi criada pelo botão Apresentar
+      window.history.back();
+    }
+  }, []);
+
+  const handleFrameChangeApresentacao = useCallback((passo: number) => {
+    ultimoPassoRef.current = passo;
+  }, []);
+
+  const handleAulaNaApresentacao = useCallback(
+    async (aula: AulaInfo) => {
+      await handleSelectAula(aula);
+      setApresentacao((prev) => prev && { passo: 0, chave: prev.chave + 1 });
+    },
+    [handleSelectAula],
+  );
+
+  const passoAtualNoEditor = useCallback(() => {
+    if (!excalidrawAPI) {
+      return 0;
+    }
+    const elements = excalidrawAPI.getSceneElements();
+    const appState = excalidrawAPI.getAppState();
+    return indicePassoAtual(
+      ordenarMolduras(elements),
+      elements,
+      appState.selectedElementIds,
+      centroDaTela(appState),
+    );
+  }, [excalidrawAPI]);
+
+  const apresentarEmOutraGuia = useCallback(() => {
+    const url = new URL(window.location.href);
+    url.hash = `#presentation=${passoAtualNoEditor()}`;
+    window.open(url.href, "_blank");
+  }, [passoAtualNoEditor]);
+
   useEffect(() => {
     const handleLousaShortcuts = (e: KeyboardEvent) => {
       if (
@@ -751,6 +854,13 @@ const ExcalidrawWrapper = () => {
     });
 
     const onHashChange = async (event: HashChangeEvent) => {
+      // Entrar/sair da apresentação na mesma guia não recarrega a cena.
+      if (
+        isPresentationLink(event.newURL) ||
+        isPresentationLink(event.oldURL)
+      ) {
+        return;
+      }
       event.preventDefault();
       const libraryUrlTokens = parseLibraryTokensFromUrl();
       if (!libraryUrlTokens) {
@@ -1106,6 +1216,7 @@ const ExcalidrawWrapper = () => {
         onNovoPassoComFoco={handleNovoPassoComFoco}
         onNovaSecao={handleNovaSecao}
         onToggleFluxo={handleToggleFluxo}
+        onApresentarOutraGuia={apresentarEmOutraGuia}
         config={lousaConfig}
         onChangeConfig={handleChangeConfig}
       />
@@ -1453,6 +1564,18 @@ const ExcalidrawWrapper = () => {
           />
         )}
       </Excalidraw>
+      {apresentacao && excalidrawAPI && (
+        <ApresentacaoSobreposta
+          key={apresentacao.chave}
+          excalidrawAPI={excalidrawAPI}
+          passoInicial={apresentacao.passo}
+          telaCheia={lousaConfig.telaCheia}
+          onSair={sairDaApresentacao}
+          onFrameChange={handleFrameChangeApresentacao}
+          onSelectAula={handleAulaNaApresentacao}
+          currentAula={currentAula}
+        />
+      )}
     </div>
   );
 };
@@ -1460,10 +1583,17 @@ const ExcalidrawWrapper = () => {
 const ExcalidrawApp = () => {
   const isCloudExportWindow =
     window.location.pathname === "/excalidraw-plus-export";
-  const presentation = useMemo(
-    () => isPresentationLink(window.location.href),
-    [],
+  // Link #presentation=N aberto direto (ou "Apresentar em outra guia"):
+  // só a apresentação, que pede a cena à guia do editor.
+  const [presentation, setPresentation] = useState(() =>
+    isPresentationLink(window.location.href),
   );
+  const sairDaGuiaDeApresentacao = useCallback(() => {
+    // Volta ao editor nesta guia, lendo a cena salva no navegador
+    // (sem ?aula=, para não trocar a cena da outra guia pelo arquivo).
+    window.history.replaceState({}, APP_NAME, window.location.pathname);
+    setPresentation(false);
+  }, []);
   if (isCloudExportWindow) {
     return <ExcalidrawPlusIframeExport />;
   }
@@ -1471,7 +1601,11 @@ const ExcalidrawApp = () => {
   return (
     <TopErrorBoundary>
       <Provider store={appJotaiStore}>
-        {(!presentation && <ExcalidrawWrapper />) || <Presentation />}
+        {presentation ? (
+          <Presentation onExit={sairDaGuiaDeApresentacao} />
+        ) : (
+          <ExcalidrawWrapper />
+        )}
       </Provider>
     </TopErrorBoundary>
   );

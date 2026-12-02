@@ -16,6 +16,7 @@ interface AulasMenuProps {
   onNovoPassoComFoco?: () => void;
   onNovaSecao?: () => void;
   onToggleFluxo?: () => void;
+  onApresentarOutraGuia?: () => void;
   config?: LousaConfig;
   onChangeConfig?: (patch: Partial<LousaConfig>) => void;
 }
@@ -28,6 +29,7 @@ export const AulasMenu = ({
   onNovoPassoComFoco,
   onNovaSecao,
   onToggleFluxo,
+  onApresentarOutraGuia,
   config,
   onChangeConfig,
 }: AulasMenuProps) => {
@@ -133,7 +135,8 @@ export const AulasMenu = ({
             (onNovoPasso ||
               onNovoPassoComFoco ||
               onNovaSecao ||
-              onToggleFluxo) && (
+              onToggleFluxo ||
+              onApresentarOutraGuia) && (
               <div className="lousa-aulas__actions">
                 {onNovoPasso && (
                   <button
@@ -185,6 +188,19 @@ export const AulasMenu = ({
                   >
                     <span>Fluxo na seta</span>
                     <kbd className="lousa-aulas__kbd">Alt+Shift+F</kbd>
+                  </button>
+                )}
+                {onApresentarOutraGuia && (
+                  <button
+                    type="button"
+                    className="lousa-aulas__action"
+                    title="Abre a apresentação numa guia separada (para projetar numa segunda tela)"
+                    onClick={() => {
+                      setOpen(false);
+                      onApresentarOutraGuia();
+                    }}
+                  >
+                    <span>Apresentar em outra guia</span>
                   </button>
                 )}
               </div>

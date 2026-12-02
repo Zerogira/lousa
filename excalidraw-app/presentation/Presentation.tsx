@@ -16,6 +16,8 @@ import type {
 } from "@excalidraw/element/types";
 
 import { LocalData } from "../data/LocalData";
+import { appLangCodeAtom } from "../app-language/language-state";
+import { useAtomValue } from "../app-jotai";
 import { updateStaleImageStatuses } from "../data/FileManager";
 import { AulasMenu } from "../lousa/AulasMenu";
 import { resolverLousaConfig, salvarConfigLocal } from "../lousa/config";
@@ -170,6 +172,10 @@ export function PresentationScene(props: {
   files?: BinaryFiles | null;
   currentAula?: string | null;
   onSelectAula?: (aula: AulaInfo) => void | Promise<void>;
+  /** Sair da apresentação (Esc ou botão "Sair"), com o passo atual. */
+  onExit?: (frameIndex: number) => void;
+  /** Avisa a cada troca de passo (usado para centralizar o editor ao sair). */
+  onFrameChange?: (frameIndex: number) => void;
 }) {
   const {
     appState,
@@ -179,7 +185,14 @@ export function PresentationScene(props: {
     files,
     currentAula,
     onSelectAula,
+    onExit,
+    onFrameChange,
   } = props;
+  // O idioma do i18n é global: sem langCode, a apresentação trocaria o
+  // editor (que fica por baixo) para inglês.
+  const langCode = useAtomValue(appLangCodeAtom);
+  const onExitRef = useRef(onExit);
+  onExitRef.current = onExit;
   const [loadedInitialFrame, setLoadedInitialFrame] = useState(false);
   const [frameIndex, setFrameIndex] = useState(initialFrameIndex);
   const [fullBoard, setFullBoard] = useState(false);
@@ -195,6 +208,10 @@ export function PresentationScene(props: {
   const [estiloCaneta, setEstiloCaneta] = useState<EstiloCaneta>("giz");
   const [corCaneta, setCorCaneta] = useState<string>(CORES_CANETA[0].hex);
   const [showStyleMenu, setShowStyleMenu] = useState(false);
+  const ferramentaRef = useRef(ferramenta);
+  ferramentaRef.current = ferramenta;
+  const showStyleMenuRef = useRef(showStyleMenu);
+  showStyleMenuRef.current = showStyleMenu;
   const strokesByStepRef = useRef<Map<number, RiscoCaneta[]>>(new Map());
   const activeStrokeRef = useRef<{
     stepIdx: number;
@@ -203,6 +220,9 @@ export function PresentationScene(props: {
   const isErasingRef = useRef(false);
   const frameIndexRef = useRef(frameIndex);
   frameIndexRef.current = frameIndex;
+  useEffect(() => {
+    onFrameChange?.(frameIndex);
+  }, [frameIndex, onFrameChange]);
   const fullBoardRef = useRef(fullBoard);
   fullBoardRef.current = fullBoard;
   const [isRecording, setIsRecording] = useState(false);
@@ -757,9 +777,29 @@ export function PresentationScene(props: {
     };
   }, [frameIndex, frames, fullBoard, lousaConfig.bordaApresentacao]);
 
+  // O Excalidraw inicia a cena de forma assíncrona (isLoading); desenhar o
+  // primeiro passo antes disso faria a cena vazia da inicialização apagá-lo.
+  const [apiPronta, setApiPronta] = useState(false);
+  useEffect(() => {
+    if (!excalidrawAPI) {
+      return;
+    }
+    if (!excalidrawAPI.getAppState().isLoading) {
+      setApiPronta(true);
+      return;
+    }
+    const unsubscribe = excalidrawAPI.onChange((_els, state) => {
+      if (!state.isLoading) {
+        unsubscribe();
+        setApiPronta(true);
+      }
+    });
+    return unsubscribe;
+  }, [excalidrawAPI]);
+
   // Render initial frame and initial state
   useEffect(() => {
-    if (loadedInitialFrame || !excalidrawAPI) {
+    if (loadedInitialFrame || !excalidrawAPI || !apiPronta) {
       return;
     }
     // Disable rAF throttle since we handle our own rAF
@@ -783,6 +823,7 @@ export function PresentationScene(props: {
     );
     setLoadedInitialFrame(true);
   }, [
+    apiPronta,
     appState,
     excalidrawAPI,
     initialFrameIndex,
@@ -1431,6 +1472,16 @@ export function PresentationScene(props: {
         return;
       }
       if (e.key === "Escape") {
+        // Com a caneta (ou o menu de estilos) ativa, o primeiro Esc volta a
+        // apontar; o seguinte sai da apresentação.
+        if (
+          onExitRef.current &&
+          ferramentaRef.current === "apontar" &&
+          !showStyleMenuRef.current
+        ) {
+          onExitRef.current(frameIndexRef.current);
+          return;
+        }
         setFerramenta("apontar");
         setShowStyleMenu(false);
         return;
@@ -1901,6 +1952,17 @@ export function PresentationScene(props: {
         </div>
       )}
 
+      {onExit && (
+        <button
+          type="button"
+          className="lousa-sair-btn"
+          title="Sair da apresentação (Esc)"
+          onClick={() => onExit(frameIndexRef.current)}
+        >
+          Sair
+        </button>
+      )}
+
       {/* Quadro livre ocupando a janela toda, sem borda de slide */}
       <div
         style={{
@@ -1913,6 +1975,7 @@ export function PresentationScene(props: {
           excalidrawAPI={loadExcalidrawAPI}
           viewModeEnabled
           presentationModeEnabled
+          langCode={langCode}
         />
         <canvas ref={effectsCanvasRef} className="lousa-efeitos-canvas" />
       </div>
@@ -1923,7 +1986,11 @@ export function PresentationScene(props: {
 export const ELEMENTS_CHANNEL_NAME = "excalidraw-elements";
 export const NEED_DATA_MESSAGE = "NEED_DATA";
 
-export function Presentation() {
+export function Presentation({
+  onExit,
+}: {
+  onExit?: (frameIndex: number) => void;
+} = {}) {
   const [elements, setElements] = useState<ExcalidrawElement[]>([]);
   const [appState, setAppState] = useState<Readonly<AppState | null>>();
   const [files, setFiles] = useState<BinaryFiles | null>(null);
@@ -2009,6 +2076,7 @@ export function Presentation() {
       files={files}
       currentAula={currentAula}
       onSelectAula={handleSelectAula}
+      onExit={onExit}
     />
   );
 }

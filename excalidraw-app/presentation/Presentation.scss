@@ -562,3 +562,34 @@ $lousa-font: "Excalifont", "Virgil", "Segoe Print", "Comic Sans MS", cursive;
     color: #ff8787;
   }
 }
+
+// Apresentação na mesma guia: fica por cima do editor, que continua montado.
+.lousa-apresentacao-sobreposta {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: #121417;
+}
+
+.lousa-sair-btn {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1100;
+  padding: 4px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(18, 20, 23, 0.55);
+  color: rgba(255, 255, 255, 0.7);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0.35;
+  transition: opacity 0.2s;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+}

@@ -14,6 +14,7 @@ export interface LousaConfig {
   painelPassos: boolean;
   barraBaixo: boolean;
   posicaoPassos: LousaPassosPosicao;
+  telaCheia: boolean;
 }
 
 export const DEFAULT_LOUSA_CONFIG: LousaConfig = {
@@ -27,6 +28,7 @@ export const DEFAULT_LOUSA_CONFIG: LousaConfig = {
   painelPassos: true,
   barraBaixo: true,
   posicaoPassos: "direita",
+  telaCheia: true,
 };
 
 export const LOUSA_CONFIG_STORAGE_KEY = "lousa:config:v1";
@@ -73,6 +75,9 @@ const sanitizePartial = (raw: unknown): Partial<LousaConfig> => {
   }
   if (obj.posicaoPassos === "direita" || obj.posicaoPassos === "esquerda") {
     out.posicaoPassos = obj.posicaoPassos;
+  }
+  if (typeof obj.telaCheia === "boolean") {
+    out.telaCheia = obj.telaCheia;
   }
   return out;
 };

@@ -21,9 +21,9 @@ export const actionPresent = register({
       frameIndex = frames.reduce((count, f) => count + (f.y < minY ? 1 : 0), 0);
     }
 
-    const newUrl = new URL(window.location.href);
-    newUrl.hash = `#presentation=${frameIndex}`;
-    window.open(newUrl.href, "_blank");
+    // Lousa: apresenta na mesma guia (o app mostra a apresentação por cima
+    // do editor ao ver o hash).
+    window.location.hash = `#presentation=${frameIndex}`;
 
     return { captureUpdate: CaptureUpdateAction.NEVER };
   },
