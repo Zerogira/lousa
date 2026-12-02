@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { ConfigMenu } from "./ConfigMenu";
 import { fetchAulasList } from "./loadAula";
 
 import "./AulasMenu.scss";
 
+import type { LousaConfig } from "./config";
 import type { AulaInfo } from "./loadAula";
 
 interface AulasMenuProps {
@@ -11,7 +13,11 @@ interface AulasMenuProps {
   compact?: boolean;
   onSelectAula: (aula: AulaInfo) => void | Promise<void>;
   onNovoPasso?: () => void;
+  onNovoPassoComFoco?: () => void;
   onNovaSecao?: () => void;
+  onToggleFluxo?: () => void;
+  config?: LousaConfig;
+  onChangeConfig?: (patch: Partial<LousaConfig>) => void;
 }
 
 export const AulasMenu = ({
@@ -19,7 +25,11 @@ export const AulasMenu = ({
   compact = false,
   onSelectAula,
   onNovoPasso,
+  onNovoPassoComFoco,
   onNovaSecao,
+  onToggleFluxo,
+  config,
+  onChangeConfig,
 }: AulasMenuProps) => {
   const [open, setOpen] = useState(false);
   const [aulas, setAulas] = useState<AulaInfo[]>([]);
@@ -91,18 +101,27 @@ export const AulasMenu = ({
       ref={containerRef}
       className={compact ? "lousa-aulas lousa-aulas--compact" : "lousa-aulas"}
     >
-      <button
-        type="button"
-        className="lousa-aulas__trigger"
-        aria-expanded={open}
-        aria-haspopup="listbox"
-        onClick={handleToggle}
-      >
-        <span>Aulas</span>
-        <span className="lousa-aulas__caret" aria-hidden="true">
-          ▾
-        </span>
-      </button>
+      <div className="lousa-aulas__bar">
+        <button
+          type="button"
+          className="lousa-aulas__trigger"
+          aria-expanded={open}
+          aria-haspopup="listbox"
+          onClick={handleToggle}
+        >
+          <span>Aulas</span>
+          <span className="lousa-aulas__caret" aria-hidden="true">
+            ▾
+          </span>
+        </button>
+        {config && onChangeConfig && (
+          <ConfigMenu
+            config={config}
+            compact={compact}
+            onChange={onChangeConfig}
+          />
+        )}
+      </div>
 
       {open && (
         <div
@@ -110,36 +129,66 @@ export const AulasMenu = ({
           role="listbox"
           aria-label="Aulas"
         >
-          {!compact && (onNovoPasso || onNovaSecao) && (
-            <div className="lousa-aulas__actions">
-              {onNovoPasso && (
-                <button
-                  type="button"
-                  className="lousa-aulas__action"
-                  onClick={() => {
-                    setOpen(false);
-                    onNovoPasso();
-                  }}
-                >
-                  <span>+ Novo passo</span>
-                  <kbd className="lousa-aulas__kbd">Alt+Shift+P</kbd>
-                </button>
-              )}
-              {onNovaSecao && (
-                <button
-                  type="button"
-                  className="lousa-aulas__action"
-                  onClick={() => {
-                    setOpen(false);
-                    onNovaSecao();
-                  }}
-                >
-                  <span>+ Nova seção</span>
-                  <kbd className="lousa-aulas__kbd">Alt+Shift+S</kbd>
-                </button>
-              )}
-            </div>
-          )}
+          {!compact &&
+            (onNovoPasso ||
+              onNovoPassoComFoco ||
+              onNovaSecao ||
+              onToggleFluxo) && (
+              <div className="lousa-aulas__actions">
+                {onNovoPasso && (
+                  <button
+                    type="button"
+                    className="lousa-aulas__action"
+                    onClick={() => {
+                      setOpen(false);
+                      onNovoPasso();
+                    }}
+                  >
+                    <span>+ Novo passo</span>
+                    <kbd className="lousa-aulas__kbd">Alt+Shift+P</kbd>
+                  </button>
+                )}
+                {onNovoPassoComFoco && (
+                  <button
+                    type="button"
+                    className="lousa-aulas__action"
+                    onClick={() => {
+                      setOpen(false);
+                      onNovoPassoComFoco();
+                    }}
+                  >
+                    <span>+ Novo passo com foco</span>
+                    <kbd className="lousa-aulas__kbd">Alt+Shift+D</kbd>
+                  </button>
+                )}
+                {onNovaSecao && (
+                  <button
+                    type="button"
+                    className="lousa-aulas__action"
+                    onClick={() => {
+                      setOpen(false);
+                      onNovaSecao();
+                    }}
+                  >
+                    <span>+ Nova seção</span>
+                    <kbd className="lousa-aulas__kbd">Alt+Shift+S</kbd>
+                  </button>
+                )}
+                {onToggleFluxo && (
+                  <button
+                    type="button"
+                    className="lousa-aulas__action"
+                    onClick={() => {
+                      setOpen(false);
+                      onToggleFluxo();
+                    }}
+                  >
+                    <span>Fluxo na seta</span>
+                    <kbd className="lousa-aulas__kbd">Alt+Shift+F</kbd>
+                  </button>
+                )}
+              </div>
+            )}
           {loading && aulas.length === 0 ? (
             <div className="lousa-aulas__empty">Carregando...</div>
           ) : error ? (

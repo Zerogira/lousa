@@ -1,0 +1,136 @@
+import type { ExcalidrawElement } from "@excalidraw/element/types";
+
+export type LousaVelocidade = "lenta" | "normal" | "rapida";
+export type LousaPassosPosicao = "direita" | "esquerda";
+
+export interface LousaConfig {
+  bordaEditor: boolean;
+  bordaApresentacao: boolean;
+  animacoes: boolean;
+  velocidade: LousaVelocidade;
+  giz: boolean;
+  fluxo: boolean;
+  destaque: boolean;
+  painelPassos: boolean;
+  barraBaixo: boolean;
+  posicaoPassos: LousaPassosPosicao;
+}
+
+export const DEFAULT_LOUSA_CONFIG: LousaConfig = {
+  bordaEditor: true,
+  bordaApresentacao: false,
+  animacoes: true,
+  velocidade: "normal",
+  giz: true,
+  fluxo: true,
+  destaque: true,
+  painelPassos: true,
+  barraBaixo: true,
+  posicaoPassos: "direita",
+};
+
+export const LOUSA_CONFIG_STORAGE_KEY = "lousa:config:v1";
+
+const sanitizePartial = (raw: unknown): Partial<LousaConfig> => {
+  if (!raw || typeof raw !== "object") {
+    return {};
+  }
+  const obj = raw as Record<string, unknown>;
+  const out: Partial<LousaConfig> = {};
+
+  if (typeof obj.bordaEditor === "boolean") {
+    out.bordaEditor = obj.bordaEditor;
+  }
+  if (typeof obj.bordaApresentacao === "boolean") {
+    out.bordaApresentacao = obj.bordaApresentacao;
+  }
+  if (typeof obj.animacoes === "boolean") {
+    out.animacoes = obj.animacoes;
+  }
+  if (
+    obj.velocidade === "lenta" ||
+    obj.velocidade === "normal" ||
+    obj.velocidade === "rapida"
+  ) {
+    out.velocidade = obj.velocidade;
+  }
+  if (typeof obj.giz === "boolean") {
+    out.giz = obj.giz;
+  }
+  if (typeof obj.fluxo === "boolean") {
+    out.fluxo = obj.fluxo;
+  }
+  if (typeof obj.destaque === "boolean") {
+    out.destaque = obj.destaque;
+  } else if (typeof obj.foco === "boolean") {
+    out.destaque = obj.foco;
+  }
+  if (typeof obj.painelPassos === "boolean") {
+    out.painelPassos = obj.painelPassos;
+  }
+  if (typeof obj.barraBaixo === "boolean") {
+    out.barraBaixo = obj.barraBaixo;
+  }
+  if (obj.posicaoPassos === "direita" || obj.posicaoPassos === "esquerda") {
+    out.posicaoPassos = obj.posicaoPassos;
+  }
+  return out;
+};
+
+export const lerConfigDaAula = (
+  elements?: readonly ExcalidrawElement[],
+): Partial<LousaConfig> => {
+  if (!elements || elements.length === 0) {
+    return {};
+  }
+  const firstFrame = elements
+    .filter((el) => !el.isDeleted && el.type === "frame")
+    .sort((a, b) => a.y - b.y || a.x - b.x)[0];
+  return sanitizePartial(firstFrame?.customData?.lousa);
+};
+
+export const lerConfigLocal = (): Partial<LousaConfig> => {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) {
+      return {};
+    }
+    const raw = window.localStorage.getItem(LOUSA_CONFIG_STORAGE_KEY);
+    if (!raw) {
+      return {};
+    }
+    return sanitizePartial(JSON.parse(raw));
+  } catch {
+    return {};
+  }
+};
+
+export const salvarConfigLocal = (patch: Partial<LousaConfig>): LousaConfig => {
+  const currentLocal = lerConfigLocal();
+  const nextLocal = { ...currentLocal, ...sanitizePartial(patch) };
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      window.localStorage.setItem(
+        LOUSA_CONFIG_STORAGE_KEY,
+        JSON.stringify(nextLocal),
+      );
+    }
+  } catch {
+    // ignore storage quota / privacy errors
+  }
+  return {
+    ...DEFAULT_LOUSA_CONFIG,
+    ...nextLocal,
+  };
+};
+
+/**
+ * Resolve a configuração efetiva:
+ * padrão do app < `customData.lousa` da primeira moldura < `localStorage`.
+ */
+export const resolverLousaConfig = (
+  elements?: readonly ExcalidrawElement[],
+): LousaConfig => ({
+  ...DEFAULT_LOUSA_CONFIG,
+  ...lerConfigDaAula(elements),
+  ...lerConfigLocal(),
+});

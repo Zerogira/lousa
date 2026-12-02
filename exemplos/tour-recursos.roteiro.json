@@ -1,0 +1,857 @@
+{
+  "titulo": "Lousa: tour pelos recursos",
+  "subtitulo": "Cada seção mostra um efeito. Use → para avançar e PageDown para pular de seção.",
+  "giz": true,
+  "secoes": [
+    {
+      "secao": "A lousa",
+      "icone": "1",
+      "passos": [
+        {
+          "nome": "Capa",
+          "pecas": [
+            {
+              "tipo": "texto",
+              "id": "ideia",
+              "col": 1,
+              "linha": 1,
+              "texto": "Uma lousa escura para aulas e apresentações,\nmontada por IA a partir de um roteiro simples.",
+              "tamanho": 30,
+              "cor": "giz",
+              "largura": 3,
+              "ordem": 1
+            },
+            {
+              "tipo": "texto",
+              "id": "ideia2",
+              "col": 1,
+              "linha": 1.55,
+              "texto": "Nada de pixel: a IA diz o que mostrar, o gerador cuida de como fica.",
+              "tamanho": 22,
+              "cor": "suave",
+              "largura": 3,
+              "ordem": 2
+            },
+            {
+              "tipo": "seletor",
+              "id": "mapa",
+              "col": 4,
+              "linha": 1,
+              "titulo": "nesta aula",
+              "itens": [
+                "A lousa",
+                "Peças surgindo",
+                "Setas traçadas",
+                "Fluxo",
+                "Modo foco",
+                "Seletor",
+                "Ao vivo",
+                "Feita por IA"
+              ],
+              "ativo": 1
+            }
+          ]
+        },
+        {
+          "nome": "Como navegar",
+          "pecas": [
+            {
+              "tipo": "caixa",
+              "id": "teclas",
+              "col": 1,
+              "linha": 2.3,
+              "texto": "→  avança     ←  volta     PageDown / PageUp  pula de seção\nF  quadro inteiro     P  painel de passos     B  barra de baixo\nD  liga e desliga o destaque     engrenagem  configurações",
+              "cor": "verde",
+              "largura": 3,
+              "altura": 0.9,
+              "estilo": "tracejada"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Peças surgindo",
+      "icone": "2",
+      "passos": [
+        {
+          "nome": "Em sequência",
+          "remover": [
+            "ideia",
+            "ideia2",
+            "mapa",
+            "teclas"
+          ],
+          "animacao": {
+            "revelar": "auto",
+            "intervalo": 450,
+            "duracao": 600
+          },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "e-fade",
+              "col": 1,
+              "linha": 1,
+              "titulo": "fade",
+              "subtitulo": "aparece\nsuavemente",
+              "cor": "giz",
+              "entrada": "fade",
+              "ordem": 1
+            },
+            {
+              "tipo": "cartao",
+              "id": "e-surgir",
+              "col": 2,
+              "linha": 1,
+              "titulo": "surgir",
+              "subtitulo": "sobe um\npouquinho",
+              "cor": "verde",
+              "entrada": "surgir",
+              "ordem": 2
+            },
+            {
+              "tipo": "cartao",
+              "id": "e-crescer",
+              "col": 3,
+              "linha": 1,
+              "titulo": "crescer",
+              "subtitulo": "cresce a partir\ndo centro",
+              "cor": "amarelo",
+              "entrada": "crescer",
+              "ordem": 3
+            },
+            {
+              "tipo": "cartao",
+              "id": "e-giz",
+              "col": 4,
+              "linha": 1,
+              "titulo": "giz",
+              "subtitulo": "traçado\na giz",
+              "cor": "azul",
+              "entrada": "giz",
+              "ordem": 4
+            }
+          ]
+        },
+        {
+          "nome": "Um por clique",
+          "animacao": {
+            "revelar": "clique"
+          },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "c1",
+              "col": 1,
+              "linha": 2,
+              "titulo": "primeiro",
+              "subtitulo": "→ revela",
+              "cor": "giz",
+              "ordem": 1
+            },
+            {
+              "tipo": "cartao",
+              "id": "c2",
+              "col": 2,
+              "linha": 2,
+              "titulo": "segundo",
+              "subtitulo": "→ de novo",
+              "cor": "giz",
+              "ordem": 2
+            },
+            {
+              "tipo": "cartao",
+              "id": "c3",
+              "col": 3,
+              "linha": 2,
+              "titulo": "terceiro",
+              "subtitulo": "e mais um",
+              "cor": "giz",
+              "ordem": 3
+            },
+            {
+              "tipo": "texto",
+              "id": "c-nota",
+              "col": 1,
+              "linha": 3,
+              "texto": "Neste passo cada → revela o próximo grupo e ← esconde.\nQuando acabam os grupos, → vai para o próximo passo.",
+              "tamanho": 22,
+              "cor": "suave",
+              "largura": 4,
+              "ordem": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Setas traçadas",
+      "icone": "3",
+      "passos": [
+        {
+          "nome": "Da origem ao destino",
+          "remover": [
+            "e-fade",
+            "e-surgir",
+            "e-crescer",
+            "e-giz",
+            "c1",
+            "c2",
+            "c3",
+            "c-nota"
+          ],
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "perg",
+              "col": 1,
+              "linha": 1,
+              "titulo": "Pergunta",
+              "subtitulo": "o que você\nquer saber",
+              "cor": "giz",
+              "ordem": 1
+            },
+            {
+              "tipo": "cartao",
+              "id": "busca",
+              "col": 2,
+              "linha": 1,
+              "titulo": "Busca",
+              "subtitulo": "na base de\nconhecimento",
+              "cor": "amarelo",
+              "ordem": 3
+            },
+            {
+              "tipo": "cartao",
+              "id": "resp",
+              "col": 3,
+              "linha": 1,
+              "titulo": "Resposta",
+              "subtitulo": "curta e\ncom fonte",
+              "cor": "verde",
+              "ordem": 5
+            },
+            {
+              "tipo": "seta",
+              "id": "s1",
+              "de": "perg",
+              "para": "busca",
+              "cor": "giz",
+              "ordem": 2
+            },
+            {
+              "tipo": "seta",
+              "id": "s2",
+              "de": "busca",
+              "para": "resp",
+              "cor": "giz",
+              "ordem": 4
+            }
+          ]
+        },
+        {
+          "nome": "Em qualquer direção",
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "fonte",
+              "col": 2,
+              "linha": 3,
+              "titulo": "Fonte",
+              "subtitulo": "nota citada",
+              "cor": "azul",
+              "ordem": 1,
+              "altura": 0.95
+            },
+            {
+              "tipo": "texto",
+              "id": "s-nota",
+              "col": 3,
+              "linha": 2.2,
+              "texto": "A seta nasce no cartão de origem\ne só começa depois que ele entrou.",
+              "tamanho": 22,
+              "cor": "suave",
+              "largura": 2,
+              "ordem": 3
+            },
+            {
+              "tipo": "seta",
+              "id": "s3",
+              "de": "busca",
+              "para": "fonte",
+              "cor": "azul",
+              "ordem": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Fluxo",
+      "icone": "4",
+      "passos": [
+        {
+          "nome": "Bolinha no caminho",
+          "remover": [
+            "perg",
+            "busca",
+            "resp",
+            "fonte",
+            "s1",
+            "s2",
+            "s3",
+            "s-nota"
+          ],
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "f1",
+              "col": 1,
+              "linha": 1,
+              "titulo": "Pendência",
+              "subtitulo": "algo mudou",
+              "cor": "giz",
+              "ordem": 1
+            },
+            {
+              "tipo": "cartao",
+              "id": "f2",
+              "col": 2,
+              "linha": 1,
+              "titulo": "Job",
+              "subtitulo": "na fila",
+              "cor": "amarelo",
+              "ordem": 3
+            },
+            {
+              "tipo": "cartao",
+              "id": "f3",
+              "col": 3,
+              "linha": 1,
+              "titulo": "Regras + IA",
+              "subtitulo": "revisão",
+              "cor": "verde",
+              "ordem": 5
+            },
+            {
+              "tipo": "cartao",
+              "id": "f4",
+              "col": 4,
+              "linha": 1,
+              "titulo": "Relatório",
+              "subtitulo": "por categoria",
+              "cor": "azul",
+              "ordem": 7
+            },
+            {
+              "tipo": "seta",
+              "id": "fa",
+              "de": "f1",
+              "para": "f2",
+              "cor": "giz",
+              "ordem": 2,
+              "fluxo": {
+                "cor": "verde",
+                "cadeia": "pipe",
+                "velocidade": 240
+              }
+            },
+            {
+              "tipo": "seta",
+              "id": "fb",
+              "de": "f2",
+              "para": "f3",
+              "cor": "giz",
+              "ordem": 4,
+              "fluxo": {
+                "cor": "verde",
+                "cadeia": "pipe",
+                "velocidade": 240
+              }
+            },
+            {
+              "tipo": "seta",
+              "id": "fc",
+              "de": "f3",
+              "para": "f4",
+              "cor": "giz",
+              "ordem": 6,
+              "fluxo": {
+                "cor": "verde",
+                "cadeia": "pipe",
+                "velocidade": 240
+              }
+            }
+          ]
+        },
+        {
+          "nome": "Ida e volta",
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "g1",
+              "col": 1,
+              "linha": 3,
+              "titulo": "Lousa",
+              "subtitulo": "pergunta",
+              "cor": "azul",
+              "ordem": 1,
+              "altura": 0.95
+            },
+            {
+              "tipo": "cartao",
+              "id": "g2",
+              "col": 4,
+              "linha": 3,
+              "titulo": "Base",
+              "subtitulo": "responde",
+              "cor": "amarelo",
+              "ordem": 2,
+              "altura": 0.95
+            },
+            {
+              "tipo": "texto",
+              "id": "g-nota",
+              "col": 1,
+              "linha": 2.15,
+              "texto": "Em cima: uma cadeia, a bolinha atravessa as três setas e o cartão pulsa ao chegar.\nEmbaixo: três bolinhas indo e voltando na mesma seta.",
+              "tamanho": 21,
+              "cor": "suave",
+              "largura": 4,
+              "ordem": 4
+            },
+            {
+              "tipo": "seta",
+              "id": "ga",
+              "de": "g1",
+              "para": "g2",
+              "cor": "amarelo",
+              "ordem": 3,
+              "fluxo": {
+                "cor": "amarelo",
+                "sentido": "ida-e-volta",
+                "quantidade": 3,
+                "velocidade": 200
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Modo foco",
+      "icone": "5",
+      "passos": [
+        {
+          "nome": "Quadro completo",
+          "remover": [
+            "f1",
+            "f2",
+            "f3",
+            "f4",
+            "fa",
+            "fb",
+            "fc",
+            "g1",
+            "g2",
+            "ga",
+            "g-nota"
+          ],
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "m1",
+              "col": 1,
+              "linha": 1,
+              "titulo": "Ler a base",
+              "subtitulo": "começo da sessão",
+              "cor": "giz",
+              "ordem": 1
+            },
+            {
+              "tipo": "cartao",
+              "id": "m2",
+              "col": 2,
+              "linha": 1,
+              "titulo": "Planejar",
+              "subtitulo": "modelo forte",
+              "cor": "amarelo",
+              "ordem": 3
+            },
+            {
+              "tipo": "cartao",
+              "id": "m3",
+              "col": 3,
+              "linha": 1,
+              "titulo": "Executar",
+              "subtitulo": "modelos baratos",
+              "cor": "verde",
+              "ordem": 5
+            },
+            {
+              "tipo": "cartao",
+              "id": "m4",
+              "col": 4,
+              "linha": 1,
+              "titulo": "Registrar",
+              "subtitulo": "fim de sessão",
+              "cor": "azul",
+              "ordem": 7
+            },
+            {
+              "tipo": "texto",
+              "id": "dica",
+              "col": 1,
+              "linha": 2.4,
+              "texto": "Nos próximos passos só uma parte fica acesa.\nTecla D ou o botão destaque do painel desligam o foco ao vivo.",
+              "tamanho": 22,
+              "cor": "suave",
+              "largura": 4,
+              "ordem": 8
+            },
+            {
+              "tipo": "seta",
+              "id": "ma",
+              "de": "m1",
+              "para": "m2",
+              "cor": "giz",
+              "ordem": 2
+            },
+            {
+              "tipo": "seta",
+              "id": "mb",
+              "de": "m2",
+              "para": "m3",
+              "cor": "giz",
+              "ordem": 4
+            },
+            {
+              "tipo": "seta",
+              "id": "mc",
+              "de": "m3",
+              "para": "m4",
+              "cor": "giz",
+              "ordem": 6
+            }
+          ]
+        },
+        {
+          "nome": "Foco no plano",
+          "foco": [
+            "m2",
+            "sec",
+            "titulo-discreto",
+            "dica"
+          ],
+          "pecas": []
+        },
+        {
+          "nome": "Foco no trabalho",
+          "foco": [
+            "m3",
+            "mc",
+            "m4",
+            "sec",
+            "titulo-discreto",
+            "dica"
+          ],
+          "pecas": []
+        }
+      ]
+    },
+    {
+      "secao": "Seletor",
+      "icone": "6",
+      "passos": [
+        {
+          "nome": "Coletar",
+          "remover": [
+            "m1",
+            "m2",
+            "m3",
+            "m4",
+            "ma",
+            "mb",
+            "mc",
+            "dica"
+          ],
+          "pecas": [
+            {
+              "tipo": "seletor",
+              "id": "sel",
+              "col": 1,
+              "linha": 1,
+              "titulo": "etapas",
+              "itens": [
+                "Coletar",
+                "Analisar",
+                "Decidir"
+              ],
+              "ativo": 1
+            },
+            {
+              "tipo": "caixa",
+              "id": "explica",
+              "col": 2,
+              "linha": 1,
+              "texto": "Coletar: juntar as notas e execuções\ndo projeto na base de conhecimento.",
+              "cor": "verde",
+              "largura": 3,
+              "estilo": "tracejada"
+            },
+            {
+              "tipo": "texto",
+              "id": "sel-nota",
+              "col": 1,
+              "linha": 2.6,
+              "texto": "O seletor é uma peça da própria lousa: o item aceso acompanha o passo.\nEm Configurações, a opção passos à esquerda mostra os passos da seção num card ao lado.",
+              "tamanho": 21,
+              "cor": "suave",
+              "largura": 4
+            }
+          ]
+        },
+        {
+          "nome": "Analisar",
+          "remover": [
+            "sel",
+            "explica"
+          ],
+          "pecas": [
+            {
+              "tipo": "seletor",
+              "id": "sel",
+              "col": 1,
+              "linha": 1,
+              "titulo": "etapas",
+              "itens": [
+                "Coletar",
+                "Analisar",
+                "Decidir"
+              ],
+              "ativo": 2
+            },
+            {
+              "tipo": "caixa",
+              "id": "explica",
+              "col": 2,
+              "linha": 1,
+              "texto": "Analisar: a IA lê só o que importa\n(mapa de temas, índice, resumos).",
+              "cor": "verde",
+              "largura": 3,
+              "estilo": "tracejada"
+            }
+          ]
+        },
+        {
+          "nome": "Decidir",
+          "remover": [
+            "sel",
+            "explica"
+          ],
+          "pecas": [
+            {
+              "tipo": "seletor",
+              "id": "sel",
+              "col": 1,
+              "linha": 1,
+              "titulo": "etapas",
+              "itens": [
+                "Coletar",
+                "Analisar",
+                "Decidir"
+              ],
+              "ativo": 3
+            },
+            {
+              "tipo": "caixa",
+              "id": "explica",
+              "col": 2,
+              "linha": 1,
+              "texto": "Decidir: a decisão vira nota em Decisões,\ncom o motivo, para ninguém perguntar de novo.",
+              "cor": "verde",
+              "largura": 3,
+              "estilo": "tracejada"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Ao vivo",
+      "icone": "7",
+      "passos": [
+        {
+          "nome": "Caneta de giz",
+          "remover": [
+            "sel",
+            "explica",
+            "sel-nota"
+          ],
+          "pecas": [
+            {
+              "tipo": "caixa",
+              "id": "area",
+              "col": 1,
+              "linha": 1,
+              "texto": "risque aqui durante a aula",
+              "cor": "suave",
+              "largura": 3,
+              "altura": 2,
+              "estilo": "tracejada",
+              "cor_texto": "suave"
+            },
+            {
+              "tipo": "texto",
+              "id": "atalhos",
+              "col": 4,
+              "linha": 1,
+              "texto": "G   giz\nL   laser (some sozinho)\nE   borracha\nC   limpar o passo\nCtrl+Z   desfazer\n1 a 5   cores\nEsc   voltar a apontar",
+              "tamanho": 22,
+              "cor": "giz"
+            }
+          ]
+        },
+        {
+          "nome": "Configurações",
+          "pecas": [
+            {
+              "tipo": "caixa",
+              "id": "config",
+              "col": 1,
+              "linha": 3,
+              "texto": "Engrenagem ao lado de Aulas: borda das molduras, velocidade das animações, giz, fluxo, destaque, painel e barra.",
+              "cor": "amarelo",
+              "largura": 4,
+              "altura": 0.9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Feita por IA",
+      "icone": "8",
+      "passos": [
+        {
+          "nome": "Do roteiro à aula",
+          "remover": [
+            "area",
+            "atalhos",
+            "config"
+          ],
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "i1",
+              "col": 1,
+              "linha": 1,
+              "titulo": "Notas",
+              "subtitulo": "da base",
+              "cor": "giz",
+              "ordem": 1
+            },
+            {
+              "tipo": "cartao",
+              "id": "i2",
+              "col": 2,
+              "linha": 1,
+              "titulo": "roteiro.json",
+              "subtitulo": "o que mostrar",
+              "cor": "amarelo",
+              "ordem": 3
+            },
+            {
+              "tipo": "cartao",
+              "id": "i3",
+              "col": 3,
+              "linha": 1,
+              "titulo": "gerar_aula.py",
+              "subtitulo": "como fica",
+              "cor": "verde",
+              "ordem": 5
+            },
+            {
+              "tipo": "cartao",
+              "id": "i4",
+              "col": 4,
+              "linha": 1,
+              "titulo": "aula",
+              "subtitulo": "esta aqui",
+              "cor": "azul",
+              "ordem": 7
+            },
+            {
+              "tipo": "seta",
+              "id": "ia1",
+              "de": "i1",
+              "para": "i2",
+              "cor": "giz",
+              "ordem": 2,
+              "fluxo": {
+                "cor": "verde",
+                "cadeia": "ia",
+                "velocidade": 260
+              }
+            },
+            {
+              "tipo": "seta",
+              "id": "ia2",
+              "de": "i2",
+              "para": "i3",
+              "cor": "giz",
+              "ordem": 4,
+              "fluxo": {
+                "cor": "verde",
+                "cadeia": "ia",
+                "velocidade": 260
+              }
+            },
+            {
+              "tipo": "seta",
+              "id": "ia3",
+              "de": "i3",
+              "para": "i4",
+              "cor": "giz",
+              "ordem": 6,
+              "fluxo": {
+                "cor": "verde",
+                "cadeia": "ia",
+                "velocidade": 260
+              }
+            }
+          ]
+        },
+        {
+          "nome": "O que vem depois",
+          "pecas": [
+            {
+              "tipo": "texto",
+              "id": "fim",
+              "col": 1,
+              "linha": 2.2,
+              "texto": "Esta aula inteira saiu de um roteiro JSON escrito por IA,\nsem nenhuma posição em pixel.",
+              "tamanho": 28,
+              "cor": "giz",
+              "largura": 4,
+              "ordem": 1
+            },
+            {
+              "tipo": "caixa",
+              "id": "prox",
+              "col": 1,
+              "linha": 3,
+              "texto": "Na fila: pulso de destaque, número contando, câmera por passo, cliques dentro do passo.",
+              "cor": "azul",
+              "largura": 4,
+              "altura": 0.9,
+              "estilo": "tracejada",
+              "ordem": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

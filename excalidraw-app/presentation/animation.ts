@@ -7,6 +7,8 @@ import type {
 } from "@excalidraw/element/types";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 
+import { prefersReducedMotion } from "./efeitos/camada";
+
 const hexToRgba = (hex: string) => {
   const match = hex.match(
     /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})?$/i,
@@ -114,7 +116,7 @@ const ANIMATABLE_PROPERTIES = new Map<
   ["fontSize", numericalProgress],
 ]);
 
-const progressAnimation = (
+export const progressAnimation = (
   oldElement: ExcalidrawElement | undefined,
   newElement: ExcalidrawElement | undefined,
   progress: number,
@@ -185,7 +187,7 @@ const progressAnimation = (
 export let animationStartTime: number | null = null;
 // Lousa: transição um pouco mais longa e suave (entra e sai devagar)
 const ANIMATION_DURATION_MS = 550;
-const easeInOutCubic = (t: number) =>
+export const easeInOutCubic = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 export interface AnimateOptions {
@@ -204,8 +206,9 @@ export const animate = (
   if (!animationStartTime) {
     animationStartTime = timestamp;
   }
+  const duration = prefersReducedMotion() ? 150 : ANIMATION_DURATION_MS;
   const elapsed = timestamp - animationStartTime;
-  const progress = easeInOutCubic(Math.min(elapsed / ANIMATION_DURATION_MS, 1));
+  const progress = easeInOutCubic(Math.min(elapsed / duration, 1));
 
   const names = new Set([...oldElements.keys(), ...newElements.keys()]);
   const intermediateElements: ExcalidrawElement[] = [];

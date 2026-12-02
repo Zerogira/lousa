@@ -1,8 +1,10 @@
-import { newElement } from "@excalidraw/element";
+import { newElement, newLinearElement } from "@excalidraw/element";
 
 import {
+  alternarFluxoNasSetas,
   criarNovaSecao,
   criarNovoPasso,
+  criarNovoPassoComFoco,
   FRAME_GAP,
   FRAME_HEIGHT,
   getOrderedFrames,
@@ -72,8 +74,79 @@ describe("novoBloco", () => {
   it("criarNovoPasso em quadro vazio cria a primeira seção", () => {
     const res = criarNovoPasso([]);
     expect(res.newFrame.name).toBe("Nova seção > Passo 1");
-    expect(res.elements.some((e) => e.customData?.name === "sec-icone")).toBe(
-      true,
+    const icon = res.elements.find((e) => e.customData?.name === "sec-icone");
+    const title = res.elements.find((e) => e.customData?.name === "sec-titulo");
+    const lines = res.elements.filter((e) =>
+      String(e.customData?.name ?? "").startsWith("sec-linha-"),
     );
+    expect(icon?.type).toBe("rectangle");
+    expect((title as any)?.text).toBe("NOVA SEÇÃO");
+    expect(lines).toHaveLength(9);
+    expect(lines[0].opacity).toBe(100);
+    expect(lines[8].opacity).toBeLessThan(15);
+  });
+
+  it("alternarFluxoNasSetas liga e desliga customData.fluxo nas setas selecionadas", () => {
+    const arrow = newLinearElement({
+      type: "arrow",
+      x: 0,
+      y: 0,
+      points: [
+        [0, 0],
+        [100, 0],
+      ] as any,
+    });
+    const on = alternarFluxoNasSetas([arrow], { [arrow.id]: true });
+    expect(on.changed).toBe(1);
+    expect(on.enabled).toBe(true);
+    expect(on.elements[0].customData?.fluxo).toBe(true);
+
+    const off = alternarFluxoNasSetas(on.elements, { [arrow.id]: true });
+    expect(off.changed).toBe(1);
+    expect(off.enabled).toBe(false);
+    expect(off.elements[0].customData?.fluxo).toBeUndefined();
+  });
+
+  it("criarNovoPassoComFoco marca peças selecionadas (e cartão inteiro) com foco", () => {
+    const s1 = criarNovaSecao([]);
+    const iaBox = newElement({
+      type: "rectangle",
+      x: 100,
+      y: 200,
+      width: 200,
+      height: 100,
+      frameId: s1.newFrame.id,
+      customData: { name: "ia-box" },
+    });
+    const iaTitle = newElement({
+      type: "rectangle",
+      x: 110,
+      y: 210,
+      width: 100,
+      height: 30,
+      frameId: s1.newFrame.id,
+      customData: { name: "ia-t" },
+    });
+    const outro = newElement({
+      type: "rectangle",
+      x: 400,
+      y: 200,
+      width: 200,
+      height: 100,
+      frameId: s1.newFrame.id,
+      customData: { name: "pend-box" },
+    });
+
+    const res = criarNovoPassoComFoco([...s1.elements, iaBox, iaTitle, outro], {
+      [iaBox.id]: true,
+    });
+    expect(res.newFrame.customData?.foco).toBe(true);
+    const novos = res.elements.filter((e) => e.frameId === res.newFrame.id);
+    const novoIaBox = novos.find((e) => e.customData?.name === "ia-box");
+    const novoIaT = novos.find((e) => e.customData?.name === "ia-t");
+    const novoOutro = novos.find((e) => e.customData?.name === "pend-box");
+    expect(novoIaBox?.customData?.foco).toBe(true);
+    expect(novoIaT?.customData?.foco).toBe(true);
+    expect(novoOutro?.customData?.foco).toBeUndefined();
   });
 });

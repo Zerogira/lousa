@@ -132,9 +132,16 @@ import { isBrowserStorageStateNewer } from "./data/tabSync";
 import { ShareDialog, shareDialogStateAtom } from "./share/ShareDialog";
 import CollabError, { collabErrorIndicatorAtom } from "./collab/CollabError";
 import { useHandleAppTheme } from "./useHandleAppTheme";
+import { resolverLousaConfig, salvarConfigLocal } from "./lousa/config";
 import { AulasMenu } from "./lousa/AulasMenu";
+
 import { loadAulaFromUrl } from "./lousa/loadAula";
-import { criarNovaSecao, criarNovoPasso } from "./lousa/novoBloco";
+import {
+  alternarFluxoNasSetas,
+  criarNovaSecao,
+  criarNovoPasso,
+  criarNovoPassoComFoco,
+} from "./lousa/novoBloco";
 import { getPreferredLanguage } from "./app-language/language-detector";
 import { useAppLangCode } from "./app-language/language-state";
 import DebugCanvas, {
@@ -148,6 +155,7 @@ import { ExcalidrawPlusIframeExport } from "./ExcalidrawPlusIframeExport";
 import "./index.scss";
 
 import type { CollabAPI } from "./collab/Collab";
+import type { LousaConfig } from "./lousa/config";
 import type { AulaInfo } from "./lousa/loadAula";
 
 polyfill();
@@ -399,6 +407,53 @@ const ExcalidrawWrapper = () => {
 
   const [excalidrawAPI, excalidrawRefCallback] =
     useCallbackRefState<ExcalidrawImperativeAPI>();
+  const [lousaConfig, setLousaConfig] = useState<LousaConfig>(() =>
+    resolverLousaConfig(),
+  );
+
+  const handleChangeConfig = useCallback(
+    (patch: Partial<LousaConfig>) => {
+      salvarConfigLocal(patch);
+      const next = resolverLousaConfig(
+        excalidrawAPI?.getSceneElementsIncludingDeleted(),
+      );
+      setLousaConfig(next);
+      if (excalidrawAPI && patch.bordaEditor !== undefined) {
+        const cur = excalidrawAPI.getAppState().frameRendering;
+        excalidrawAPI.updateScene({
+          appState: {
+            frameRendering: {
+              ...cur,
+              name: next.bordaEditor,
+              outline: next.bordaEditor,
+            },
+          },
+        });
+      }
+    },
+    [excalidrawAPI],
+  );
+
+  useEffect(() => {
+    if (!excalidrawAPI) {
+      return;
+    }
+    const cur = excalidrawAPI.getAppState().frameRendering;
+    if (
+      cur.outline !== lousaConfig.bordaEditor ||
+      cur.name !== lousaConfig.bordaEditor
+    ) {
+      excalidrawAPI.updateScene({
+        appState: {
+          frameRendering: {
+            ...cur,
+            name: lousaConfig.bordaEditor,
+            outline: lousaConfig.bordaEditor,
+          },
+        },
+      });
+    }
+  }, [excalidrawAPI, lousaConfig.bordaEditor]);
 
   const handleSelectAula = useCallback(
     async (aula: AulaInfo) => {
@@ -410,9 +465,21 @@ const ExcalidrawWrapper = () => {
         if (data.files) {
           excalidrawAPI.addFiles(Object.values(data.files));
         }
+        const restored = restore(data, null, null, { repairBindings: true });
+        const nextCfg = resolverLousaConfig(restored.elements);
+        setLousaConfig(nextCfg);
         excalidrawAPI.updateScene({
           ...data,
-          ...restore(data, null, null, { repairBindings: true }),
+          ...restored,
+          appState: {
+            ...restored.appState,
+            frameRendering: {
+              ...excalidrawAPI.getAppState().frameRendering,
+              ...restored.appState.frameRendering,
+              name: nextCfg.bordaEditor,
+              outline: nextCfg.bordaEditor,
+            },
+          },
           captureUpdate: CaptureUpdateAction.IMMEDIATELY,
         });
         if (data.elements?.length) {
@@ -477,6 +544,54 @@ const ExcalidrawWrapper = () => {
     });
   }, [excalidrawAPI]);
 
+  const handleNovoPassoComFoco = useCallback(() => {
+    if (!excalidrawAPI) {
+      return;
+    }
+    const appState = excalidrawAPI.getAppState();
+    const res = criarNovoPassoComFoco(
+      excalidrawAPI.getSceneElementsIncludingDeleted(),
+      appState.selectedElementIds,
+    );
+    excalidrawAPI.updateScene({
+      elements: res.elements,
+      appState: {
+        selectedElementIds: { [res.newFrame.id]: true },
+      },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+    excalidrawAPI.scrollToContent(res.newFrame, {
+      fitToContent: true,
+      animate: true,
+    });
+  }, [excalidrawAPI]);
+
+  const handleToggleFluxo = useCallback(() => {
+    if (!excalidrawAPI) {
+      return;
+    }
+    const appState = excalidrawAPI.getAppState();
+    const res = alternarFluxoNasSetas(
+      excalidrawAPI.getSceneElementsIncludingDeleted(),
+      appState.selectedElementIds,
+    );
+    if (res.changed === 0) {
+      excalidrawAPI.setToast({
+        message: "Selecione uma ou mais setas para ligar/desligar o fluxo.",
+      });
+      return;
+    }
+    excalidrawAPI.updateScene({
+      elements: res.elements,
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+    excalidrawAPI.setToast({
+      message: res.enabled
+        ? "Fluxo ligado nas setas selecionadas."
+        : "Fluxo desligado nas setas selecionadas.",
+    });
+  }, [excalidrawAPI]);
+
   useEffect(() => {
     const handleLousaShortcuts = (e: KeyboardEvent) => {
       if (
@@ -496,11 +611,22 @@ const ExcalidrawWrapper = () => {
       } else if (key === "s") {
         e.preventDefault();
         handleNovaSecao();
+      } else if (key === "f") {
+        e.preventDefault();
+        handleToggleFluxo();
+      } else if (key === "d") {
+        e.preventDefault();
+        handleNovoPassoComFoco();
       }
     };
     window.addEventListener("keydown", handleLousaShortcuts);
     return () => window.removeEventListener("keydown", handleLousaShortcuts);
-  }, [handleNovaSecao, handleNovoPasso]);
+  }, [
+    handleNovaSecao,
+    handleNovoPasso,
+    handleNovoPassoComFoco,
+    handleToggleFluxo,
+  ]);
 
   const [, setShareDialogState] = useAtom(shareDialogStateAtom);
   const [collabAPI] = useAtom(collabAPIAtom);
@@ -607,6 +733,20 @@ const ExcalidrawWrapper = () => {
 
     initializeScene({ collabAPI, excalidrawAPI }).then(async (data) => {
       loadImages(data, /* isInitialLoad */ true);
+      const nextCfg = resolverLousaConfig(data.scene?.elements as any);
+      setLousaConfig(nextCfg);
+      if (data.scene) {
+        data.scene.appState = {
+          ...data.scene.appState,
+          frameRendering: {
+            enabled: true,
+            clip: true,
+            ...(data.scene.appState as any)?.frameRendering,
+            name: nextCfg.bordaEditor,
+            outline: nextCfg.bordaEditor,
+          },
+        } as any;
+      }
       initialStatePromiseRef.current.promise.resolve(data.scene);
     });
 
@@ -963,7 +1103,11 @@ const ExcalidrawWrapper = () => {
         currentAula={currentAula}
         onSelectAula={handleSelectAula}
         onNovoPasso={handleNovoPasso}
+        onNovoPassoComFoco={handleNovoPassoComFoco}
         onNovaSecao={handleNovaSecao}
+        onToggleFluxo={handleToggleFluxo}
+        config={lousaConfig}
+        onChangeConfig={handleChangeConfig}
       />
       <Excalidraw
         excalidrawAPI={excalidrawRefCallback}

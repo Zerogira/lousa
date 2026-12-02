@@ -1,6 +1,7 @@
 import {
   newElement,
   newFrameElement,
+  newLinearElement,
   newTextElement,
 } from "@excalidraw/element";
 
@@ -9,6 +10,7 @@ import type {
   ExcalidrawFrameElement,
   FontFamilyValues,
 } from "@excalidraw/element/types";
+import type { LocalPoint } from "@excalidraw/math";
 
 import { buildSections } from "./sections";
 
@@ -96,20 +98,21 @@ export const criarNovaSecao = (
     },
   });
 
-  const circleSize = 56;
+  const iconSize = 52;
   const headerX = x + 80;
   const headerY = y + 72;
 
   const iconEl = newElement({
-    type: "ellipse",
+    type: "rectangle",
     x: headerX,
     y: headerY,
-    width: circleSize,
-    height: circleSize,
+    width: iconSize,
+    height: iconSize,
     strokeColor: LOUSA_GREEN,
     backgroundColor: LOUSA_GREEN,
     fillStyle: "solid",
     strokeWidth: 2,
+    roundness: { type: 3 },
     frameId: newFrame.id,
     customData: { name: "sec-icone" },
   });
@@ -117,8 +120,8 @@ export const criarNovaSecao = (
   const numText = String(nextSectionNum);
   const numEl = newTextElement({
     text: numText,
-    x: headerX + circleSize / 2 - 8,
-    y: headerY + 11,
+    x: headerX + iconSize / 2 - 8,
+    y: headerY + 8.5,
     fontSize: 28,
     fontFamily: EXCALIFONT,
     strokeColor: LOUSA_DARK,
@@ -127,19 +130,41 @@ export const criarNovaSecao = (
     customData: { name: "sec-num" },
   });
 
+  const titleX = headerX + iconSize + 22;
+  const titleY = headerY - 11.5;
   const titleEl = newTextElement({
-    text: "Nova seção",
-    x: headerX + circleSize + 20,
-    y: headerY - 2,
-    fontSize: 46,
+    text: "NOVA SEÇÃO",
+    x: titleX,
+    y: titleY,
+    fontSize: 60,
     fontFamily: EXCALIFONT,
     strokeColor: LOUSA_CHALK,
     frameId: newFrame.id,
     customData: { name: "sec-titulo" },
   });
 
+  const segments = 9;
+  const underlineW = titleEl.width * 1.4;
+  const underlineY = titleY + titleEl.height + 6;
+  const segW = underlineW / segments;
+  const underlineEls = Array.from({ length: segments }, (_, i) =>
+    newLinearElement({
+      type: "line",
+      x: titleX + i * segW,
+      y: underlineY,
+      width: segW,
+      height: 0,
+      points: [[0, 0] as LocalPoint, [segW, 0] as LocalPoint],
+      strokeColor: LOUSA_GREEN,
+      strokeWidth: 3,
+      opacity: Math.round(100 - i * (95 / (segments - 1))),
+      frameId: newFrame.id,
+      customData: { name: `sec-linha-${i + 1}` },
+    }),
+  );
+
   return {
-    elements: [...elements, newFrame, iconEl, numEl, titleEl],
+    elements: [...elements, newFrame, iconEl, numEl, titleEl, ...underlineEls],
     newFrame,
   };
 };
@@ -151,6 +176,7 @@ export const criarNovaSecao = (
 export const criarNovoPasso = (
   elements: readonly ExcalidrawElement[],
   selectedElementIds: Readonly<Record<string, boolean>> = {},
+  opts?: { focusSelected?: boolean },
 ): BlocoResult => {
   const frames = getOrderedFrames(elements);
   if (frames.length === 0) {
@@ -174,6 +200,7 @@ export const criarNovoPasso = (
   const newY = lastFrame.y + lastFrame.height + FRAME_GAP;
   const dy = newY - sourceFrame.y;
 
+  const focusSelected = Boolean(opts?.focusSelected);
   const { icone: _ignoredIcone, ...restCustomData } =
     sourceFrame.customData ?? {};
   const newFrame = newFrameElement({
@@ -185,6 +212,7 @@ export const criarNovoPasso = (
     customData: {
       chalkDraw: true,
       ...restCustomData,
+      ...(focusSelected ? { foco: true } : {}),
     },
   });
 
@@ -196,8 +224,65 @@ export const criarNovoPasso = (
     idMap.set(child.id, genId());
   }
 
+  const focusedIds = new Set<string>();
+  const focusedPrefixes = new Set<string>();
+  const focusedGroups = new Set<string>();
+  if (focusSelected) {
+    for (const child of children) {
+      if (!selectedElementIds[child.id]) {
+        continue;
+      }
+      focusedIds.add(child.id);
+      for (const gid of child.groupIds ?? []) {
+        focusedGroups.add(gid);
+      }
+      const name = child.customData?.name;
+      if (typeof name === "string") {
+        const m = name.match(/^(.+?)-(box|t|s|txt|sub)$/);
+        if (m) {
+          focusedPrefixes.add(m[1]);
+        }
+      }
+    }
+  }
+
+  const isChildFocused = (child: ExcalidrawElement): boolean => {
+    if (focusedIds.has(child.id)) {
+      return true;
+    }
+    if ((child.groupIds ?? []).some((gid) => focusedGroups.has(gid))) {
+      return true;
+    }
+    if (
+      "containerId" in child &&
+      child.containerId &&
+      focusedIds.has(child.containerId)
+    ) {
+      return true;
+    }
+    const name = child.customData?.name;
+    if (typeof name === "string") {
+      const m = name.match(/^(.+?)-(box|t|s|txt|sub)$/);
+      if (m && focusedPrefixes.has(m[1])) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   const copiedChildren = children.map((child) => {
     const newId = idMap.get(child.id)!;
+    const nextCustomData: Record<string, any> = {
+      ...child.customData,
+      name: child.customData?.name ?? child.id,
+    };
+    if (focusSelected) {
+      if (isChildFocused(child)) {
+        nextCustomData.foco = true;
+      } else {
+        delete nextCustomData.foco;
+      }
+    }
     const copy: any = {
       ...child,
       id: newId,
@@ -206,10 +291,7 @@ export const criarNovoPasso = (
       seed: Math.floor(Math.random() * 1_000_000),
       version: 1,
       versionNonce: Math.floor(Math.random() * 1_000_000),
-      customData: {
-        ...child.customData,
-        name: child.customData?.name ?? child.id,
-      },
+      customData: nextCustomData,
     };
     if (Array.isArray(child.boundElements)) {
       copy.boundElements = child.boundElements.map((b) => ({
@@ -241,5 +323,60 @@ export const criarNovoPasso = (
   return {
     elements: [...elements, newFrame, ...copiedChildren],
     newFrame,
+  };
+};
+
+/**
+ * Duplica o passo atual (como `criarNovoPasso`) e marca como foco as peças selecionadas.
+ */
+export const criarNovoPassoComFoco = (
+  elements: readonly ExcalidrawElement[],
+  selectedElementIds: Readonly<Record<string, boolean>> = {},
+): BlocoResult =>
+  criarNovoPasso(elements, selectedElementIds, { focusSelected: true });
+
+/**
+ * Liga ou desliga `customData.fluxo` nas setas/linhas selecionadas.
+ * Se ao menos uma já tiver fluxo, desliga em todas; senão liga em todas.
+ */
+export const alternarFluxoNasSetas = (
+  elements: readonly ExcalidrawElement[],
+  selectedElementIds: Record<string, boolean>,
+): { elements: ExcalidrawElement[]; changed: number; enabled: boolean } => {
+  const selectedArrows = elements.filter(
+    (el) =>
+      !el.isDeleted &&
+      Boolean(selectedElementIds[el.id]) &&
+      (el.type === "arrow" || el.type === "line"),
+  );
+
+  if (selectedArrows.length === 0) {
+    return { elements: [...elements], changed: 0, enabled: false };
+  }
+
+  const anyEnabled = selectedArrows.some((el) => Boolean(el.customData?.fluxo));
+  const nextEnabled = !anyEnabled;
+  const targetIds = new Set(selectedArrows.map((el) => el.id));
+
+  const nextElements = elements.map((el) => {
+    if (!targetIds.has(el.id)) {
+      return el;
+    }
+    const nextCustomData = { ...(el.customData ?? {}) };
+    if (nextEnabled) {
+      nextCustomData.fluxo = true;
+    } else {
+      delete nextCustomData.fluxo;
+    }
+    return {
+      ...el,
+      customData: nextCustomData,
+    } as ExcalidrawElement;
+  });
+
+  return {
+    elements: nextElements,
+    changed: selectedArrows.length,
+    enabled: nextEnabled,
   };
 };

@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Excalidraw } from "@excalidraw/excalidraw";
-import {
-  animate,
-  animationStartTime,
-} from "excalidraw-app/presentation/animation";
 import { KEYS, supportsResizeObserver } from "@excalidraw/common";
 import { isInitializedImageElement } from "@excalidraw/element/typeChecks";
 
@@ -22,13 +18,39 @@ import type {
 import { LocalData } from "../data/LocalData";
 import { updateStaleImageStatuses } from "../data/FileManager";
 import { AulasMenu } from "../lousa/AulasMenu";
+import { resolverLousaConfig, salvarConfigLocal } from "../lousa/config";
 import { loadAulaFromUrl } from "../lousa/loadAula";
 import { buildSections } from "../lousa/sections";
 
-import { prepareChalkOverlay } from "./chalkDraw";
+import { CamadaEfeitos, cenaParaTela, telaParaCena } from "./efeitos/camada";
+import {
+  CORES_CANETA,
+  criarEfeitoCaneta,
+  filtrarLasersExpirados,
+  riscoAcertouPonto,
+} from "./efeitos/caneta";
+import { prepareChalkEffect } from "./efeitos/chalkDraw";
+import { criarEfeitoFluxo } from "./efeitos/fluxo";
+
+import {
+  aplicarFocoNoPasso,
+  criarLinhaDoTempo,
+  estadoNoInstante,
+  resolverVelocidade,
+} from "./linhaDoTempo";
 
 import "./Presentation.scss";
 
+import type {
+  CanetaRenderEntry,
+  EstiloCaneta,
+  FerramentaCaneta,
+  RiscoCaneta,
+} from "./efeitos/caneta";
+import type { ChalkEffectController } from "./efeitos/chalkDraw";
+import type { LinhaDoTempo } from "./linhaDoTempo";
+
+import type { LousaConfig } from "../lousa/config";
 import type { AulaInfo } from "../lousa/loadAula";
 
 const RE_PRESENTATION_LINK = /^#presentation=(\d+)$/;
@@ -154,10 +176,35 @@ export function PresentationScene(props: {
   const [frameIndex, setFrameIndex] = useState(initialFrameIndex);
   const [fullBoard, setFullBoard] = useState(false);
   const [isTransitioningBoard, setIsTransitioningBoard] = useState(false);
-  const [showSteps, setShowSteps] = useState(true);
-  const [showBar, setShowBar] = useState(true);
+  const [lousaConfig, setLousaConfig] = useState<LousaConfig>(() =>
+    resolverLousaConfig(elements),
+  );
+  const [showSteps, setShowSteps] = useState(() => lousaConfig.painelPassos);
+  const [showBar, setShowBar] = useState(() => lousaConfig.barraBaixo);
+  const [focusEnabled, setFocusEnabled] = useState(() => lousaConfig.destaque);
+  const [subStep, setSubStep] = useState({ current: 0, total: 0 });
+  const [ferramenta, setFerramenta] = useState<FerramentaCaneta>("apontar");
+  const [estiloCaneta, setEstiloCaneta] = useState<EstiloCaneta>("giz");
+  const [corCaneta, setCorCaneta] = useState<string>(CORES_CANETA[0].hex);
+  const [showStyleMenu, setShowStyleMenu] = useState(false);
+  const strokesByStepRef = useRef<Map<number, RiscoCaneta[]>>(new Map());
+  const activeStrokeRef = useRef<{
+    stepIdx: number;
+    risco: RiscoCaneta;
+  } | null>(null);
+  const isErasingRef = useRef(false);
+  const frameIndexRef = useRef(frameIndex);
+  frameIndexRef.current = frameIndex;
+  const fullBoardRef = useRef(fullBoard);
+  fullBoardRef.current = fullBoard;
   const boardAnimRef = useRef<number | null>(null);
-  const chalkOverlayRef = useRef<HTMLDivElement>(null);
+  const animRafRef = useRef<number | null>(null);
+  const isAnimatingRef = useRef(false);
+  const timelineRef = useRef<LinhaDoTempo | null>(null);
+  const revealedCountRef = useRef(0);
+  const chalkControllerRef = useRef<ChalkEffectController | null>(null);
+  const effectsCanvasRef = useRef<HTMLCanvasElement>(null);
+  const camadaRef = useRef<CamadaEfeitos | null>(null);
 
   const [excalidrawAPI, setExcalidrawAPI] =
     useState<ExcalidrawImperativeAPI | null>(null);
@@ -166,6 +213,26 @@ export function PresentationScene(props: {
   const presentationSceneDiv = useRef<HTMLDivElement>(null);
   const [presentationWidth, setPresentationWidth] = useState(1);
   const [presentationHeight, setPresentationHeight] = useState(1);
+
+  useEffect(() => {
+    if (!excalidrawAPI || !effectsCanvasRef.current) {
+      return;
+    }
+    const camada = CamadaEfeitos.fromExcalidrawAPI(
+      effectsCanvasRef.current,
+      excalidrawAPI,
+    );
+    camada.resize(presentationWidth, presentationHeight);
+    camadaRef.current = camada;
+    return () => {
+      camada.clear();
+      camadaRef.current = null;
+    };
+  }, [excalidrawAPI]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    camadaRef.current?.resize(presentationWidth, presentationHeight);
+  }, [presentationWidth, presentationHeight]);
   const canvasViewportWidth = showSteps
     ? Math.max(320, presentationWidth - STEPS_PANEL_WIDTH)
     : presentationWidth;
@@ -185,108 +252,342 @@ export function PresentationScene(props: {
     [canvasViewportWidth, frameIndex, frames, presentationHeight],
   );
 
+  const stopActiveTimeline = useCallback(() => {
+    if (animRafRef.current !== null) {
+      cancelAnimationFrame(animRafRef.current);
+      animRafRef.current = null;
+    }
+    isAnimatingRef.current = false;
+    camadaRef.current?.remove("lousa-fluxo");
+    if (chalkControllerRef.current) {
+      chalkControllerRef.current.finish();
+      camadaRef.current?.remove(chalkControllerRef.current.effect.id);
+      chalkControllerRef.current = null;
+    }
+  }, []);
+
+  const syncFlowEffects = useCallback(
+    (visibleElements: readonly ExcalidrawElement[]) => {
+      const camada = camadaRef.current;
+      if (!camada) {
+        return;
+      }
+      camada.remove("lousa-fluxo");
+      if (!lousaConfig.fluxo) {
+        return;
+      }
+      const efeito = criarEfeitoFluxo(visibleElements);
+      if (efeito) {
+        camada.add(efeito);
+      }
+    },
+    [lousaConfig.fluxo],
+  );
+
+  const finishCurrentAnimation = useCallback(() => {
+    if (!excalidrawAPI || !timelineRef.current) {
+      stopActiveTimeline();
+      return;
+    }
+    const tl = timelineRef.current;
+    stopActiveTimeline();
+    const state = estadoNoInstante(
+      tl,
+      tl.totalAutoDurationMs + 10_000,
+      tl.revelar === "clique" ? revealedCountRef.current : undefined,
+    );
+    excalidrawAPI.updateScene({ elements: state.elements });
+    syncFlowEffects(state.elements);
+  }, [excalidrawAPI, stopActiveTimeline, syncFlowEffects]);
+
+  const runTimelineLoop = useCallback(
+    async (tl: LinhaDoTempo, revealedCount?: number) => {
+      if (!excalidrawAPI) {
+        return;
+      }
+      stopActiveTimeline();
+      timelineRef.current = tl;
+
+      const gizElements =
+        tl.revelar === "clique"
+          ? revealedCount && revealedCount > 0
+            ? tl.groups[revealedCount - 1]?.items
+                .filter((it) => it.entrada === "giz")
+                .map((it) => it.element) ?? []
+            : []
+          : tl.groups
+              .flatMap((g) => g.items)
+              .filter((it) => it.entrada === "giz")
+              .map((it) => it.element);
+
+      if (gizElements.length > 0 && camadaRef.current) {
+        const currentFrame = frames[frameIndex];
+        const controller = await prepareChalkEffect({
+          addedElements: gizElements,
+          appState,
+          files,
+          frameWidth: currentFrame.width,
+          frameHeight: currentFrame.height,
+        });
+        if (controller) {
+          chalkControllerRef.current = controller;
+          camadaRef.current.add(controller.effect);
+        }
+      }
+
+      isAnimatingRef.current = true;
+      let startTs: number | null = null;
+
+      const tick = (ts: number) => {
+        if (startTs === null) {
+          startTs = ts;
+        }
+        const elapsed = ts - startTs;
+        const state = estadoNoInstante(tl, elapsed, revealedCount);
+        excalidrawAPI.updateScene({ elements: state.elements });
+        chalkControllerRef.current?.setProgress(state.gizProgress);
+
+        const doneForClick =
+          tl.revelar === "clique" &&
+          (revealedCount === 0
+            ? elapsed >= tl.moveDurationMs
+            : state.done ||
+              elapsed >= (tl.groups[(revealedCount ?? 1) - 1]?.endMs ?? 400));
+
+        if (state.done || doneForClick) {
+          stopActiveTimeline();
+          const finalState = estadoNoInstante(
+            tl,
+            tl.totalAutoDurationMs + 10_000,
+            revealedCount,
+          );
+          excalidrawAPI.updateScene({ elements: finalState.elements });
+          syncFlowEffects(finalState.elements);
+          return;
+        }
+        animRafRef.current = requestAnimationFrame(tick);
+      };
+
+      animRafRef.current = requestAnimationFrame(tick);
+    },
+    [
+      appState,
+      excalidrawAPI,
+      files,
+      frameIndex,
+      frames,
+      stopActiveTimeline,
+      syncFlowEffects,
+    ],
+  );
+
   const renderFrame = useCallback(
     async (newFrameIndex: number) => {
       if (!excalidrawAPI) {
         return;
       }
+      stopActiveTimeline();
+
       const newFrame = frames[newFrameIndex];
       const currentFrame = frames[frameIndex];
 
-      const oldFrameElements = getPositionedElementsForFrame(
+      const oldFrameElements = aplicarFocoNoPasso(
         currentFrame,
-        elements,
+        getPositionedElementsForFrame(currentFrame, elements),
+        focusEnabled,
       );
-      const newFrameElements = getPositionedElementsForFrame(
+      const newFrameElements = aplicarFocoNoPasso(
         newFrame,
-        elements,
+        getPositionedElementsForFrame(newFrame, elements),
+        focusEnabled,
       );
 
       const oldElementsMap = buildElementMap(oldFrameElements);
       const newElementsMap = buildElementMap(newFrameElements);
 
-      const useChalkDraw = Boolean(
-        newFrame.customData?.chalkDraw ??
-          (appState as Record<string, any>).chalkDraw,
-      );
-
-      let animateOptions:
-        | {
-            hiddenNewKeys?: Set<string>;
-            onProgress?: (progress: number) => void;
-            onComplete?: () => void;
-          }
-        | undefined;
-
-      if (
-        useChalkDraw &&
-        chalkOverlayRef.current &&
-        newFrameIndex !== frameIndex
-      ) {
-        const addedElements: ExcalidrawElement[] = [];
-        const hiddenNewKeys = new Set<string>();
-        for (const [key, el] of newElementsMap.entries()) {
-          if (!oldElementsMap.has(key)) {
-            addedElements.push(el);
-            hiddenNewKeys.add(key);
-          }
-        }
-        if (addedElements.length > 0) {
-          const targetCam = cameraForBox(
-            {
-              minX: 0,
-              minY: 0,
-              width: newFrame.width,
-              height: newFrame.height,
-            },
-            canvasViewportWidth,
-            presentationHeight,
-            0.92,
-          );
-          const controller = await prepareChalkOverlay({
-            addedElements,
-            appState,
-            files,
-            frameWidth: newFrame.width,
-            frameHeight: newFrame.height,
-            overlayRect: {
-              left: (canvasViewportWidth - newFrame.width * targetCam.zoom) / 2,
-              top: (presentationHeight - newFrame.height * targetCam.zoom) / 2,
-              width: newFrame.width * targetCam.zoom,
-              height: newFrame.height * targetCam.zoom,
-            },
-            container: chalkOverlayRef.current,
-          });
-          animateOptions = {
-            hiddenNewKeys,
-            onProgress: controller.update,
-            onComplete: controller.cleanup,
-          };
-        }
+      if (newFrameIndex === frameIndex) {
+        setFrameIndex(newFrameIndex);
+        setSubStep({ current: 0, total: 0 });
+        const initialEls = Array.from(newElementsMap.values());
+        excalidrawAPI.updateScene({
+          elements: initialEls,
+        });
+        syncFlowEffects(initialEls);
+        return;
       }
 
-      setFrameIndex(newFrameIndex);
-      requestAnimationFrame((timestamp) =>
-        animate(
-          timestamp,
-          excalidrawAPI,
-          oldElementsMap,
-          newElementsMap,
-          animateOptions,
-        ),
+      const useChalkDraw =
+        lousaConfig.giz &&
+        Boolean(
+          newFrame.customData?.chalkDraw ??
+            (appState as Record<string, any>).chalkDraw,
+        );
+      const frameAnim = (newFrame.customData?.anim ?? {}) as Record<
+        string,
+        any
+      >;
+      const lousaCfg = (frames[0]?.customData?.lousa ?? {}) as Record<
+        string,
+        any
+      >;
+      const entradaPadrao =
+        frameAnim.entrada ?? (useChalkDraw ? "giz" : "surgir");
+      const revelar = frameAnim.revelar ?? lousaCfg.revelar ?? "auto";
+      const velocidade = resolverVelocidade(
+        newFrame.customData?.velocidade ?? lousaConfig.velocidade,
       );
+
+      const tl = criarLinhaDoTempo(oldElementsMap, newElementsMap, {
+        entradaPadrao,
+        intervalo: frameAnim.intervalo,
+        duracao: frameAnim.duracao,
+        velocidade,
+        revelar,
+        reducedMotion: !lousaConfig.animacoes ? true : undefined,
+      });
+
+      setFrameIndex(newFrameIndex);
+
+      if (tl.revelar === "clique" && tl.groups.length > 0) {
+        revealedCountRef.current = 0;
+        setSubStep({ current: 0, total: tl.groups.length });
+        await runTimelineLoop(tl, 0);
+      } else {
+        revealedCountRef.current = tl.groups.length;
+        setSubStep({ current: 0, total: 0 });
+        await runTimelineLoop(tl);
+      }
     },
     [
       appState,
-      canvasViewportWidth,
       elements,
       excalidrawAPI,
-      files,
+      focusEnabled,
       frameIndex,
       frames,
-      presentationHeight,
+      lousaConfig.animacoes,
+      lousaConfig.giz,
+      lousaConfig.velocidade,
+      runTimelineLoop,
+      stopActiveTimeline,
+      syncFlowEffects,
     ],
   );
+
+  const applyFocusState = useCallback(
+    (next: boolean) => {
+      setFocusEnabled(next);
+      salvarConfigLocal({ destaque: next });
+      setLousaConfig((prev) => ({ ...prev, destaque: next }));
+      if (!excalidrawAPI || fullBoard) {
+        return;
+      }
+      const currentFrame = frames[frameIndex];
+      if (!currentFrame) {
+        return;
+      }
+      const oldEls = aplicarFocoNoPasso(
+        currentFrame,
+        getPositionedElementsForFrame(currentFrame, elements),
+        focusEnabled,
+      );
+      const newEls = aplicarFocoNoPasso(
+        currentFrame,
+        getPositionedElementsForFrame(currentFrame, elements),
+        next,
+      );
+      const tl = criarLinhaDoTempo(
+        buildElementMap(oldEls),
+        buildElementMap(newEls),
+        {
+          velocidade: resolverVelocidade(
+            currentFrame.customData?.velocidade ?? lousaConfig.velocidade,
+          ),
+          reducedMotion: !lousaConfig.animacoes ? true : undefined,
+        },
+      );
+      runTimelineLoop(tl);
+    },
+    [
+      elements,
+      excalidrawAPI,
+      focusEnabled,
+      frameIndex,
+      frames,
+      fullBoard,
+      lousaConfig.animacoes,
+      lousaConfig.velocidade,
+      runTimelineLoop,
+    ],
+  );
+
+  const toggleFocus = useCallback(() => {
+    applyFocusState(!focusEnabled);
+  }, [applyFocusState, focusEnabled]);
+
+  const handleChangeConfig = useCallback(
+    (patch: Partial<LousaConfig>) => {
+      salvarConfigLocal(patch);
+      const next = resolverLousaConfig(elements);
+      setLousaConfig(next);
+      if (patch.painelPassos !== undefined) {
+        setShowSteps(next.painelPassos);
+      }
+      if (patch.barraBaixo !== undefined) {
+        setShowBar(next.barraBaixo);
+      }
+      if (patch.destaque !== undefined && next.destaque !== focusEnabled) {
+        applyFocusState(next.destaque);
+      }
+      if (patch.fluxo !== undefined) {
+        if (!next.fluxo) {
+          camadaRef.current?.remove("lousa-fluxo");
+        } else if (excalidrawAPI) {
+          camadaRef.current?.remove("lousa-fluxo");
+          const efeito = criarEfeitoFluxo(excalidrawAPI.getSceneElements());
+          if (efeito) {
+            camadaRef.current?.add(efeito);
+          }
+        }
+      }
+    },
+    [applyFocusState, elements, excalidrawAPI, focusEnabled],
+  );
+
+  // Borda discreta da área do passo na apresentação
+  useEffect(() => {
+    const camada = camadaRef.current;
+    if (!camada) {
+      return;
+    }
+    if (!lousaConfig.bordaApresentacao || fullBoard) {
+      camada.remove("lousa-borda-passo");
+      return;
+    }
+    const currentFrame = frames[frameIndex];
+    if (!currentFrame) {
+      camada.remove("lousa-borda-passo");
+      return;
+    }
+    camada.add({
+      id: "lousa-borda-passo",
+      render: (ctx, camera) => {
+        const tl = cenaParaTela(0, 0, camera);
+        const w = currentFrame.width * camera.zoom;
+        const h = currentFrame.height * camera.zoom;
+        ctx.save();
+        ctx.strokeStyle = "rgba(233, 236, 239, 0.2)";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([6, 6]);
+        ctx.strokeRect(tl.x, tl.y, w, h);
+        ctx.restore();
+        return true;
+      },
+    });
+    return () => {
+      camada.remove("lousa-borda-passo");
+    };
+  }, [frameIndex, frames, fullBoard, lousaConfig.bordaApresentacao]);
 
   // Render initial frame and initial state
   useEffect(() => {
@@ -387,7 +688,7 @@ export function PresentationScene(props: {
   }, [excalidrawAPI, fullBoard, isTransitioningBoard, stepCamera]);
 
   const toggleFullBoard = useCallback(() => {
-    if (!excalidrawAPI || isTransitioningBoard || animationStartTime !== null) {
+    if (!excalidrawAPI || isTransitioningBoard || isAnimatingRef.current) {
       return;
     }
     const currentFrame = frames[frameIndex];
@@ -492,19 +793,73 @@ export function PresentationScene(props: {
     if (fullBoard || isTransitioningBoard) {
       return;
     }
-    if (animationStartTime === null && frameIndex !== frames.length - 1) {
+    if (isAnimatingRef.current) {
+      finishCurrentAnimation();
+      return;
+    }
+    const tl = timelineRef.current;
+    if (
+      tl &&
+      tl.revelar === "clique" &&
+      revealedCountRef.current < tl.groups.length
+    ) {
+      revealedCountRef.current += 1;
+      setSubStep({
+        current: revealedCountRef.current,
+        total: tl.groups.length,
+      });
+      runTimelineLoop(tl, revealedCountRef.current);
+      return;
+    }
+    if (frameIndex !== frames.length - 1) {
       renderFrame(frameIndex + 1);
     }
-  }, [frameIndex, frames.length, fullBoard, isTransitioningBoard, renderFrame]);
+  }, [
+    finishCurrentAnimation,
+    frameIndex,
+    frames.length,
+    fullBoard,
+    isTransitioningBoard,
+    renderFrame,
+    runTimelineLoop,
+  ]);
 
   const prevSlide = useCallback(() => {
     if (fullBoard || isTransitioningBoard) {
       return;
     }
-    if (animationStartTime === null && frameIndex !== 0) {
+    if (isAnimatingRef.current) {
+      finishCurrentAnimation();
+      return;
+    }
+    const tl = timelineRef.current;
+    if (tl && tl.revelar === "clique" && revealedCountRef.current > 0) {
+      revealedCountRef.current -= 1;
+      setSubStep({
+        current: revealedCountRef.current,
+        total: tl.groups.length,
+      });
+      if (excalidrawAPI) {
+        const state = estadoNoInstante(
+          tl,
+          tl.totalAutoDurationMs + 10_000,
+          revealedCountRef.current,
+        );
+        excalidrawAPI.updateScene({ elements: state.elements });
+      }
+      return;
+    }
+    if (frameIndex !== 0) {
       renderFrame(frameIndex - 1);
     }
-  }, [frameIndex, fullBoard, isTransitioningBoard, renderFrame]);
+  }, [
+    excalidrawAPI,
+    finishCurrentAnimation,
+    frameIndex,
+    fullBoard,
+    isTransitioningBoard,
+    renderFrame,
+  ]);
 
   // Event listeners
   useEffect(() => {
@@ -519,6 +874,9 @@ export function PresentationScene(props: {
     };
 
     const handlePointerDownOrWheel = (e: MouseEvent | WheelEvent) => {
+      if ((e.target as HTMLElement | null)?.closest(".lousa-caneta-overlay")) {
+        return;
+      }
       e.stopPropagation();
     };
 
@@ -545,7 +903,7 @@ export function PresentationScene(props: {
       if (
         !fullBoard &&
         !isTransitioningBoard &&
-        animationStartTime === null &&
+        !isAnimatingRef.current &&
         index !== frameIndex &&
         index >= 0 &&
         index < frames.length
@@ -566,7 +924,7 @@ export function PresentationScene(props: {
   const isFlatMode = sections.length === 1 && Boolean(sections[0].isLoose);
 
   const nextSection = useCallback(() => {
-    if (fullBoard || isTransitioningBoard || animationStartTime !== null) {
+    if (fullBoard || isTransitioningBoard || isAnimatingRef.current) {
       return;
     }
     if (currentSectionIndex < sections.length - 1) {
@@ -581,7 +939,7 @@ export function PresentationScene(props: {
   ]);
 
   const prevSection = useCallback(() => {
-    if (fullBoard || isTransitioningBoard || animationStartTime !== null) {
+    if (fullBoard || isTransitioningBoard || isAnimatingRef.current) {
       return;
     }
     if (currentSectionIndex > 0) {
@@ -595,7 +953,237 @@ export function PresentationScene(props: {
     sections,
   ]);
 
-  // Lousa: painel de passos (P), barra de navegação (B), quadro inteiro (F) e seções (PageUp/PageDown ou [/])
+  const ensureCanetaEffect = useCallback(() => {
+    const camada = camadaRef.current;
+    if (!camada) {
+      return;
+    }
+    camada.add(
+      criarEfeitoCaneta((now) => {
+        const entries: CanetaRenderEntry[] = [];
+        if (fullBoardRef.current) {
+          for (const [stepIdx, list] of strokesByStepRef.current.entries()) {
+            const cleaned = filtrarLasersExpirados(list, now);
+            if (cleaned.length !== list.length) {
+              strokesByStepRef.current.set(stepIdx, cleaned);
+            }
+            const f = frames[stepIdx];
+            const ox = f?.x ?? 0;
+            const oy = f?.y ?? 0;
+            for (const risco of cleaned) {
+              entries.push({ risco, offsetX: ox, offsetY: oy });
+            }
+          }
+          if (activeStrokeRef.current) {
+            const f = frames[activeStrokeRef.current.stepIdx];
+            entries.push({
+              risco: activeStrokeRef.current.risco,
+              offsetX: f?.x ?? 0,
+              offsetY: f?.y ?? 0,
+            });
+          }
+        } else {
+          const curIdx = frameIndexRef.current;
+          const list = strokesByStepRef.current.get(curIdx) ?? [];
+          const cleaned = filtrarLasersExpirados(list, now);
+          if (cleaned.length !== list.length) {
+            strokesByStepRef.current.set(curIdx, cleaned);
+          }
+          for (const risco of cleaned) {
+            entries.push({ risco, offsetX: 0, offsetY: 0 });
+          }
+          if (
+            activeStrokeRef.current &&
+            activeStrokeRef.current.stepIdx === curIdx
+          ) {
+            entries.push({
+              risco: activeStrokeRef.current.risco,
+              offsetX: 0,
+              offsetY: 0,
+            });
+          }
+        }
+        return entries;
+      }),
+    );
+  }, [frames]);
+
+  useEffect(() => {
+    ensureCanetaEffect();
+  }, [ensureCanetaEffect, frameIndex, fullBoard]);
+
+  const clearCurrentStepStrokes = useCallback(() => {
+    strokesByStepRef.current.delete(frameIndexRef.current);
+    activeStrokeRef.current = null;
+    ensureCanetaEffect();
+  }, [ensureCanetaEffect]);
+
+  const undoCurrentStepStroke = useCallback(() => {
+    const curIdx = frameIndexRef.current;
+    const list = strokesByStepRef.current.get(curIdx);
+    if (!list || list.length === 0) {
+      return;
+    }
+    strokesByStepRef.current.set(curIdx, list.slice(0, -1));
+    ensureCanetaEffect();
+  }, [ensureCanetaEffect]);
+
+  const pointerToStepLocal = useCallback(
+    (clientX: number, clientY: number) => {
+      const container = presentationSceneDiv.current;
+      if (!excalidrawAPI || !container) {
+        return null;
+      }
+      const rect = container.getBoundingClientRect();
+      const st = excalidrawAPI.getAppState();
+      const camera = {
+        scrollX: st.scrollX,
+        scrollY: st.scrollY,
+        zoom: st.zoom.value,
+      };
+      const scenePt = telaParaCena(
+        clientX - rect.left,
+        clientY - rect.top,
+        camera,
+      );
+      if (!fullBoardRef.current) {
+        return {
+          stepIdx: frameIndexRef.current,
+          x: scenePt.x,
+          y: scenePt.y,
+          zoom: camera.zoom,
+        };
+      }
+      const hitIdx = frames.findIndex(
+        (f) =>
+          scenePt.x >= f.x &&
+          scenePt.x <= f.x + f.width &&
+          scenePt.y >= f.y &&
+          scenePt.y <= f.y + f.height,
+      );
+      const stepIdx = hitIdx >= 0 ? hitIdx : frameIndexRef.current;
+      const targetFrame = frames[stepIdx];
+      return {
+        stepIdx,
+        x: scenePt.x - (targetFrame?.x ?? 0),
+        y: scenePt.y - (targetFrame?.y ?? 0),
+        zoom: camera.zoom,
+      };
+    },
+    [excalidrawAPI, frames],
+  );
+
+  const eraseAt = useCallback(
+    (stepIdx: number, x: number, y: number, zoom: number) => {
+      const list = strokesByStepRef.current.get(stepIdx);
+      if (!list || list.length === 0) {
+        return;
+      }
+      const raio = 18 / Math.max(0.2, zoom);
+      const remaining = list.filter((r) => !riscoAcertouPonto(r, x, y, raio));
+      if (remaining.length !== list.length) {
+        strokesByStepRef.current.set(stepIdx, remaining);
+        ensureCanetaEffect();
+      }
+    },
+    [ensureCanetaEffect],
+  );
+
+  const handleCanvasPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (ferramenta === "apontar" || e.button !== 0) {
+        return;
+      }
+      e.stopPropagation();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setShowStyleMenu(false);
+
+      const pt = pointerToStepLocal(e.clientX, e.clientY);
+      if (!pt) {
+        return;
+      }
+      if (ferramenta === "borracha") {
+        isErasingRef.current = true;
+        eraseAt(pt.stepIdx, pt.x, pt.y, pt.zoom);
+        return;
+      }
+      const risco: RiscoCaneta = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        pontos: [{ x: pt.x, y: pt.y, pressure: e.pressure || undefined }],
+        cor: corCaneta,
+        estilo: estiloCaneta,
+        createdAt: performance.now(),
+      };
+      activeStrokeRef.current = { stepIdx: pt.stepIdx, risco };
+      ensureCanetaEffect();
+    },
+    [
+      corCaneta,
+      ensureCanetaEffect,
+      eraseAt,
+      estiloCaneta,
+      ferramenta,
+      pointerToStepLocal,
+    ],
+  );
+
+  const handleCanvasPointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (ferramenta === "apontar") {
+        return;
+      }
+      if (ferramenta === "borracha") {
+        if (!isErasingRef.current) {
+          return;
+        }
+        e.stopPropagation();
+        const pt = pointerToStepLocal(e.clientX, e.clientY);
+        if (pt) {
+          eraseAt(pt.stepIdx, pt.x, pt.y, pt.zoom);
+        }
+        return;
+      }
+      const active = activeStrokeRef.current;
+      if (!active) {
+        return;
+      }
+      e.stopPropagation();
+      const pt = pointerToStepLocal(e.clientX, e.clientY);
+      if (!pt) {
+        return;
+      }
+      active.risco.pontos.push({
+        x: pt.x,
+        y: pt.y,
+        pressure: e.pressure || undefined,
+      });
+    },
+    [eraseAt, ferramenta, pointerToStepLocal],
+  );
+
+  const handleCanvasPointerUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (ferramenta === "apontar") {
+        return;
+      }
+      e.stopPropagation();
+      if (ferramenta === "borracha") {
+        isErasingRef.current = false;
+        return;
+      }
+      const active = activeStrokeRef.current;
+      if (!active) {
+        return;
+      }
+      activeStrokeRef.current = null;
+      const list = strokesByStepRef.current.get(active.stepIdx) ?? [];
+      strokesByStepRef.current.set(active.stepIdx, [...list, active.risco]);
+      ensureCanetaEffect();
+    },
+    [ensureCanetaEffect, ferramenta],
+  );
+
+  // Lousa: painel de passos (P), barra de navegação (B), quadro inteiro (F), foco (D), caneta (G/E/L/C/1-5/Esc) e seções
   useEffect(() => {
     const handleToggle = (e: KeyboardEvent) => {
       if (
@@ -605,12 +1193,53 @@ export function PresentationScene(props: {
         return;
       }
       const key = e.key.toLowerCase();
-      if (key === "p") {
-        setShowSteps((v) => !v);
+      if ((e.ctrlKey || e.metaKey) && key === "z") {
+        e.preventDefault();
+        undoCurrentStepStroke();
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+      if (e.key === "Escape") {
+        setFerramenta("apontar");
+        setShowStyleMenu(false);
+        return;
+      }
+      if (key === "g") {
+        setFerramenta("caneta");
+      } else if (key === "e") {
+        setFerramenta("borracha");
+        setShowStyleMenu(false);
+      } else if (key === "l") {
+        setFerramenta("caneta");
+        setEstiloCaneta("laser");
+        setShowStyleMenu(false);
+      } else if (key === "c") {
+        clearCurrentStepStrokes();
+      } else if (key >= "1" && key <= "5") {
+        const cor = CORES_CANETA[Number(key) - 1];
+        if (cor) {
+          setCorCaneta(cor.hex);
+        }
+      } else if (key === "p") {
+        setShowSteps((v) => {
+          const next = !v;
+          salvarConfigLocal({ painelPassos: next });
+          setLousaConfig((prev) => ({ ...prev, painelPassos: next }));
+          return next;
+        });
       } else if (key === "b") {
-        setShowBar((v) => !v);
+        setShowBar((v) => {
+          const next = !v;
+          salvarConfigLocal({ barraBaixo: next });
+          setLousaConfig((prev) => ({ ...prev, barraBaixo: next }));
+          return next;
+        });
       } else if (key === "f") {
         toggleFullBoard();
+      } else if (key === "d") {
+        toggleFocus();
       } else if (e.key === "PageDown" || e.key === "]") {
         e.preventDefault();
         nextSection();
@@ -625,10 +1254,29 @@ export function PresentationScene(props: {
     };
     document.addEventListener("keydown", handleToggle, true);
     return () => document.removeEventListener("keydown", handleToggle, true);
-  }, [frames.length, goToSlide, nextSection, prevSection, toggleFullBoard]);
+  }, [
+    clearCurrentStepStrokes,
+    frames.length,
+    goToSlide,
+    nextSection,
+    prevSection,
+    toggleFocus,
+    toggleFullBoard,
+    undoCurrentStepStroke,
+  ]);
 
   const stepName = (frame: ExcalidrawFrameElement, index: number) =>
     (frame.name || `Passo ${index + 1}`).replace(/^\s*\d+\s*[-.:)]\s*/, "");
+
+  const currentSection = sections[currentSectionIndex];
+  const useLeftStepsCard =
+    lousaConfig.posicaoPassos === "esquerda" && !isFlatMode && currentSection;
+  const currentLocalStepIndex = currentSection
+    ? Math.max(
+        0,
+        currentSection.passos.findIndex((p) => p.frameIndex === frameIndex),
+      )
+    : 0;
 
   // Render
   return (
@@ -643,18 +1291,210 @@ export function PresentationScene(props: {
         <div className="presentation-overlay" onClick={nextSlide}></div>
       </div>
 
+      <div
+        className={`lousa-caneta-overlay${
+          ferramenta !== "apontar" ? " is-active" : ""
+        }${ferramenta === "borracha" ? " is-eraser" : ""}`}
+        onPointerDown={handleCanvasPointerDown}
+        onPointerMove={handleCanvasPointerMove}
+        onPointerUp={handleCanvasPointerUp}
+        onPointerCancel={handleCanvasPointerUp}
+      />
+
+      {showBar && (
+        <div
+          className="lousa-caneta-bar"
+          role="toolbar"
+          aria-label="Caneta ao vivo"
+        >
+          <button
+            type="button"
+            className={`lousa-caneta-bar__btn${
+              ferramenta === "apontar" ? " is-active" : ""
+            }`}
+            title="Apontar / navegar (Esc)"
+            aria-label="Apontar"
+            aria-pressed={ferramenta === "apontar"}
+            onClick={() => {
+              setFerramenta("apontar");
+              setShowStyleMenu(false);
+            }}
+          >
+            ↖
+          </button>
+
+          <div className="lousa-caneta-bar__pen-wrap">
+            <button
+              type="button"
+              className={`lousa-caneta-bar__btn${
+                ferramenta === "caneta" ? " is-active" : ""
+              }`}
+              title="Caneta de giz (G) — clique para estilos"
+              aria-label="Caneta"
+              aria-pressed={ferramenta === "caneta"}
+              onClick={() => {
+                if (ferramenta === "caneta") {
+                  setShowStyleMenu((v) => !v);
+                } else {
+                  setFerramenta("caneta");
+                  setShowStyleMenu(true);
+                }
+              }}
+            >
+              ✎
+            </button>
+
+            {showStyleMenu && (
+              <div
+                className="lousa-caneta-bar__styles"
+                role="menu"
+                aria-label="Estilos de giz"
+              >
+                {(
+                  [
+                    { id: "giz", label: "giz" },
+                    { id: "giz-grosso", label: "giz grosso" },
+                    { id: "marca-texto", label: "marca-texto" },
+                    { id: "laser", label: "laser (L)" },
+                  ] as Array<{ id: EstiloCaneta; label: string }>
+                ).map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={estiloCaneta === st.id}
+                    className={`lousa-caneta-bar__style-item${
+                      estiloCaneta === st.id ? " is-active" : ""
+                    }`}
+                    onClick={() => {
+                      setEstiloCaneta(st.id);
+                      setFerramenta("caneta");
+                      setShowStyleMenu(false);
+                    }}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className={`lousa-caneta-bar__btn${
+              ferramenta === "borracha" ? " is-active" : ""
+            }`}
+            title="Borracha (E)"
+            aria-label="Borracha"
+            aria-pressed={ferramenta === "borracha"}
+            onClick={() => {
+              setFerramenta("borracha");
+              setShowStyleMenu(false);
+            }}
+          >
+            ⌫
+          </button>
+
+          <button
+            type="button"
+            className="lousa-caneta-bar__btn"
+            title="Limpar riscos do passo (C)"
+            aria-label="Limpar passo"
+            onClick={clearCurrentStepStrokes}
+          >
+            ✕
+          </button>
+
+          <div className="lousa-caneta-bar__sep" aria-hidden="true" />
+
+          {CORES_CANETA.map((c) => (
+            <button
+              key={c.hex}
+              type="button"
+              className={`lousa-caneta-bar__color${
+                corCaneta === c.hex ? " is-active" : ""
+              }`}
+              title={`${c.nome} (${c.tecla})`}
+              aria-label={`Cor ${c.nome}`}
+              aria-pressed={corCaneta === c.hex}
+              style={{ backgroundColor: c.hex }}
+              onClick={() => {
+                setCorCaneta(c.hex);
+                if (ferramenta === "apontar" || ferramenta === "borracha") {
+                  setFerramenta("caneta");
+                }
+              }}
+            />
+          ))}
+        </div>
+      )}
+
       {showBar && onSelectAula && (
         <AulasMenu
           compact
           currentAula={currentAula}
           onSelectAula={onSelectAula}
+          config={lousaConfig}
+          onChangeConfig={handleChangeConfig}
         />
+      )}
+
+      {showSteps && useLeftStepsCard && currentSection && (
+        <aside
+          className="lousa-section-card"
+          aria-label="Passos da seção atual"
+        >
+          <div className="lousa-section-card__header">
+            <span className="lousa-section__badge">{currentSection.icone}</span>
+            <span className="lousa-section-card__title">
+              {currentSection.titulo}
+            </span>
+            <span className="lousa-section-card__count">
+              {currentLocalStepIndex + 1} de {currentSection.passos.length}
+            </span>
+          </div>
+          <ol className="lousa-section-card__list">
+            {currentSection.passos.map((passo, pIdx) => (
+              <li
+                key={passo.frameIndex}
+                className={
+                  passo.frameIndex === frameIndex
+                    ? "is-current"
+                    : passo.frameIndex < frameIndex
+                    ? "is-done"
+                    : ""
+                }
+              >
+                <button
+                  type="button"
+                  onClick={() => goToSlide(passo.frameIndex)}
+                >
+                  <span className="lousa-steps__num">{pIdx + 1}</span>
+                  <span className="lousa-steps__name">{passo.nome}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </aside>
       )}
 
       {showSteps && (
         <nav className="lousa-steps" aria-label="Passos">
-          <div className="lousa-steps__title">
-            {isFlatMode ? "passos" : "seções"}
+          <div className="lousa-steps__header">
+            <div className="lousa-steps__title">
+              {isFlatMode ? "passos" : "seções"}
+            </div>
+            <button
+              type="button"
+              className={`lousa-destaque-btn${
+                focusEnabled ? " is-active" : ""
+              }`}
+              aria-pressed={focusEnabled}
+              title="Ligar/desligar foco (D)"
+              onClick={toggleFocus}
+            >
+              destaque
+            </button>
           </div>
           {isFlatMode ? (
             <ol>
@@ -705,14 +1545,14 @@ export function PresentationScene(props: {
                       <span className="lousa-section__title">
                         {section.titulo}
                       </span>
-                      {!isCurrentSection && (
+                      {(!isCurrentSection || useLeftStepsCard) && (
                         <span className="lousa-section__meta">
                           {section.passos.length}{" "}
                           {section.passos.length === 1 ? "passo" : "passos"}
                         </span>
                       )}
                     </button>
-                    {isCurrentSection && (
+                    {isCurrentSection && !useLeftStepsCard && (
                       <ol className="lousa-section__steps">
                         {section.passos.map((passo) => (
                           <li
@@ -783,6 +1623,15 @@ export function PresentationScene(props: {
                         ? "lousa-dot is-done"
                         : "lousa-dot"
                     }
+                    style={
+                      passo.frameIndex === frameIndex && subStep.total > 0
+                        ? ({
+                            "--sub-progress": `${Math.round(
+                              (subStep.current / subStep.total) * 100,
+                            )}%`,
+                          } as React.CSSProperties)
+                        : undefined
+                    }
                     onClick={() => goToSlide(passo.frameIndex)}
                   />
                 ))}
@@ -822,7 +1671,7 @@ export function PresentationScene(props: {
           viewModeEnabled
           presentationModeEnabled
         />
-        <div ref={chalkOverlayRef} className="lousa-chalk-overlay" />
+        <canvas ref={effectsCanvasRef} className="lousa-efeitos-canvas" />
       </div>
     </div>
   );

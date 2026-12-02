@@ -153,7 +153,8 @@ class Builder:
         align: str = "left",
     ) -> dict[str, Any]:
         lines = content.split("\n") or [""]
-        w = max(len(line) for line in lines) * size * 0.55
+        factor = 0.72 if content == content.upper() else 0.55
+        w = max(len(line) for line in lines) * size * factor
         h = len(lines) * size * 1.25
         tx = x - w / 2 if align == "center" else x
         el = self.base("text", tx, y, w, h, name, stroke=color)
@@ -331,6 +332,7 @@ def build_piece(
     peca: dict[str, Any],
     idx: int,
     anchors: dict[str, tuple[float, float, float, float]],
+    anchor_names: dict[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     tipo = peca.get("tipo")
     pid = str(peca.get("id") or f"p-{idx}")
@@ -346,6 +348,8 @@ def build_piece(
         w = span_to_w(largura)
         h = row_span_to_h(linha, altura)
         anchors[pid] = (x, y, w, h)
+        if anchor_names is not None:
+            anchor_names[pid] = f"{pid}-box"
 
         titulo = str(peca.get("titulo", ""))
         sub = str(peca.get("subtitulo", ""))
@@ -369,6 +373,8 @@ def build_piece(
         w = span_to_w(largura)
         h = row_span_to_h(linha, altura)
         anchors[pid] = (x, y, w, h)
+        if anchor_names is not None:
+            anchor_names[pid] = pid
 
         bg = resolve_cor(peca.get("fundo"), "transparent") if peca.get("fundo") else "transparent"
         estilo = ESTILOS.get(str(peca.get("estilo", "solida")).lower(), "solid")
@@ -388,19 +394,114 @@ def build_piece(
         conteudo = str(peca.get("texto", ""))
         els = [b.text(pid, conteudo, x, y, size=size, color=cor)]
         anchors[pid] = (x, y, els[0]["width"], els[0]["height"])
+        if anchor_names is not None:
+            anchor_names[pid] = pid
         if peca.get("subtitulo"):
             sub_y = y + els[0]["height"] + 10
             sub_el = b.text(f"{pid}-sub", str(peca["subtitulo"]), x, sub_y, size=max(18, size - 4), color=CORES["suave"])
             els.append(sub_el)
         return els
 
+    if tipo == "seletor":
+        col = float(peca.get("col", 1))
+        linha = float(peca.get("linha", 1))
+        largura = float(peca.get("largura", 1))
+        itens = list(peca.get("itens", []))
+        row_h = 38.0
+        titulo_sel = peca.get("titulo")
+        pad_top = 46.0 if titulo_sel else 18.0
+        altura_auto = max(1.0, (pad_top + len(itens) * row_h + 14.0) / 170.0)
+        altura = float(peca.get("altura", altura_auto))
+        x = col_to_x(col)
+        y = row_to_y(linha)
+        w = span_to_w(largura)
+        h = max(row_span_to_h(linha, altura), pad_top + len(itens) * row_h + 14.0)
+        anchors[pid] = (x, y, w, h)
+        if anchor_names is not None:
+            anchor_names[pid] = f"{pid}-box"
+
+        cor_ativa = resolve_cor(peca.get("cor"), "verde")
+        ativo = peca.get("ativo")
+        box_el = b.box(f"{pid}-box", x, y, w, h, stroke=CORES["suave"], bg="#181b20")
+        box_el["opacity"] = 85
+        els: list[dict[str, Any]] = [box_el]
+        if titulo_sel:
+            els.append(
+                b.text(f"{pid}-t", str(titulo_sel).upper(), x + 18, y + 14, 15, CORES["suave"])
+            )
+        for i, item in enumerate(itens):
+            texto_item = str(item.get("texto", "") if isinstance(item, dict) else item)
+            is_active = (
+                bool(item.get("ativo"))
+                if isinstance(item, dict) and "ativo" in item
+                else (ativo == i + 1 if isinstance(ativo, int) else ativo == texto_item)
+            )
+            iy = y + pad_top + i * row_h
+            dot = b.box(
+                f"{pid}-dot-{i}",
+                x + 18,
+                iy + 9,
+                10,
+                10,
+                stroke=cor_ativa if is_active else CORES["suave"],
+                bg=cor_ativa if is_active else "transparent",
+            )
+            dot["opacity"] = 100 if is_active else 35
+            txt = b.text(
+                f"{pid}-item-{i}",
+                texto_item,
+                x + 38,
+                iy + 2,
+                size=19,
+                color=cor_ativa if is_active else CORES["suave"],
+            )
+            txt["opacity"] = 100 if is_active else 40
+            els.extend([dot, txt])
+        return els
+
     if tipo == "seta":
         src = resolve_endpoint(peca["de"], anchors)
         dst = resolve_endpoint(peca["para"], anchors)
         x1, y1, x2, y2 = edge_points(src, dst)
-        return [b.arrow(pid, x1, y1, x2, y2, stroke=cor)]
+        arrow_el = b.arrow(pid, x1, y1, x2, y2, stroke=cor)
+        if anchor_names is not None:
+            de_ref = peca.get("de")
+            para_ref = peca.get("para")
+            if isinstance(de_ref, str) and de_ref in anchor_names:
+                arrow_el["_start_target"] = anchor_names[de_ref]
+            if isinstance(para_ref, str) and para_ref in anchor_names:
+                arrow_el["_end_target"] = anchor_names[para_ref]
+        return [arrow_el]
 
     raise ValueError(f"Tipo de peça desconhecido: {tipo!r}")
+
+
+def attach_piece_anim(
+    els: list[dict[str, Any]],
+    peca: dict[str, Any],
+) -> list[dict[str, Any]]:
+    anim: dict[str, Any] = {}
+    if isinstance(peca.get("animacao"), dict):
+        anim.update(peca["animacao"])
+    for key in ("ordem", "entrada", "atraso", "duracao"):
+        if key in peca:
+            anim[key] = peca[key]
+    if anim:
+        for el in els:
+            el.setdefault("customData", {})["anim"] = dict(anim)
+
+    fluxo = peca.get("fluxo")
+    if fluxo:
+        if isinstance(fluxo, dict):
+            fluxo_cfg = dict(fluxo)
+            if "cor" in fluxo_cfg:
+                fluxo_cfg["cor"] = resolve_cor(fluxo_cfg["cor"], "verde")
+            fluxo_val: Any = fluxo_cfg
+        else:
+            fluxo_val = True
+        for el in els:
+            el.setdefault("customData", {})["fluxo"] = fluxo_val
+    return els
 
 
 def build_section_header(
@@ -485,7 +586,8 @@ def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
         secoes = [{"secao": "", "icone": "1", "passos": passos_diretos}]
 
     anchors: dict[str, tuple[float, float, float, float]] = {}
-    step_states: list[tuple[str, bool, str | None, list[dict[str, Any]]]] = []
+    anchor_names: dict[str, str] = {}
+    step_states: list[tuple[str, bool, str | None, Any, Any, list[dict[str, Any]]]] = []
     content_els: list[dict[str, Any]] = []
     global_idx = 0
     cur_col = 1.0
@@ -572,11 +674,15 @@ def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
                     if (raw_secoes and local_idx == 0 and cont_count == 0)
                     else None
                 )
+                step_anim = passo.get("animacao")
+                step_foco = passo.get("foco")
                 step_states.append(
                     (
                         frame_label,
                         giz,
                         step_icone,
+                        step_anim,
+                        step_foco,
                         list(header_els) + list(content_els),
                     )
                 )
@@ -624,8 +730,15 @@ def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
                         cur_col, cur_linha = next_col, next_linha
 
                 content_els.extend(
-                    build_piece(
-                        b, peca_resolvida, global_idx * 100 + piece_idx, anchors
+                    attach_piece_anim(
+                        build_piece(
+                            b,
+                            peca_resolvida,
+                            global_idx * 100 + piece_idx,
+                            anchors,
+                            anchor_names,
+                        ),
+                        peca_resolvida,
                     )
                 )
 
@@ -644,7 +757,7 @@ def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
     frames: list[dict[str, Any]] = []
     elements: list[dict[str, Any]] = []
 
-    for i, (nome, giz, step_icone, els) in enumerate(step_states):
+    for i, (nome, giz, step_icone, step_anim, step_foco, els) in enumerate(step_states):
         fy = i * (H + GAP)
         frame = b.base("frame", 0, fy, W, H, f"frame-{i}", stroke=CORES["giz"])
         frame["id"] = rid(b.rng)
@@ -654,18 +767,66 @@ def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
             custom_data["chalkDraw"] = True
         if step_icone:
             custom_data["icone"] = step_icone
+        if isinstance(step_anim, dict) and step_anim:
+            custom_data["anim"] = step_anim
+        if step_foco:
+            custom_data["foco"] = True
         if custom_data:
             frame["customData"] = custom_data
         else:
             frame.pop("customData", None)
         frames.append(frame)
 
+        focus_ids = (
+            {str(fid) for fid in step_foco}
+            if isinstance(step_foco, list)
+            else None
+        )
+
+        frame_els: list[dict[str, Any]] = []
+        by_name: dict[str, dict[str, Any]] = {}
         for el in els:
             copy_el = json.loads(json.dumps(el))
             copy_el["id"] = rid(b.rng)
             copy_el["y"] += fy
             copy_el["frameId"] = frame["id"]
-            elements.append(copy_el)
+            if focus_ids is not None:
+                el_name_raw = (copy_el.get("customData") or {}).get("name")
+                if isinstance(el_name_raw, str) and (
+                    el_name_raw in focus_ids
+                    or any(el_name_raw.startswith(f"{fid}-") for fid in focus_ids)
+                ):
+                    copy_el.setdefault("customData", {})["foco"] = True
+            frame_els.append(copy_el)
+            el_name = (copy_el.get("customData") or {}).get("name")
+            if isinstance(el_name, str):
+                by_name[el_name] = copy_el
+
+        for copy_el in frame_els:
+            start_target = copy_el.pop("_start_target", None)
+            end_target = copy_el.pop("_end_target", None)
+            if start_target and start_target in by_name:
+                target_el = by_name[start_target]
+                copy_el["startBinding"] = {
+                    "elementId": target_el["id"],
+                    "focus": 0,
+                    "gap": 14,
+                }
+                target_el.setdefault("boundElements", []).append(
+                    {"id": copy_el["id"], "type": "arrow"}
+                )
+            if end_target and end_target in by_name:
+                target_el = by_name[end_target]
+                copy_el["endBinding"] = {
+                    "elementId": target_el["id"],
+                    "focus": 0,
+                    "gap": 14,
+                }
+                target_el.setdefault("boundElements", []).append(
+                    {"id": copy_el["id"], "type": "arrow"}
+                )
+
+        elements.extend(frame_els)
 
     return {
         "type": "excalidraw",

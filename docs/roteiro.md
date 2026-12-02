@@ -38,6 +38,8 @@ Depois, abra no navegador em `http://localhost:3000/?aula=minha-aula.excalidraw`
 - `subtitulo` (opcional): aparece abaixo do título na capa em cinza suave.
 - `giz` (opcional, padrão `true`): liga o efeito de giz sendo traçado nas peças novas (`customData.chalkDraw`). Pode ser sobrescrito em cada passo.
 - `secoes`: agrupa os passos em seções. O gerador cria automaticamente na primeira moldura de cada seção o cabeçalho numerado (`sec-icone`, `sec-num`, `sec-titulo`) e nomeia as molduras como `NN - Seção > Passo`. O campo `icone` é opcional (padrão: número da seção).
+- `animacao` (opcional, no passo): `{ "revelar": "auto" | "clique", "entrada": "surgir" | "fade" | "crescer" | "giz", "intervalo": 180, "duracao": 400 }`.
+- `ordem` e `entrada` (opcionais, em cada peça): definem a ordem de entrada e o tipo de animação daquela peça.
 - `passos` (formato legado): ainda é aceito diretamente na raiz caso não use `secoes` (vira uma seção implícita). Cada passo mantém as peças dos passos anteriores, aplica `remover` (opcional) e acrescenta `pecas`.
 
 ## Grade (sem pixels)
@@ -119,7 +121,33 @@ Liga duas peças pelo `id` (ou duas posições `[col, linha]`), calculando as bo
   "id": "a1",
   "de": "pend",
   "para": "job",
-  "cor": "giz"
+  "cor": "giz",
+  "fluxo": {
+    "cor": "verde",
+    "velocidade": 220,
+    "cadeia": "pipeline"
+  }
+}
+```
+
+O campo opcional `fluxo` (`true` ou objeto com `cor`, `velocidade`, `quantidade`, `sentido`, `tamanho`, `cadeia`, `modo`) faz bolinhas percorrerem a seta após o traçado. Setas seguidas com o mesmo `cadeia` formam um caminho contínuo.
+
+### Modo foco (`foco`)
+
+Em um passo, adicione `"foco": ["id1", "id2"]` para manter apenas essas peças acesas e escurecer o restante da lousa para 15% de opacidade. Na apresentação, a tecla `D` e o botão **destaque** ligam/desligam o foco ao vivo.
+
+### `seletor`
+
+Lista vertical de itens em que o item ligado ao passo atual (`ativo`, índice `1..N` ou texto do item) fica aceso e os demais apagados, com nomes fixos para animar entre passos:
+
+```json
+{
+  "tipo": "seletor",
+  "id": "sel",
+  "col": 1,
+  "linha": 1,
+  "itens": ["Pendência vira job", "Regras + IA", "Relatório"],
+  "ativo": 2
 }
 ```
 

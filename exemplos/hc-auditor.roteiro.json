@@ -27,7 +27,8 @@
               "linha": 1,
               "titulo": "Pendência",
               "subtitulo": "algo mudou\nno repositório",
-              "cor": "giz"
+              "cor": "giz",
+              "ordem": 1
             },
             {
               "tipo": "cartao",
@@ -36,14 +37,21 @@
               "linha": 1,
               "titulo": "Job",
               "subtitulo": "auditoria\nna fila",
-              "cor": "amarelo"
+              "cor": "amarelo",
+              "ordem": 3
             },
             {
               "tipo": "seta",
               "id": "a1",
               "de": "pend",
               "para": "job",
-              "cor": "giz"
+              "cor": "giz",
+              "ordem": 2,
+              "fluxo": {
+                "cor": "verde",
+                "cadeia": "pipeline",
+                "velocidade": 220
+              }
             }
           ]
         },
@@ -64,7 +72,12 @@
               "id": "a2",
               "de": "job",
               "para": "ia",
-              "cor": "giz"
+              "cor": "giz",
+              "fluxo": {
+                "cor": "verde",
+                "cadeia": "pipeline",
+                "velocidade": 220
+              }
             }
           ]
         },
@@ -85,7 +98,12 @@
               "id": "a3",
               "de": "ia",
               "para": "rel",
-              "cor": "giz"
+              "cor": "giz",
+              "fluxo": {
+                "cor": "verde",
+                "cadeia": "pipeline",
+                "velocidade": 220
+              }
             }
           ]
         },
@@ -142,6 +160,7 @@
         },
         {
           "nome": "Foco agora",
+          "foco": ["foco-box"],
           "pecas": [
             {
               "tipo": "caixa",

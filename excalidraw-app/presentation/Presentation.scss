@@ -65,11 +65,41 @@ $lousa-font: "Excalifont", "Virgil", "Segoe Print", "Comic Sans MS", cursive;
   font-family: $lousa-font;
   color: $lousa-chalk;
 
-  &__title {
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     padding: 0 10px 8px;
+  }
+
+  &__title {
     font-size: 15px;
     color: $lousa-muted;
     text-transform: lowercase;
+  }
+
+  .lousa-destaque-btn {
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid $lousa-border;
+    background: rgba(233, 236, 239, 0.05);
+    color: $lousa-muted;
+    font: inherit;
+    font-size: 12px;
+    text-transform: lowercase;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+
+    &:hover {
+      color: $lousa-chalk;
+      border-color: rgba(233, 236, 239, 0.3);
+    }
+
+    &.is-active {
+      color: $lousa-accent;
+      border-color: rgba(105, 219, 124, 0.45);
+      background: rgba(105, 219, 124, 0.12);
+    }
   }
 
   ol {
@@ -275,17 +305,228 @@ $lousa-font: "Excalifont", "Virgil", "Segoe Print", "Comic Sans MS", cursive;
   &.is-current {
     background: $lousa-accent;
     transform: scale(1.5);
+    box-shadow: 0 0 0 2px rgba(105, 219, 124, 0.28);
   }
 }
 
-.lousa-chalk-overlay {
+.lousa-efeitos-canvas {
   position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   z-index: 2;
+}
 
-  svg {
-    width: 100%;
-    height: 100%;
-    overflow: visible;
+.lousa-caneta-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+
+  &.is-active {
+    pointer-events: auto;
+    cursor: crosshair;
+  }
+
+  &.is-eraser {
+    cursor: cell;
+  }
+}
+
+.lousa-caneta-bar {
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1001;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 6px;
+  background: $lousa-panel;
+  border: 1px solid $lousa-border;
+  border-radius: 14px;
+  backdrop-filter: blur(6px);
+  font-family: $lousa-font;
+  color: $lousa-chalk;
+
+  &__btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: $lousa-chalk;
+    font-size: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0.78;
+    transition: opacity 0.15s ease, background 0.15s ease,
+      border-color 0.15s ease;
+
+    &:hover {
+      opacity: 1;
+      background: rgba(233, 236, 239, 0.08);
+    }
+
+    &.is-active {
+      opacity: 1;
+      color: $lousa-accent;
+      border-color: rgba(105, 219, 124, 0.45);
+      background: rgba(105, 219, 124, 0.14);
+    }
+  }
+
+  &__pen-wrap {
+    position: relative;
+  }
+
+  &__styles {
+    position: absolute;
+    left: calc(100% + 10px);
+    top: 0;
+    min-width: 132px;
+    padding: 4px;
+    background: rgba(18, 20, 23, 0.94);
+    border: 1px solid $lousa-border;
+    border-radius: 10px;
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  }
+
+  &__style-item {
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: $lousa-chalk;
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(233, 236, 239, 0.08);
+    }
+
+    &.is-active {
+      color: $lousa-accent;
+      background: rgba(105, 219, 124, 0.14);
+    }
+  }
+
+  &__sep {
+    width: 20px;
+    height: 1px;
+    background: $lousa-border;
+    margin: 2px 0;
+  }
+
+  &__color {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    padding: 0;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+      transform: scale(1.12);
+    }
+
+    &.is-active {
+      border-color: #ffffff;
+      transform: scale(1.15);
+      box-shadow: 0 0 0 2px rgba(105, 219, 124, 0.45);
+    }
+  }
+}
+
+.lousa-section-card {
+  position: absolute;
+  top: 66px;
+  left: 78px;
+  z-index: 1001;
+  width: 230px;
+  max-height: calc(100% - 160px);
+  overflow-y: auto;
+  padding: 10px 8px;
+  background: $lousa-panel;
+  border: 1px solid $lousa-border;
+  border-radius: 12px;
+  backdrop-filter: blur(6px);
+  font-family: $lousa-font;
+  color: $lousa-chalk;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px 8px;
+    border-bottom: 1px solid $lousa-border;
+    margin-bottom: 6px;
+  }
+
+  &__title {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__count {
+    font-size: 11px;
+    color: $lousa-muted;
+    white-space: nowrap;
+  }
+
+  &__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    li button {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      width: 100%;
+      padding: 5px 8px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-size: 14px;
+      text-align: left;
+      cursor: pointer;
+      opacity: 0.55;
+      transition: opacity 0.25s ease, background 0.25s ease, color 0.25s ease;
+
+      &:hover {
+        opacity: 0.9;
+        background: rgba(233, 236, 239, 0.06);
+      }
+    }
+
+    li.is-done button {
+      opacity: 0.75;
+    }
+
+    li.is-current button {
+      opacity: 1;
+      color: $lousa-accent;
+      background: rgba(105, 219, 124, 0.12);
+    }
   }
 }
