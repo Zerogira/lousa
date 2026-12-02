@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { ExcalidrawElement } from "@excalidraw/element/types";
 
@@ -47,13 +47,21 @@ export const ApresentacaoSobreposta = ({
   const frames = useMemo(() => ordenarMolduras(cena.elements), [cena]);
   const telaCheiaRef = useRef(telaCheia);
 
-  // A apresentação desliga o throttle de render; devolve o valor ao sair.
-  useEffect(() => {
+  // O render com throttle guarda só a última cena pedida em cada quadro, e é
+  // um só para as duas instâncias do Excalidraw (editor e apresentação): um
+  // render do editor no mesmo quadro descartava o da apresentação e o passo
+  // ficava em branco. Desliga antes de a apresentação montar; devolve ao sair.
+  const [throttleAnterior] = useState(() => {
     const anterior = window.EXCALIDRAW_THROTTLE_RENDER;
+    window.EXCALIDRAW_THROTTLE_RENDER = false;
+    return anterior;
+  });
+  useEffect(() => {
+    window.EXCALIDRAW_THROTTLE_RENDER = false;
     return () => {
-      window.EXCALIDRAW_THROTTLE_RENDER = anterior;
+      window.EXCALIDRAW_THROTTLE_RENDER = throttleAnterior;
     };
-  }, []);
+  }, [throttleAnterior]);
 
   // Tela cheia: pede ao entrar e sai ao fechar. Se o navegador recusar,
   // segue sem tela cheia, sem mensagem.

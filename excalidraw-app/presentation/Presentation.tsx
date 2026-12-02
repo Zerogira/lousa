@@ -798,34 +798,32 @@ export function PresentationScene(props: {
     };
   }, [frameIndex, frames, fullBoard, lousaConfig.bordaApresentacao]);
 
-  // O Excalidraw inicia a cena de forma assíncrona (isLoading); desenhar o
-  // primeiro passo antes disso faria a cena vazia da inicialização apagá-lo.
-  const [apiPronta, setApiPronta] = useState(false);
-  useEffect(() => {
-    if (!excalidrawAPI) {
-      return;
-    }
-    if (!excalidrawAPI.getAppState().isLoading) {
-      setApiPronta(true);
-      return;
-    }
-    const unsubscribe = excalidrawAPI.onChange((_els, state) => {
-      if (!state.isLoading) {
-        unsubscribe();
-        setApiPronta(true);
-      }
-    });
-    return unsubscribe;
-  }, [excalidrawAPI]);
+  // O Excalidraw inicia a cena de forma assíncrona e, a cada inicialização,
+  // troca a cena pela do initialData (vazia). Em desenvolvimento (StrictMode)
+  // isso acontece duas vezes; desenhar o passo antes da última apagava tudo.
+  // Cada chamada do initialData avisa aqui quando aquela inicialização acabou,
+  // e o passo é desenhado de novo depois de cada uma.
+  const [inicializacoes, setInicializacoes] = useState(0);
+  const inicializacaoDesenhadaRef = useRef(0);
+  const carregarDadosIniciais = useCallback(async () => {
+    // roda depois que o Excalidraw aplicar a cena vazia desta inicialização
+    window.setTimeout(() => setInicializacoes((n) => n + 1), 0);
+    return null;
+  }, []);
 
   // Render initial frame and initial state
   useEffect(() => {
-    if (loadedInitialFrame || !excalidrawAPI || !apiPronta) {
+    if (
+      !excalidrawAPI ||
+      inicializacoes === 0 ||
+      inicializacaoDesenhadaRef.current === inicializacoes
+    ) {
       return;
     }
+    inicializacaoDesenhadaRef.current = inicializacoes;
     // Disable rAF throttle since we handle our own rAF
     window.EXCALIDRAW_THROTTLE_RENDER = false;
-    renderFrame(initialFrameIndex);
+    renderFrame(loadedInitialFrame ? frameIndex : initialFrameIndex);
     setTimeout(
       () =>
         excalidrawAPI.updateScene({
@@ -844,9 +842,10 @@ export function PresentationScene(props: {
     );
     setLoadedInitialFrame(true);
   }, [
-    apiPronta,
+    inicializacoes,
     appState,
     excalidrawAPI,
+    frameIndex,
     initialFrameIndex,
     loadedInitialFrame,
     renderFrame,
@@ -1903,6 +1902,7 @@ export function PresentationScene(props: {
       >
         <Excalidraw
           excalidrawAPI={loadExcalidrawAPI}
+          initialData={carregarDadosIniciais}
           viewModeEnabled
           presentationModeEnabled
           langCode={langCode}
