@@ -2,7 +2,12 @@ import { newElement, newLinearElement } from "@excalidraw/element";
 
 import type { ExcalidrawElement } from "@excalidraw/element/types";
 
-import { criarEfeitoFluxo, ordenarCadeia, resolverFluxoConfig } from "./fluxo";
+import {
+  criarEfeitoFluxo,
+  geometriaDoPulso,
+  ordenarCadeia,
+  resolverFluxoConfig,
+} from "./fluxo";
 
 const makeArrow = (
   id: string,
@@ -103,6 +108,12 @@ describe("fluxo", () => {
       rect: () => {},
       roundRect: () => {},
       stroke: () => {},
+      translate: () => {},
+      rotate: () => {},
+      scale: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      bezierCurveTo: () => {},
       globalAlpha: 1,
       fillStyle: "",
       strokeStyle: "",
@@ -115,5 +126,67 @@ describe("fluxo", () => {
     expect(efeito!.render(ctx, camera, 0)).toBe(true);
     expect(efeito!.render(ctx, camera, 500)).toBe(true);
     expect(efeito!.render(ctx, camera, 1500)).toBe(false);
+  });
+
+  it("o pulso de chegada usa a caixa, o ângulo e a cor do próprio card", () => {
+    const card = {
+      ...newElement({
+        type: "rectangle",
+        x: 100,
+        y: 50,
+        width: 200,
+        height: 80,
+        angle: 0.3 as any,
+        strokeColor: "#1971c2",
+        strokeWidth: 2,
+        roundness: { type: 3 },
+      }),
+      id: "card",
+    } as ExcalidrawElement;
+    const camera = { scrollX: 10, scrollY: -20, zoom: 2 };
+    const g = geometriaDoPulso(card, camera);
+    // centro do card na tela: ((x + scrollX) * zoom + w*zoom/2, ...)
+    expect(g.centroX).toBe((100 + 10) * 2 + 200);
+    expect(g.centroY).toBe((50 - 20) * 2 + 80);
+    expect(g.largura).toBe(200);
+    expect(g.altura).toBe(80);
+    expect(g.angulo).toBe(0.3);
+    expect(g.zoom).toBe(2);
+    expect(g.cor).toBe("#1971c2");
+
+    // desenha o contorno à mão do card (curvas), na cor dele, sem roundRect
+    const chamadas: string[] = [];
+    const estilos: string[] = [];
+    const registra =
+      (nome: string) =>
+      (..._args: unknown[]) => {
+        chamadas.push(nome);
+      };
+    const ctx = new Proxy(
+      { globalAlpha: 1, fillStyle: "", lineWidth: 1, shadowBlur: 0 } as any,
+      {
+        get: (alvo, prop: string) =>
+          prop in alvo ? alvo[prop] : registra(prop),
+        set: (alvo, prop: string, valor) => {
+          if (prop === "strokeStyle") {
+            estilos.push(valor);
+          }
+          alvo[prop] = valor;
+          return true;
+        },
+      },
+    ) as CanvasRenderingContext2D;
+    const seta = makeArrow("s", 0, 90, 100, "orig", "card", {
+      cor: "#ff0000",
+      velocidade: 1000,
+      modo: "laco",
+    });
+    const efeito = criarEfeitoFluxo([card, seta])!;
+    efeito.render(ctx, { scrollX: 0, scrollY: 0, zoom: 1 }, 0);
+    efeito.render(ctx, { scrollX: 0, scrollY: 0, zoom: 1 }, 150);
+    expect(chamadas).toContain("bezierCurveTo");
+    expect(chamadas).not.toContain("roundRect");
+    expect(estilos).toContain("#1971c2");
+    expect(estilos).not.toContain("#ff0000");
   });
 });

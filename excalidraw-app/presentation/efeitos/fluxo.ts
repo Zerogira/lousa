@@ -1,6 +1,10 @@
+import { ShapeCache } from "@excalidraw/element";
+
 import type { ExcalidrawElement } from "@excalidraw/element/types";
 
 import { cenaParaTela } from "./camada";
+
+import type { Drawable } from "roughjs/bin/core";
 
 import type { CameraState, EfeitoAtivo } from "./camada";
 
@@ -231,27 +235,92 @@ const sampleTrack = (
   return { ...pt, legIndex: lastIdx };
 };
 
+/**
+ * Onde e como o pulso de chegada é desenhado: exatamente a caixa do próprio
+ * elemento (sem expandir), girada como ele, com a cor e a espessura do traço
+ * dele. Exportado para teste.
+ */
+export const geometriaDoPulso = (
+  el: ExcalidrawElement,
+  camera: CameraState,
+) => {
+  const topoEsq = cenaParaTela(el.x, el.y, camera);
+  return {
+    centroX: topoEsq.x + (el.width * camera.zoom) / 2,
+    centroY: topoEsq.y + (el.height * camera.zoom) / 2,
+    largura: el.width,
+    altura: el.height,
+    angulo: el.angle,
+    zoom: camera.zoom,
+    cor: el.strokeColor,
+    // um pouco mais grosso que o traço original, em unidades da cena
+    espessura: el.strokeWidth + 1,
+  };
+};
+
+const FORMAS_COM_CONTORNO = new Set(["rectangle", "diamond", "ellipse"]);
+
+/** Traços (sem preenchimento) do desenho à mão do Excalidraw para o elemento. */
+const contornoDoElemento = (el: ExcalidrawElement) => {
+  if (!FORMAS_COM_CONTORNO.has(el.type)) {
+    return null;
+  }
+  try {
+    const forma = ShapeCache.generateElementShape(
+      el as any,
+      null,
+    ) as Drawable | null;
+    return forma?.sets.filter((set) => set.type === "path") ?? null;
+  } catch {
+    return null;
+  }
+};
+
 const drawElementPulse = (
   ctx: CanvasRenderingContext2D,
   el: ExcalidrawElement,
   camera: CameraState,
   alpha: number,
-  color: string,
 ) => {
-  const tl = cenaParaTela(el.x, el.y, camera);
-  const w = el.width * camera.zoom;
-  const h = el.height * camera.zoom;
-  const radius = el.roundness ? Math.min(12 * camera.zoom, w / 4, h / 4) : 0;
+  const g = geometriaDoPulso(el, camera);
+  const contorno = contornoDoElemento(el);
 
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(2, (el.strokeWidth + 3) * camera.zoom);
+  // mesmo sistema de coordenadas que o Excalidraw usa para desenhar o elemento
+  ctx.translate(g.centroX, g.centroY);
+  ctx.rotate(g.angulo);
+  ctx.scale(g.zoom, g.zoom);
+  ctx.translate(-g.largura / 2, -g.altura / 2);
+  ctx.strokeStyle = g.cor;
+  ctx.lineWidth = g.espessura;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.shadowColor = g.cor;
+  ctx.shadowBlur = 10;
   ctx.beginPath();
-  if (typeof ctx.roundRect === "function" && radius > 0) {
-    ctx.roundRect(tl.x, tl.y, w, h, radius);
+  if (contorno && contorno.length > 0) {
+    // o mesmo traço de giz (mesma seed/roughness) da borda original
+    for (const set of contorno) {
+      for (const { op, data } of set.ops) {
+        if (op === "move") {
+          ctx.moveTo(data[0], data[1]);
+        } else if (op === "bcurveTo") {
+          ctx.bezierCurveTo(
+            data[0],
+            data[1],
+            data[2],
+            data[3],
+            data[4],
+            data[5],
+          );
+        } else if (op === "lineTo") {
+          ctx.lineTo(data[0], data[1]);
+        }
+      }
+    }
   } else {
-    ctx.rect(tl.x, tl.y, w, h);
+    ctx.rect(0, 0, g.largura, g.altura);
   }
   ctx.stroke();
   ctx.restore();
@@ -345,7 +414,7 @@ export const criarEfeitoFluxo = (
   }
 
   let startTs: number | null = null;
-  const activePulses = new Map<string, { startTs: number; color: string }>();
+  const activePulses = new Map<string, { startTs: number }>();
 
   return {
     id: "lousa-fluxo",
@@ -414,7 +483,7 @@ export const criarEfeitoFluxo = (
               ? completedTrecho?.endTargetId
               : completedTrecho?.startTargetId;
             if (targetId && byId.has(targetId)) {
-              activePulses.set(targetId, { startTs: timestamp, color: cor });
+              activePulses.set(targetId, { startTs: timestamp });
             }
           }
           trilha.lastLegByDot[q] = pt.legIndex;
@@ -465,7 +534,7 @@ export const criarEfeitoFluxo = (
         const targetEl = byId.get(targetId);
         if (targetEl) {
           const alpha = 1 - age / PULSE_DURATION_MS;
-          drawElementPulse(ctx, targetEl, camera, alpha, pulse.color);
+          drawElementPulse(ctx, targetEl, camera, alpha);
         }
       }
 
