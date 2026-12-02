@@ -41,7 +41,9 @@ export const criarEfeitoPulso = (
 
       for (const el of targets) {
         const rawPulso = (el.customData?.anim as Record<string, any>)?.pulso;
-        const cfg = (typeof rawPulso === "object" ? rawPulso : {}) as PulsoConfig;
+        const cfg = (
+          typeof rawPulso === "object" ? rawPulso : {}
+        ) as PulsoConfig;
         const hz =
           typeof cfg.velocidade === "number" &&
           Number.isFinite(cfg.velocidade) &&
@@ -58,7 +60,9 @@ export const criarEfeitoPulso = (
         const h = el.height * camera.zoom + pad * 2;
         const x = tl.x - pad;
         const y = tl.y - pad;
-        const radius = el.roundness ? Math.min(14 * camera.zoom, w / 4, h / 4) : 0;
+        const radius = el.roundness
+          ? Math.min(14 * camera.zoom, w / 4, h / 4)
+          : 0;
 
         ctx.save();
         ctx.globalAlpha = 0.25 + wave * 0.45;

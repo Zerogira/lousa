@@ -22,7 +22,12 @@ import { resolverLousaConfig, salvarConfigLocal } from "../lousa/config";
 import { loadAulaFromUrl } from "../lousa/loadAula";
 import { buildSections } from "../lousa/sections";
 
-import { CamadaEfeitos, cenaParaTela, telaParaCena } from "./efeitos/camada";
+import {
+  CamadaEfeitos,
+  cenaParaTela,
+  prefersReducedMotion,
+  telaParaCena,
+} from "./efeitos/camada";
 import {
   CORES_CANETA,
   criarEfeitoCaneta,
@@ -31,9 +36,11 @@ import {
 } from "./efeitos/caneta";
 import { prepareChalkEffect } from "./efeitos/chalkDraw";
 import { criarEfeitoFluxo } from "./efeitos/fluxo";
-
+import { criarEfeitoPulso } from "./efeitos/pulso";
+import { baixarVideoBlob, iniciarGravacaoAula } from "./gravarAula";
 import {
   aplicarFocoNoPasso,
+  calcularCaixaCameraPasso,
   criarLinhaDoTempo,
   estadoNoInstante,
   resolverVelocidade,
@@ -48,6 +55,7 @@ import type {
   RiscoCaneta,
 } from "./efeitos/caneta";
 import type { ChalkEffectController } from "./efeitos/chalkDraw";
+import type { GravacaoController } from "./gravarAula";
 import type { LinhaDoTempo } from "./linhaDoTempo";
 
 import type { LousaConfig } from "../lousa/config";
@@ -197,6 +205,15 @@ export function PresentationScene(props: {
   frameIndexRef.current = frameIndex;
   const fullBoardRef = useRef(fullBoard);
   fullBoardRef.current = fullBoard;
+  const [isRecording, setIsRecording] = useState(false);
+  const recorderRef = useRef<GravacaoController | null>(null);
+  const prevStepCamRef = useRef<{
+    scrollX: number;
+    scrollY: number;
+    zoom: number;
+  } | null>(null);
+  const stepCamAnimRef = useRef<number | null>(null);
+  const isSectionSlidingRef = useRef(false);
   const boardAnimRef = useRef<number | null>(null);
   const animRafRef = useRef<number | null>(null);
   const isAnimatingRef = useRef(false);
@@ -236,21 +253,12 @@ export function PresentationScene(props: {
   const canvasViewportWidth = showSteps
     ? Math.max(320, presentationWidth - STEPS_PANEL_WIDTH)
     : presentationWidth;
-  const stepCamera = useMemo(
-    () =>
-      cameraForBox(
-        {
-          minX: 0,
-          minY: 0,
-          width: frames[frameIndex].width,
-          height: frames[frameIndex].height,
-        },
-        canvasViewportWidth,
-        presentationHeight,
-        0.92,
-      ),
-    [canvasViewportWidth, frameIndex, frames, presentationHeight],
-  );
+  const stepCamera = useMemo(() => {
+    const currentFrame = frames[frameIndex];
+    const frameEls = getPositionedElementsForFrame(currentFrame, elements);
+    const box = calcularCaixaCameraPasso(currentFrame, frameEls);
+    return cameraForBox(box, canvasViewportWidth, presentationHeight, 0.92);
+  }, [canvasViewportWidth, elements, frameIndex, frames, presentationHeight]);
 
   const stopActiveTimeline = useCallback(() => {
     if (animRafRef.current !== null) {
@@ -259,6 +267,7 @@ export function PresentationScene(props: {
     }
     isAnimatingRef.current = false;
     camadaRef.current?.remove("lousa-fluxo");
+    camadaRef.current?.remove("lousa-pulso");
     if (chalkControllerRef.current) {
       chalkControllerRef.current.finish();
       camadaRef.current?.remove(chalkControllerRef.current.effect.id);
@@ -273,12 +282,16 @@ export function PresentationScene(props: {
         return;
       }
       camada.remove("lousa-fluxo");
-      if (!lousaConfig.fluxo) {
-        return;
+      camada.remove("lousa-pulso");
+      if (lousaConfig.fluxo) {
+        const efeito = criarEfeitoFluxo(visibleElements);
+        if (efeito) {
+          camada.add(efeito);
+        }
       }
-      const efeito = criarEfeitoFluxo(visibleElements);
-      if (efeito) {
-        camada.add(efeito);
+      const pulso = criarEfeitoPulso(visibleElements);
+      if (pulso) {
+        camada.add(pulso);
       }
     },
     [lousaConfig.fluxo],
@@ -446,6 +459,123 @@ export function PresentationScene(props: {
         reducedMotion: !lousaConfig.animacoes ? true : undefined,
       });
 
+      const allSections = buildSections(frames);
+      const isFlat =
+        allSections.length === 1 && Boolean(allSections[0].isLoose);
+      const oldSecIdx = allSections.findIndex((sec) =>
+        sec.passos.some((p) => p.frameIndex === frameIndex),
+      );
+      const newSecIdx = allSections.findIndex((sec) =>
+        sec.passos.some((p) => p.frameIndex === newFrameIndex),
+      );
+
+      if (
+        !isFlat &&
+        !fullBoard &&
+        oldSecIdx !== newSecIdx &&
+        lousaConfig.animacoes &&
+        !prefersReducedMotion()
+      ) {
+        isSectionSlidingRef.current = true;
+        const fromBox = calcularCaixaCameraPasso(
+          currentFrame,
+          getPositionedElementsForFrame(currentFrame, elements),
+        );
+        const toBox = calcularCaixaCameraPasso(
+          newFrame,
+          getPositionedElementsForFrame(newFrame, elements),
+        );
+        const fromCam = cameraForBox(
+          {
+            minX: currentFrame.x + fromBox.minX,
+            minY: currentFrame.y + fromBox.minY,
+            width: fromBox.width,
+            height: fromBox.height,
+          },
+          canvasViewportWidth,
+          presentationHeight,
+          0.92,
+        );
+        const toCam = cameraForBox(
+          {
+            minX: newFrame.x + toBox.minX,
+            minY: newFrame.y + toBox.minY,
+            width: toBox.width,
+            height: toBox.height,
+          },
+          canvasViewportWidth,
+          presentationHeight,
+          0.92,
+        );
+        const oldOnBoard = oldFrameElements.map((e) => ({
+          ...e,
+          x: e.x + currentFrame.x,
+          y: e.y + currentFrame.y,
+        }));
+        const newOnBoard = newFrameElements.map((e) => ({
+          ...e,
+          x: e.x + newFrame.x,
+          y: e.y + newFrame.y,
+        }));
+        const combinedOnBoard = [...oldOnBoard, ...newOnBoard].sort((a, b) => {
+          const ia = a.index ?? "";
+          const ib = b.index ?? "";
+          return ia < ib ? -1 : ia > ib ? 1 : 0;
+        });
+        excalidrawAPI.updateScene({
+          elements: combinedOnBoard,
+          appState: {
+            scrollX: fromCam.scrollX,
+            scrollY: fromCam.scrollY,
+            zoom: { value: fromCam.zoom as NormalizedZoomValue },
+          },
+        });
+        await new Promise<void>((resolve) => {
+          let slideStart: number | null = null;
+          const slideTick = (ts: number) => {
+            if (slideStart === null) {
+              slideStart = ts;
+            }
+            const raw = Math.min(1, (ts - slideStart) / BOARD_TRANSITION_MS);
+            const t = easeInOutCubic(raw);
+            excalidrawAPI.updateScene({
+              appState: {
+                scrollX:
+                  fromCam.scrollX + (toCam.scrollX - fromCam.scrollX) * t,
+                scrollY:
+                  fromCam.scrollY + (toCam.scrollY - fromCam.scrollY) * t,
+                zoom: {
+                  value: (fromCam.zoom +
+                    (toCam.zoom - fromCam.zoom) * t) as NormalizedZoomValue,
+                },
+              },
+            });
+            if (raw < 1) {
+              requestAnimationFrame(slideTick);
+            } else {
+              resolve();
+            }
+          };
+          requestAnimationFrame(slideTick);
+        });
+        const localToCam = cameraForBox(
+          toBox,
+          canvasViewportWidth,
+          presentationHeight,
+          0.92,
+        );
+        prevStepCamRef.current = localToCam;
+        excalidrawAPI.updateScene({
+          elements: newFrameElements,
+          appState: {
+            scrollX: localToCam.scrollX,
+            scrollY: localToCam.scrollY,
+            zoom: { value: localToCam.zoom as NormalizedZoomValue },
+          },
+        });
+        isSectionSlidingRef.current = false;
+      }
+
       setFrameIndex(newFrameIndex);
 
       if (tl.revelar === "clique" && tl.groups.length > 0) {
@@ -460,19 +590,57 @@ export function PresentationScene(props: {
     },
     [
       appState,
+      canvasViewportWidth,
       elements,
       excalidrawAPI,
       focusEnabled,
       frameIndex,
       frames,
+      fullBoard,
       lousaConfig.animacoes,
       lousaConfig.giz,
       lousaConfig.velocidade,
+      presentationHeight,
       runTimelineLoop,
       stopActiveTimeline,
       syncFlowEffects,
     ],
   );
+
+  const toggleRecording = useCallback(async () => {
+    if (isRecording) {
+      const ctrl = recorderRef.current;
+      recorderRef.current = null;
+      setIsRecording(false);
+      if (ctrl) {
+        const blob = await ctrl.stop();
+        if (blob) {
+          baixarVideoBlob(blob);
+        }
+      }
+      return;
+    }
+    const container = presentationSceneDiv.current;
+    if (!container) {
+      return;
+    }
+    try {
+      const ctrl = iniciarGravacaoAula(
+        container,
+        appState.viewBackgroundColor || "#121417",
+      );
+      recorderRef.current = ctrl;
+      setIsRecording(true);
+    } catch {
+      setIsRecording(false);
+    }
+  }, [appState.viewBackgroundColor, isRecording]);
+
+  useEffect(() => {
+    return () => {
+      recorderRef.current?.stop().catch(() => {});
+    };
+  }, []);
 
   const applyFocusState = useCallback(
     (next: boolean) => {
@@ -669,23 +837,84 @@ export function PresentationScene(props: {
     };
   }, []);
 
-  // Update camera whenever viewport or frame changes
+  // Update camera whenever viewport or frame changes (with smooth zoom/pan when animacoes enabled)
   useEffect(() => {
-    if (!excalidrawAPI || fullBoard || isTransitioningBoard) {
+    if (
+      !excalidrawAPI ||
+      fullBoard ||
+      isTransitioningBoard ||
+      isSectionSlidingRef.current
+    ) {
       return;
     }
-    setTimeout(
-      () =>
-        excalidrawAPI.updateScene({
-          appState: {
-            scrollX: stepCamera.scrollX,
-            scrollY: stepCamera.scrollY,
-            zoom: { value: stepCamera.zoom as NormalizedZoomValue },
+    if (stepCamAnimRef.current !== null) {
+      cancelAnimationFrame(stepCamAnimRef.current);
+      stepCamAnimRef.current = null;
+    }
+    const prev = prevStepCamRef.current;
+    prevStepCamRef.current = stepCamera;
+
+    if (
+      !prev ||
+      !lousaConfig.animacoes ||
+      prefersReducedMotion() ||
+      (Math.abs(prev.scrollX - stepCamera.scrollX) < 0.5 &&
+        Math.abs(prev.scrollY - stepCamera.scrollY) < 0.5 &&
+        Math.abs(prev.zoom - stepCamera.zoom) < 0.001)
+    ) {
+      setTimeout(
+        () =>
+          excalidrawAPI.updateScene({
+            appState: {
+              scrollX: stepCamera.scrollX,
+              scrollY: stepCamera.scrollY,
+              zoom: { value: stepCamera.zoom as NormalizedZoomValue },
+            },
+          }),
+        0,
+      );
+      return;
+    }
+
+    let startTs: number | null = null;
+    const duration = 420;
+    const tick = (ts: number) => {
+      if (startTs === null) {
+        startTs = ts;
+      }
+      const raw = Math.min(1, (ts - startTs) / duration);
+      const t = easeInOutCubic(raw);
+      excalidrawAPI.updateScene({
+        appState: {
+          scrollX: prev.scrollX + (stepCamera.scrollX - prev.scrollX) * t,
+          scrollY: prev.scrollY + (stepCamera.scrollY - prev.scrollY) * t,
+          zoom: {
+            value: (prev.zoom +
+              (stepCamera.zoom - prev.zoom) * t) as NormalizedZoomValue,
           },
-        }),
-      0,
-    );
-  }, [excalidrawAPI, fullBoard, isTransitioningBoard, stepCamera]);
+        },
+      });
+      if (raw < 1) {
+        stepCamAnimRef.current = requestAnimationFrame(tick);
+      } else {
+        stepCamAnimRef.current = null;
+      }
+    };
+    stepCamAnimRef.current = requestAnimationFrame(tick);
+
+    return () => {
+      if (stepCamAnimRef.current !== null) {
+        cancelAnimationFrame(stepCamAnimRef.current);
+        stepCamAnimRef.current = null;
+      }
+    };
+  }, [
+    excalidrawAPI,
+    fullBoard,
+    isTransitioningBoard,
+    lousaConfig.animacoes,
+    stepCamera,
+  ]);
 
   const toggleFullBoard = useCallback(() => {
     if (!excalidrawAPI || isTransitioningBoard || isAnimatingRef.current) {
@@ -1655,6 +1884,20 @@ export function PresentationScene(props: {
           <span className="lousa-bar__count">
             {frameIndex + 1} / {frames.length}
           </span>
+          <button
+            type="button"
+            className={`lousa-rec-btn${isRecording ? " is-recording" : ""}`}
+            aria-pressed={isRecording}
+            title={
+              isRecording
+                ? "Parar gravação e baixar vídeo"
+                : "Gravar aula em vídeo (WebM)"
+            }
+            onClick={toggleRecording}
+          >
+            <span className="lousa-rec-btn__dot" aria-hidden="true" />
+            <span>{isRecording ? "Parar" : "Gravar"}</span>
+          </button>
         </div>
       )}
 

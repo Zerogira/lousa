@@ -151,6 +151,11 @@ Lista vertical de itens em que o item ligado ao passo atual (`ativo`, índice `1
 }
 ```
 
+### Pulso e câmera por passo (`pulso`, `camera`)
+
+- Em qualquer peça: `"pulso": true` (ou `{"cor": "#69db7c", "velocidade": 1}`) cria um pulso suave contínuo para chamar atenção.
+- Em um passo: `"camera": {"peca": "ia"}` (ou `{"foco": true}` ou `{"x": 100, "y": 100, "width": 600, "height": 400}`) aproxima a câmera suavemente naquela região.
+
 ## Exemplo completo
 
 Veja o roteiro da aula de exemplo em `exemplos/hc-auditor.roteiro.json`:

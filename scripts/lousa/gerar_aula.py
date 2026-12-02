@@ -483,7 +483,7 @@ def attach_piece_anim(
     anim: dict[str, Any] = {}
     if isinstance(peca.get("animacao"), dict):
         anim.update(peca["animacao"])
-    for key in ("ordem", "entrada", "atraso", "duracao"):
+    for key in ("ordem", "entrada", "atraso", "duracao", "pulso"):
         if key in peca:
             anim[key] = peca[key]
     if anim:
@@ -587,7 +587,7 @@ def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
 
     anchors: dict[str, tuple[float, float, float, float]] = {}
     anchor_names: dict[str, str] = {}
-    step_states: list[tuple[str, bool, str | None, Any, Any, list[dict[str, Any]]]] = []
+    step_states: list[tuple[str, bool, str | None, Any, Any, Any, list[dict[str, Any]]]] = []
     content_els: list[dict[str, Any]] = []
     global_idx = 0
     cur_col = 1.0
@@ -676,6 +676,7 @@ def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
                 )
                 step_anim = passo.get("animacao")
                 step_foco = passo.get("foco")
+                step_camera = passo.get("camera")
                 step_states.append(
                     (
                         frame_label,
@@ -683,6 +684,7 @@ def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
                         step_icone,
                         step_anim,
                         step_foco,
+                        step_camera,
                         list(header_els) + list(content_els),
                     )
                 )
@@ -757,7 +759,7 @@ def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
     frames: list[dict[str, Any]] = []
     elements: list[dict[str, Any]] = []
 
-    for i, (nome, giz, step_icone, step_anim, step_foco, els) in enumerate(step_states):
+    for i, (nome, giz, step_icone, step_anim, step_foco, step_camera, els) in enumerate(step_states):
         fy = i * (H + GAP)
         frame = b.base("frame", 0, fy, W, H, f"frame-{i}", stroke=CORES["giz"])
         frame["id"] = rid(b.rng)
@@ -771,6 +773,8 @@ def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
             custom_data["anim"] = step_anim
         if step_foco:
             custom_data["foco"] = True
+        if isinstance(step_camera, dict) and step_camera:
+            custom_data["camera"] = step_camera
         if custom_data:
             frame["customData"] = custom_data
         else:

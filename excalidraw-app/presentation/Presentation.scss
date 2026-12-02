@@ -530,3 +530,35 @@ $lousa-font: "Excalifont", "Virgil", "Segoe Print", "Comic Sans MS", cursive;
     }
   }
 }
+
+.lousa-rec-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid $lousa-border;
+  background: rgba(233, 236, 239, 0.05);
+  color: $lousa-chalk;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background: rgba(233, 236, 239, 0.12);
+  }
+
+  &__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ff6b6b;
+  }
+
+  &.is-recording {
+    border-color: rgba(255, 107, 107, 0.6);
+    background: rgba(255, 107, 107, 0.16);
+    color: #ff8787;
+  }
+}

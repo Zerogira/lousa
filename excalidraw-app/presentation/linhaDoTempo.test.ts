@@ -4,6 +4,7 @@ import type { ExcalidrawElement } from "@excalidraw/element/types";
 
 import {
   aplicarFocoNoPasso,
+  calcularCaixaCameraPasso,
   criarLinhaDoTempo,
   estadoNoInstante,
   resolverVelocidade,
@@ -202,5 +203,32 @@ describe("linhaDoTempo", () => {
     );
     expect(semFoco[0].opacity).toBe(100);
     expect(semFoco[1].opacity).toBe(100);
+  });
+
+  it("calcularCaixaCameraPasso aproxima em região explícita ou nas peças alvo", () => {
+    const frame = { width: 1600, height: 900 };
+    expect(calcularCaixaCameraPasso(frame, [])).toEqual({
+      minX: 0,
+      minY: 0,
+      width: 1600,
+      height: 900,
+    });
+
+    const box = makeRect("1", "ia-box", 500, 250);
+    expect(
+      calcularCaixaCameraPasso(
+        {
+          width: 1600,
+          height: 900,
+          customData: { camera: { peca: "ia", padding: 50 } },
+        },
+        [box],
+      ),
+    ).toEqual({
+      minX: 450,
+      minY: 200,
+      width: 300,
+      height: 200,
+    });
   });
 });

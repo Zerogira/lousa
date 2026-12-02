@@ -538,3 +538,105 @@ export const aplicarFocoNoPasso = (
     };
   });
 };
+
+export interface CaixaCamera {
+  minX: number;
+  minY: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Calcula a caixa de câmera para um passo.
+ * Aceita `frame.customData.camera`:
+ * - `{ x, y, width, height }` em coordenadas locais do passo
+ * - `{ foco: true, padding? }` para aproximar nas peças em foco
+ * - `{ peca: "id" }` ou `{ pecas: ["id1", ...], padding? }`
+ */
+export const calcularCaixaCameraPasso = (
+  frame: { width: number; height: number; customData?: Record<string, any> },
+  frameElements: readonly ExcalidrawElement[],
+): CaixaCamera => {
+  const fallback: CaixaCamera = {
+    minX: 0,
+    minY: 0,
+    width: Math.max(frame.width, 1),
+    height: Math.max(frame.height, 1),
+  };
+  const cam = frame.customData?.camera as Record<string, any> | undefined;
+  if (!cam || typeof cam !== "object") {
+    return fallback;
+  }
+  if (
+    typeof cam.x === "number" &&
+    typeof cam.y === "number" &&
+    typeof cam.width === "number" &&
+    typeof cam.height === "number"
+  ) {
+    return {
+      minX: cam.x,
+      minY: cam.y,
+      width: Math.max(cam.width, 1),
+      height: Math.max(cam.height, 1),
+    };
+  }
+
+  const padding =
+    typeof cam.padding === "number" && Number.isFinite(cam.padding)
+      ? cam.padding
+      : 80;
+
+  let targets: readonly ExcalidrawElement[] = [];
+  if (cam.foco) {
+    const frameFoco = frame.customData?.foco;
+    const focusNames = Array.isArray(frameFoco)
+      ? new Set(frameFoco.map((v) => String(v)))
+      : null;
+    targets = frameElements.filter((el) => {
+      const name = el.customData?.name;
+      return (
+        Boolean(el.customData?.foco) ||
+        (focusNames !== null &&
+          typeof name === "string" &&
+          (focusNames.has(name) ||
+            Array.from(focusNames).some((fid) => name.startsWith(`${fid}-`))))
+      );
+    });
+  } else {
+    const ids = Array.isArray(cam.pecas)
+      ? cam.pecas.map((v) => String(v))
+      : typeof cam.peca === "string"
+      ? [cam.peca]
+      : [];
+    if (ids.length > 0) {
+      targets = frameElements.filter((el) => {
+        const name = el.customData?.name;
+        return (
+          typeof name === "string" &&
+          ids.some((id) => name === id || name.startsWith(`${id}-`))
+        );
+      });
+    }
+  }
+
+  if (targets.length === 0) {
+    return fallback;
+  }
+
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const el of targets) {
+    minX = Math.min(minX, el.x);
+    minY = Math.min(minY, el.y);
+    maxX = Math.max(maxX, el.x + el.width);
+    maxY = Math.max(maxY, el.y + el.height);
+  }
+  return {
+    minX: minX - padding,
+    minY: minY - padding,
+    width: Math.max(maxX - minX + padding * 2, 1),
+    height: Math.max(maxY - minY + padding * 2, 1),
+  };
+};
