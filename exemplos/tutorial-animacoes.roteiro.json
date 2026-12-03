@@ -1,0 +1,390 @@
+{
+  "titulo": "Como animar uma aula",
+  "subtitulo": "Um recurso por passo. Use → para avançar. O JSON embaixo é o trecho do roteiro.",
+  "giz": true,
+  "secoes": [
+    {
+      "secao": "Passo e seção",
+      "icone": "1",
+      "passos": [
+        {
+          "nome": "O que é cada coisa",
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "p-passo",
+              "col": 1,
+              "linha": 1,
+              "titulo": "Passo",
+              "subtitulo": "um quadro\n(moldura)",
+              "cor": "giz"
+            },
+            {
+              "tipo": "cartao",
+              "id": "p-secao",
+              "col": 2,
+              "linha": 1,
+              "titulo": "Seção",
+              "subtitulo": "grupo de\npassos",
+              "cor": "verde"
+            },
+            {
+              "tipo": "cartao",
+              "id": "p-peca",
+              "col": 3,
+              "linha": 1,
+              "titulo": "Peça",
+              "subtitulo": "forma, texto\nou seta",
+              "cor": "amarelo"
+            },
+            {
+              "tipo": "caixa",
+              "id": "json-1",
+              "col": 1,
+              "linha": 2.2,
+              "largura": 3,
+              "altura": 0.7,
+              "cor": "suave",
+              "estilo": "tracejada",
+              "texto": "{ \"secao\": \"Passo e seção\", \"passos\": [{ \"nome\": \"O que é cada coisa\" }] }"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Entrada do card",
+      "icone": "2",
+      "passos": [
+        {
+          "nome": "Surgir",
+          "remover": ["p-passo", "p-secao", "p-peca", "json-1"],
+          "animacao": { "revelar": "auto", "intervalo": 450, "duracao": 600 },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "card-surgir",
+              "col": 1,
+              "linha": 1,
+              "titulo": "surgir",
+              "subtitulo": "sobe um\npouquinho",
+              "cor": "verde",
+              "entrada": "surgir",
+              "ordem": 1
+            },
+            {
+              "tipo": "caixa",
+              "id": "json-2",
+              "col": 1,
+              "linha": 2.2,
+              "largura": 3,
+              "altura": 0.7,
+              "cor": "suave",
+              "estilo": "tracejada",
+              "texto": "{ \"entrada\": \"surgir\", \"ordem\": 1 }"
+            }
+          ]
+        },
+        {
+          "nome": "Crescer",
+          "remover": ["card-surgir", "json-2"],
+          "animacao": { "revelar": "auto", "intervalo": 450, "duracao": 600 },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "card-crescer",
+              "col": 1,
+              "linha": 1,
+              "titulo": "crescer",
+              "subtitulo": "do centro\npara fora",
+              "cor": "amarelo",
+              "entrada": "crescer",
+              "ordem": 1
+            },
+            {
+              "tipo": "caixa",
+              "id": "json-3",
+              "col": 1,
+              "linha": 2.2,
+              "largura": 3,
+              "altura": 0.7,
+              "cor": "suave",
+              "estilo": "tracejada",
+              "texto": "{ \"entrada\": \"crescer\", \"ordem\": 1 }"
+            }
+          ]
+        },
+        {
+          "nome": "Giz",
+          "remover": ["card-crescer", "json-3"],
+          "animacao": { "revelar": "auto", "intervalo": 450, "duracao": 600 },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "card-giz",
+              "col": 1,
+              "linha": 1,
+              "titulo": "giz",
+              "subtitulo": "traçado\na giz",
+              "cor": "azul",
+              "entrada": "giz",
+              "ordem": 1
+            },
+            {
+              "tipo": "caixa",
+              "id": "json-4",
+              "col": 1,
+              "linha": 2.2,
+              "largura": 3,
+              "altura": 0.7,
+              "cor": "suave",
+              "estilo": "tracejada",
+              "texto": "{ \"entrada\": \"giz\", \"ordem\": 1 }"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Seta",
+      "icone": "3",
+      "passos": [
+        {
+          "nome": "Traçar",
+          "remover": ["card-giz", "json-4"],
+          "animacao": { "revelar": "auto", "intervalo": 450, "duracao": 700 },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "de",
+              "col": 1,
+              "linha": 1,
+              "titulo": "A",
+              "cor": "giz",
+              "ordem": 1
+            },
+            {
+              "tipo": "cartao",
+              "id": "para",
+              "col": 3,
+              "linha": 1,
+              "titulo": "B",
+              "cor": "giz",
+              "ordem": 1
+            },
+            {
+              "tipo": "seta",
+              "id": "seta-t",
+              "de": "de",
+              "para": "para",
+              "cor": "verde",
+              "entrada": "tracar",
+              "ordem": 2
+            },
+            {
+              "tipo": "caixa",
+              "id": "json-5",
+              "col": 1,
+              "linha": 2.2,
+              "largura": 3,
+              "altura": 0.7,
+              "cor": "suave",
+              "estilo": "tracejada",
+              "texto": "{ \"tipo\": \"seta\", \"entrada\": \"tracar\", \"ordem\": 2 }"
+            }
+          ]
+        },
+        {
+          "nome": "Fluxo",
+          "remover": ["seta-t", "json-5"],
+          "pecas": [
+            {
+              "tipo": "seta",
+              "id": "seta-f",
+              "de": "de",
+              "para": "para",
+              "cor": "verde",
+              "entrada": "tracar",
+              "ordem": 1,
+              "fluxo": { "cor": "verde", "velocidade": 200, "sentido": "ida" }
+            },
+            {
+              "tipo": "caixa",
+              "id": "json-6",
+              "col": 1,
+              "linha": 2.2,
+              "largura": 3,
+              "altura": 0.7,
+              "cor": "suave",
+              "estilo": "tracejada",
+              "texto": "{ \"fluxo\": { \"cor\": \"verde\", \"velocidade\": 200, \"sentido\": \"ida\" } }"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Ordem",
+      "icone": "4",
+      "passos": [
+        {
+          "nome": "Ordem diferente da posição",
+          "remover": ["de", "para", "seta-f", "json-6"],
+          "animacao": { "revelar": "auto", "intervalo": 500, "duracao": 500 },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "o1",
+              "col": 1,
+              "linha": 1,
+              "titulo": "esquerda",
+              "subtitulo": "ordem 3\n(entra por último)",
+              "cor": "giz",
+              "entrada": "surgir",
+              "ordem": 3
+            },
+            {
+              "tipo": "cartao",
+              "id": "o2",
+              "col": 2,
+              "linha": 1,
+              "titulo": "meio",
+              "subtitulo": "ordem 1\n(entra primeiro)",
+              "cor": "verde",
+              "entrada": "surgir",
+              "ordem": 1
+            },
+            {
+              "tipo": "cartao",
+              "id": "o3",
+              "col": 3,
+              "linha": 1,
+              "titulo": "direita",
+              "subtitulo": "ordem 2",
+              "cor": "amarelo",
+              "entrada": "surgir",
+              "ordem": 2
+            },
+            {
+              "tipo": "caixa",
+              "id": "json-7",
+              "col": 1,
+              "linha": 2.2,
+              "largura": 3,
+              "altura": 0.7,
+              "cor": "suave",
+              "estilo": "tracejada",
+              "texto": "[{ \"ordem\": 3 }, { \"ordem\": 1 }, { \"ordem\": 2 }]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Foco",
+      "icone": "5",
+      "passos": [
+        {
+          "nome": "Três cards",
+          "remover": ["o1", "o2", "o3", "json-7"],
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "f1",
+              "col": 1,
+              "linha": 1,
+              "titulo": "um",
+              "cor": "giz"
+            },
+            {
+              "tipo": "cartao",
+              "id": "f2",
+              "col": 2,
+              "linha": 1,
+              "titulo": "este",
+              "subtitulo": "vai acender",
+              "cor": "verde"
+            },
+            {
+              "tipo": "cartao",
+              "id": "f3",
+              "col": 3,
+              "linha": 1,
+              "titulo": "três",
+              "cor": "giz"
+            },
+            {
+              "tipo": "caixa",
+              "id": "json-8",
+              "col": 1,
+              "linha": 2.2,
+              "largura": 3,
+              "altura": 0.7,
+              "cor": "suave",
+              "estilo": "tracejada",
+              "texto": "{ \"foco\": [\"f2\"] }"
+            }
+          ]
+        },
+        {
+          "nome": "Só o do meio",
+          "foco": ["f2", "sec", "titulo-discreto", "json-8"],
+          "pecas": []
+        }
+      ]
+    },
+    {
+      "secao": "Clique",
+      "icone": "6",
+      "passos": [
+        {
+          "nome": "Um por clique",
+          "remover": ["f1", "f2", "f3", "json-8"],
+          "animacao": { "revelar": "clique" },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "c1",
+              "col": 1,
+              "linha": 1,
+              "titulo": "primeiro",
+              "subtitulo": "→ revela",
+              "cor": "giz",
+              "ordem": 1
+            },
+            {
+              "tipo": "cartao",
+              "id": "c2",
+              "col": 2,
+              "linha": 1,
+              "titulo": "segundo",
+              "subtitulo": "→ de novo",
+              "cor": "verde",
+              "ordem": 2
+            },
+            {
+              "tipo": "cartao",
+              "id": "c3",
+              "col": 3,
+              "linha": 1,
+              "titulo": "terceiro",
+              "cor": "amarelo",
+              "ordem": 3
+            },
+            {
+              "tipo": "caixa",
+              "id": "json-9",
+              "col": 1,
+              "linha": 2.2,
+              "largura": 3,
+              "altura": 0.7,
+              "cor": "suave",
+              "estilo": "tracejada",
+              "texto": "{ \"animacao\": { \"revelar\": \"clique\" } }"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

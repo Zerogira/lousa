@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { AjudaMenu } from "./AjudaMenu";
 import { ConfigMenu } from "./ConfigMenu";
 import { fetchAulasList } from "./loadAula";
 
@@ -135,6 +136,7 @@ export const AulasMenu = ({
             onChangePasta={onChangePasta}
           />
         )}
+        {!compact && <AjudaMenu onAbrirTutorial={onSelectAula} />}
       </div>
 
       {open && (

@@ -272,3 +272,28 @@
     }
   }
 }
+
+.lousa-ajuda {
+  &__panel {
+    width: 300px;
+  }
+
+  &__p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    opacity: 0.9;
+  }
+
+  &__link {
+    margin-top: 4px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid rgba(105, 219, 124, 0.45);
+    background: rgba(105, 219, 124, 0.16);
+    color: #69db7c;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+}
