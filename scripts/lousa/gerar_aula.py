@@ -14,6 +14,7 @@ import sys
 from typing import Any
 
 W, H, GAP = 1600, 900, 400
+GAP_SECAO = 160
 FONT = 5  # Excalifont (traço à mão)
 
 CORES = {
@@ -69,6 +70,24 @@ def col_to_x(col: float) -> float:
 
 def span_to_w(largura: float) -> float:
     return largura * COL_WIDTH + max(0.0, largura - 1) * COL_GAP
+
+
+def secao_do_nome(nome: str) -> str:
+    return nome.split(" > ", 1)[0] if " > " in nome else nome
+
+
+def y_das_molduras(nomes: list[str]) -> list[int]:
+    """Y de cada moldura: GAP entre passos da mesma seção, GAP_SECAO entre seções."""
+    ys: list[int] = []
+    y = 0
+    anterior = ""
+    for i, nome in enumerate(nomes):
+        secao = secao_do_nome(nome)
+        if i:
+            y += H + (GAP if secao == anterior else GAP_SECAO)
+        ys.append(y)
+        anterior = secao
+    return ys
 
 
 def row_to_y(linha: float) -> float:
@@ -990,9 +1009,10 @@ def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
 
     frames: list[dict[str, Any]] = []
     elements: list[dict[str, Any]] = []
+    moldura_ys = y_das_molduras([s[0] for s in step_states])
 
     for i, (nome, giz, step_icone, step_anim, step_foco, step_camera, els) in enumerate(step_states):
-        fy = i * (H + GAP)
+        fy = moldura_ys[i]
         frame = b.base("frame", 0, fy, W, H, f"frame-{i}", stroke=CORES["giz"])
         frame["id"] = rid(b.rng)
         frame["name"] = f"{i + 1:02d} - {nome}"
