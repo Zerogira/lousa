@@ -1,0 +1,94 @@
+@import "./lousa-vars";
+
+.lousa-animacao {
+  position: fixed;
+  top: 220px;
+  left: 16px;
+  z-index: 8;
+  width: 220px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid $lousa-border;
+  background: $lousa-panel;
+  color: $lousa-chalk;
+  font-family: $lousa-font;
+  backdrop-filter: blur(6px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  &__titulo {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  &__label {
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: $lousa-muted;
+  }
+
+  &__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  &__pill {
+    padding: 3px 7px;
+    border-radius: 6px;
+    border: 1px solid $lousa-border;
+    background: rgba(233, 236, 239, 0.05);
+    color: inherit;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+
+    &.is-active {
+      color: $lousa-accent;
+      border-color: rgba(105, 219, 124, 0.5);
+      background: rgba(105, 219, 124, 0.14);
+    }
+  }
+
+  &__ordem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+  }
+
+  &__check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    cursor: pointer;
+
+    input {
+      accent-color: $lousa-accent;
+    }
+  }
+
+  &__cor,
+  &__num {
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid $lousa-border;
+    background: rgba(233, 236, 239, 0.05);
+    color: inherit;
+  }
+
+  &__ver {
+    margin-top: 4px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid rgba(105, 219, 124, 0.45);
+    background: rgba(105, 219, 124, 0.16);
+    color: $lousa-accent;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+}
