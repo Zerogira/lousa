@@ -61,8 +61,10 @@ export const resolverVelocidade = (val: unknown): number => {
   if (typeof val === "number" && Number.isFinite(val) && val > 0) {
     return val;
   }
+  // multiplica as durações (entrada, intervalo, movimento e câmera);
+  // a bolinha do fluxo tem velocidade própria e não usa isto
   if (val === "lenta") {
-    return 1.5;
+    return 2.5;
   }
   if (val === "rapida" || val === "rápida") {
     return 0.6;

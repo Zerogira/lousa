@@ -577,7 +577,10 @@ export function PresentationScene(props: {
             if (slideStart === null) {
               slideStart = ts;
             }
-            const raw = Math.min(1, (ts - slideStart) / BOARD_TRANSITION_MS);
+            const raw = Math.min(
+              1,
+              (ts - slideStart) / (BOARD_TRANSITION_MS * velocidade),
+            );
             const t = easeInOutCubic(raw);
             excalidrawAPI.updateScene({
               appState: {
@@ -1023,7 +1026,11 @@ export function PresentationScene(props: {
         excalidrawAPI.refresh();
       }
       const p = easeInOutCubic(
-        Math.min((ts - startTime) / BOARD_TRANSITION_MS, 1),
+        Math.min(
+          (ts - startTime) /
+            (BOARD_TRANSITION_MS * resolverVelocidade(lousaConfig.velocidade)),
+          1,
+        ),
       );
       const cx = fromCenterX + (toCenterX - fromCenterX) * p;
       const cy = fromCenterY + (toCenterY - fromCenterY) * p;
@@ -1067,6 +1074,7 @@ export function PresentationScene(props: {
     frames,
     fullBoard,
     isTransitioningBoard,
+    lousaConfig.velocidade,
     presentationHeight,
     stepCamera,
   ]);

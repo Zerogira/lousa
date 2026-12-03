@@ -92,10 +92,35 @@ describe("linhaDoTempo", () => {
   });
 
   it("respeita resolverVelocidade para lenta, normal e rápida", () => {
-    expect(resolverVelocidade("lenta")).toBe(1.5);
+    expect(resolverVelocidade("lenta")).toBe(2.5);
     expect(resolverVelocidade("normal")).toBe(1);
     expect(resolverVelocidade("rapida")).toBe(0.6);
     expect(resolverVelocidade(2)).toBe(2);
+  });
+
+  it("lenta multiplica as durações da entrada e do intervalo", () => {
+    const newMap = new Map<string, ExcalidrawElement>([
+      ["rect-c1-box", makeRect("1", "c1-box", 0, 0)],
+      ["rect-c2-box", makeRect("2", "c2-box", 300, 0)],
+    ]);
+    const tempos = (velocidade: number) => {
+      const tl = criarLinhaDoTempo(new Map(), newMap, {
+        entradaPadrao: "surgir",
+        velocidade,
+        reducedMotion: false,
+      });
+      return tl.groups.map((g) => [g.startMs, g.endMs - g.startMs]);
+    };
+    // normal: entrada de 400 ms, intervalo de 180 ms
+    expect(tempos(1)).toEqual([
+      [0, 400],
+      [180, 400],
+    ]);
+    // lenta (2,5x): 1000 ms e 450 ms
+    expect(tempos(resolverVelocidade("lenta"))).toEqual([
+      [0, 1000],
+      [450, 1000],
+    ]);
   });
 
   it("corta points proporcionalmente ao progresso em sliceLinearPoints", () => {
