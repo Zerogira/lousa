@@ -65,6 +65,46 @@ const lousaAulasPlugin = (): Plugin => {
   return {
     name: "lousa-aulas-server",
     configureServer(server) {
+      // Configurações da Lousa num arquivo da pasta do projeto: o run.bat pode
+      // subir em outra porta, e cada porta tem o seu próprio localStorage.
+      const configFile = path.resolve(__dirname, "../lousa-config.json");
+      server.middlewares.use("/lousa-config", (req, res) => {
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        if (req.method === "GET") {
+          try {
+            res.end(fs.readFileSync(configFile, "utf8"));
+          } catch {
+            res.end("{}");
+          }
+          return;
+        }
+        if (req.method === "PUT") {
+          let body = "";
+          req.on("data", (chunk) => {
+            body += chunk;
+            if (body.length > 10_000) {
+              req.destroy();
+            }
+          });
+          req.on("end", () => {
+            try {
+              const data = JSON.parse(body);
+              if (!data || typeof data !== "object" || Array.isArray(data)) {
+                throw new Error("formato inválido");
+              }
+              fs.writeFileSync(configFile, JSON.stringify(data, null, 2));
+              res.end("{}");
+            } catch {
+              res.statusCode = 400;
+              res.end("{}");
+            }
+          });
+          return;
+        }
+        res.statusCode = 405;
+        res.end("{}");
+      });
+
       server.middlewares.use("/aulas", (req, res, next) => {
         if (!req.url || req.method !== "GET") {
           return next();

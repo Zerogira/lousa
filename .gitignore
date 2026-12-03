@@ -29,3 +29,4 @@ meta*.json
 .claude
 *.timestamp-*.mjs
 __pycache__/
+lousa-config.json

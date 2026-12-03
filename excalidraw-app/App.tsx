@@ -133,7 +133,11 @@ import { isBrowserStorageStateNewer } from "./data/tabSync";
 import { ShareDialog, shareDialogStateAtom } from "./share/ShareDialog";
 import CollabError, { collabErrorIndicatorAtom } from "./collab/CollabError";
 import { useHandleAppTheme } from "./useHandleAppTheme";
-import { resolverLousaConfig, salvarConfigLocal } from "./lousa/config";
+import {
+  resolverLousaConfig,
+  salvarConfigLocal,
+  sincronizarConfigDoServidor,
+} from "./lousa/config";
 import { AulasMenu } from "./lousa/AulasMenu";
 import { NavegadorEditor } from "./lousa/NavegadorEditor";
 
@@ -835,8 +839,12 @@ const ExcalidrawWrapper = () => {
       }
     };
 
+    // as configurações ficam também num arquivo do projeto (outra porta do
+    // run.bat = outro localStorage); busca junto com a cena
+    const configSincronizada = sincronizarConfigDoServidor();
     initializeScene({ collabAPI, excalidrawAPI }).then(async (data) => {
       loadImages(data, /* isInitialLoad */ true);
+      await configSincronizada;
       const nextCfg = resolverLousaConfig(data.scene?.elements as any);
       setLousaConfig(nextCfg);
       if (data.scene) {

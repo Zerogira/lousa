@@ -5,6 +5,7 @@ import {
   LOUSA_CONFIG_STORAGE_KEY,
   resolverLousaConfig,
   salvarConfigLocal,
+  sincronizarConfigDoServidor,
 } from "./config";
 
 describe("lousa/config", () => {
@@ -50,5 +51,44 @@ describe("lousa/config", () => {
     expect(withLocal.velocidade).toBe("lenta");
     expect(withLocal.bordaEditor).toBe(true);
     expect(withLocal.bordaApresentacao).toBe(true);
+  });
+
+  describe("arquivo do projeto (outra porta do run.bat)", () => {
+    const fetchOriginal = globalThis.fetch;
+    afterEach(() => {
+      globalThis.fetch = fetchOriginal;
+    });
+
+    it("traz a borda desmarcada do arquivo para esta porta", async () => {
+      globalThis.fetch = vi.fn(async () => ({
+        ok: true,
+        json: async () => ({ bordaEditor: false }),
+      })) as any;
+      expect(resolverLousaConfig([]).bordaEditor).toBe(true);
+      expect(await sincronizarConfigDoServidor()).toBe(true);
+      expect(resolverLousaConfig([]).bordaEditor).toBe(false);
+    });
+
+    it("ao salvar, grava também no arquivo", () => {
+      const fetchMock = vi.fn(async () => ({ ok: true }));
+      globalThis.fetch = fetchMock as any;
+      salvarConfigLocal({ bordaEditor: false });
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/lousa-config",
+        expect.objectContaining({
+          method: "PUT",
+          body: JSON.stringify({ bordaEditor: false }),
+        }),
+      );
+    });
+
+    it("sem servidor, continua só com o localStorage", async () => {
+      globalThis.fetch = vi.fn(async () => {
+        throw new Error("offline");
+      }) as any;
+      salvarConfigLocal({ bordaEditor: false });
+      expect(await sincronizarConfigDoServidor()).toBe(false);
+      expect(resolverLousaConfig([]).bordaEditor).toBe(false);
+    });
   });
 });

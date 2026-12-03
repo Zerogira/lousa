@@ -109,19 +109,67 @@ export const lerConfigLocal = (): Partial<LousaConfig> => {
   }
 };
 
-export const salvarConfigLocal = (patch: Partial<LousaConfig>): LousaConfig => {
-  const currentLocal = lerConfigLocal();
-  const nextLocal = { ...currentLocal, ...sanitizePartial(patch) };
+const gravarLocalStorage = (config: Partial<LousaConfig>) => {
   try {
     if (typeof window !== "undefined" && window.localStorage) {
       window.localStorage.setItem(
         LOUSA_CONFIG_STORAGE_KEY,
-        JSON.stringify(nextLocal),
+        JSON.stringify(config),
       );
     }
   } catch {
     // ignore storage quota / privacy errors
   }
+};
+
+/** Endereço servido pelo vite (vite.config.mts), gravado em lousa-config.json. */
+export const LOUSA_CONFIG_URL = "/lousa-config";
+
+const enviarConfigAoServidor = (config: Partial<LousaConfig>) => {
+  if (typeof fetch !== "function") {
+    return;
+  }
+  fetch(LOUSA_CONFIG_URL, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(config),
+  }).catch(() => {
+    // sem servidor (build estático): fica só no localStorage
+  });
+};
+
+/**
+ * Traz as configurações gravadas no arquivo do projeto para o localStorage
+ * desta porta. O run.bat pode subir em outra porta (outro localStorage);
+ * sem isso, o que foi desmarcado voltava ao padrão. Devolve true se trouxe.
+ */
+export const sincronizarConfigDoServidor = async (): Promise<boolean> => {
+  try {
+    const res = await fetch(LOUSA_CONFIG_URL, { cache: "no-store" });
+    if (!res.ok) {
+      return false;
+    }
+    const doServidor = sanitizePartial(await res.json());
+    if (Object.keys(doServidor).length === 0) {
+      // arquivo ainda não existe: leva o que esta porta já tinha
+      const local = lerConfigLocal();
+      if (Object.keys(local).length > 0) {
+        enviarConfigAoServidor(local);
+      }
+      return false;
+    }
+    gravarLocalStorage(doServidor);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const salvarConfigLocal = (patch: Partial<LousaConfig>): LousaConfig => {
+  const currentLocal = lerConfigLocal();
+  const nextLocal = { ...currentLocal, ...sanitizePartial(patch) };
+  gravarLocalStorage(nextLocal);
+  enviarConfigAoServidor(nextLocal);
   return {
     ...DEFAULT_LOUSA_CONFIG,
     ...nextLocal,
