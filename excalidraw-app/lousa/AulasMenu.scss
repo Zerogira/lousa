@@ -2,7 +2,7 @@
   position: fixed;
   top: 16px;
   left: 60px;
-  z-index: 4;
+  z-index: 10;
   font-family: var(--ui-font, system-ui, sans-serif);
 
   &--compact {
@@ -66,8 +66,9 @@
     left: 0;
     min-width: 240px;
     max-width: 340px;
-    max-height: 320px;
+    max-height: min(70vh, 480px);
     overflow-y: auto;
+    z-index: 11;
     padding: 6px;
     border-radius: 10px;
     border: 1px solid var(--default-border-color, rgba(233, 236, 239, 0.14));
