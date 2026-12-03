@@ -18,6 +18,8 @@ export const fileOpen = <M extends boolean | undefined = false>(opts: {
   extensions?: FILE_EXTENSION[];
   description: string;
   multiple?: M;
+  /** pasta inicial do seletor (o navegador só aceita pastas conhecidas) */
+  startIn?: "desktop" | "documents" | "downloads";
 }): Promise<M extends false | undefined ? File : File[]> => {
   // an unsafe TS hack, alas not much we can do AFAIK
   type RetType = M extends false | undefined ? File : File[];
@@ -40,6 +42,7 @@ export const fileOpen = <M extends boolean | undefined = false>(opts: {
     extensions,
     mimeTypes,
     multiple: opts.multiple ?? false,
+    startIn: opts.startIn,
     legacySetup: (resolve, reject, input) => {
       const scheduleRejection = debounce(reject, INPUT_CHANGE_INTERVAL_MS);
       const focusHandler = () => {
