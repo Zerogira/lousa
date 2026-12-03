@@ -1,6 +1,16 @@
+import { spawn } from "child_process";
 import fs from "fs";
 import path from "path";
 import type { Plugin } from "vite";
+import {
+  PASTA_PADRAO,
+  atualizarRecentes,
+  caminhoDentro,
+  caminhoRelativoSeguro,
+  lerPastaAulas,
+  nomeAulaSeguro,
+  pastaPermitida,
+} from "./lousa/pastaAulas";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import svgrPlugin from "vite-plugin-svgr";
@@ -60,14 +70,57 @@ const extractFirstFrameTitle = (
 };
 
 const lousaAulasPlugin = (): Plugin => {
-  const aulasDir = path.resolve(__dirname, "../aulas");
+  const projetoDir = path.resolve(__dirname, "..");
+  const configFile = path.resolve(projetoDir, "lousa-config.json");
+
+  const lerConfigArquivo = (): Record<string, unknown> => {
+    try {
+      const data = JSON.parse(fs.readFileSync(configFile, "utf8"));
+      if (data && typeof data === "object" && !Array.isArray(data)) {
+        return data;
+      }
+    } catch {
+      // arquivo ainda não existe
+    }
+    return {};
+  };
+
+  const gravarConfigArquivo = (data: Record<string, unknown>) => {
+    fs.writeFileSync(configFile, JSON.stringify(data, null, 2));
+  };
+
+  const diretorioAulas = (): string => {
+    const pasta = lerPastaAulas(lerConfigArquivo());
+    const dir = path.isAbsolute(pasta)
+      ? path.resolve(pasta)
+      : path.resolve(projetoDir, pasta);
+    if (!pastaPermitida(dir)) {
+      return path.resolve(projetoDir, PASTA_PADRAO);
+    }
+    fs.mkdirSync(dir, { recursive: true });
+    return dir;
+  };
+
+  const lerBody = (
+    req: any,
+    limite: number,
+    aoTerminar: (body: string) => void,
+  ) => {
+    let body = "";
+    req.on("data", (chunk: Buffer) => {
+      body += chunk;
+      if (body.length > limite) {
+        req.destroy();
+      }
+    });
+    req.on("end", () => aoTerminar(body));
+  };
 
   return {
     name: "lousa-aulas-server",
     configureServer(server) {
-      // Configurações da Lousa num arquivo da pasta do projeto: o run.bat pode
-      // subir em outra porta, e cada porta tem o seu próprio localStorage.
-      const configFile = path.resolve(__dirname, "../lousa-config.json");
+      // Serviço local do run.bat. Só o Vite em localhost chega aqui, e só
+      // lê ou grava dentro da pasta de aulas configurada.
       server.middlewares.use("/lousa-config", (req, res) => {
         res.setHeader("Content-Type", "application/json; charset=utf-8");
         if (req.method === "GET") {
@@ -79,20 +132,15 @@ const lousaAulasPlugin = (): Plugin => {
           return;
         }
         if (req.method === "PUT") {
-          let body = "";
-          req.on("data", (chunk) => {
-            body += chunk;
-            if (body.length > 10_000) {
-              req.destroy();
-            }
-          });
-          req.on("end", () => {
+          lerBody(req, 10_000, (body) => {
             try {
               const data = JSON.parse(body);
               if (!data || typeof data !== "object" || Array.isArray(data)) {
                 throw new Error("formato inválido");
               }
-              fs.writeFileSync(configFile, JSON.stringify(data, null, 2));
+              const patch = { ...(data as Record<string, unknown>) };
+              delete patch.recentes;
+              gravarConfigArquivo({ ...lerConfigArquivo(), ...patch });
               res.end("{}");
             } catch {
               res.statusCode = 400;
@@ -105,7 +153,99 @@ const lousaAulasPlugin = (): Plugin => {
         res.end("{}");
       });
 
+      server.middlewares.use("/lousa/recente", (req, res) => {
+        if (req.method !== "POST") {
+          res.statusCode = 405;
+          res.end("{}");
+          return;
+        }
+        lerBody(req, 10_000, (body) => {
+          try {
+            const data = JSON.parse(body);
+            const pathRelativo = caminhoRelativoSeguro(
+              String(data?.path ?? ""),
+            );
+            if (!pathRelativo) {
+              throw new Error("caminho inválido");
+            }
+            const atual = lerConfigArquivo();
+            gravarConfigArquivo({
+              ...atual,
+              recentes: atualizarRecentes(
+                Array.isArray(atual.recentes) ? atual.recentes : [],
+                pathRelativo,
+                new Date().toISOString(),
+              ),
+            });
+            res.setHeader("Content-Type", "application/json; charset=utf-8");
+            res.end("{}");
+          } catch {
+            res.statusCode = 400;
+            res.end("{}");
+          }
+        });
+      });
+
+      server.middlewares.use("/lousa/abrir-pasta", (req, res) => {
+        if (req.method !== "POST") {
+          res.statusCode = 405;
+          res.end("{}");
+          return;
+        }
+        const dir = diretorioAulas();
+        const comando =
+          process.platform === "win32"
+            ? { cmd: "explorer.exe", args: [dir] }
+            : process.platform === "darwin"
+            ? { cmd: "open", args: [dir] }
+            : { cmd: "xdg-open", args: [dir] };
+        spawn(comando.cmd, comando.args, {
+          detached: true,
+          stdio: "ignore",
+        }).unref();
+        res.end("{}");
+      });
+
+      server.middlewares.use("/lousa/salvar", (req, res) => {
+        if (req.method !== "POST") {
+          res.statusCode = 405;
+          res.end("{}");
+          return;
+        }
+        lerBody(req, 30_000_000, (body) => {
+          try {
+            const data = JSON.parse(body);
+            const relativo = nomeAulaSeguro(String(data?.nome ?? ""));
+            if (!relativo || typeof data?.conteudo !== "string") {
+              throw new Error("aula inválida");
+            }
+            const dir = diretorioAulas();
+            const destino = path.resolve(dir, relativo);
+            if (!caminhoDentro(dir, destino)) {
+              throw new Error("fora da pasta");
+            }
+            fs.mkdirSync(path.dirname(destino), { recursive: true });
+            fs.writeFileSync(destino, data.conteudo);
+            const atual = lerConfigArquivo();
+            gravarConfigArquivo({
+              ...atual,
+              recentes: atualizarRecentes(
+                Array.isArray(atual.recentes) ? atual.recentes : [],
+                relativo,
+                new Date().toISOString(),
+              ),
+            });
+            res.setHeader("Content-Type", "application/json; charset=utf-8");
+            res.end(JSON.stringify({ path: relativo.replace(/\\/g, "/") }));
+          } catch {
+            res.statusCode = 400;
+            res.end("{}");
+          }
+        });
+      });
+
       server.middlewares.use("/aulas", (req, res, next) => {
+        const aulasDir = diretorioAulas();
         if (!req.url || req.method !== "GET") {
           return next();
         }
@@ -139,10 +279,7 @@ const lousaAulasPlugin = (): Plugin => {
         }
 
         const resolved = path.resolve(aulasDir, rawPath);
-        if (
-          resolved !== aulasDir &&
-          !resolved.startsWith(aulasDir + path.sep)
-        ) {
+        if (!caminhoDentro(aulasDir, resolved) || resolved === aulasDir) {
           res.statusCode = 403;
           res.end("Acesso negado");
           return;

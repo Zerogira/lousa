@@ -19,6 +19,9 @@ interface AulasMenuProps {
   onSlideFinal?: () => void;
   onToggleFluxo?: () => void;
   onApresentarOutraGuia?: () => void;
+  onSalvarComo?: () => void;
+  pastaAulas?: string;
+  onChangePasta?: (pasta: string) => void;
   config?: LousaConfig;
   onChangeConfig?: (patch: Partial<LousaConfig>) => void;
 }
@@ -34,6 +37,9 @@ export const AulasMenu = ({
   onSlideFinal,
   onToggleFluxo,
   onApresentarOutraGuia,
+  onSalvarComo,
+  pastaAulas,
+  onChangePasta,
   config,
   onChangeConfig,
 }: AulasMenuProps) => {
@@ -125,6 +131,8 @@ export const AulasMenu = ({
             config={config}
             compact={compact}
             onChange={onChangeConfig}
+            pastaAulas={pastaAulas}
+            onChangePasta={onChangePasta}
           />
         )}
       </div>
@@ -142,8 +150,21 @@ export const AulasMenu = ({
               onTelaInicial ||
               onSlideFinal ||
               onToggleFluxo ||
-              onApresentarOutraGuia) && (
+              onApresentarOutraGuia ||
+              onSalvarComo) && (
               <div className="lousa-aulas__actions">
+                {onSalvarComo && (
+                  <button
+                    type="button"
+                    className="lousa-aulas__action"
+                    onClick={() => {
+                      setOpen(false);
+                      onSalvarComo();
+                    }}
+                  >
+                    <span>Salvar como</span>
+                  </button>
+                )}
                 {onNovoPasso && (
                   <button
                     type="button"

@@ -10,6 +10,8 @@ interface ConfigMenuProps {
   config: LousaConfig;
   compact?: boolean;
   onChange: (patch: Partial<LousaConfig>) => void;
+  pastaAulas?: string;
+  onChangePasta?: (pasta: string) => void;
 }
 
 const VELOCIDADES: Array<{ value: LousaVelocidade; label: string }> = [
@@ -27,6 +29,8 @@ export const ConfigMenu = ({
   config,
   compact = false,
   onChange,
+  pastaAulas,
+  onChangePasta,
 }: ConfigMenuProps) => {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -177,6 +181,24 @@ export const ConfigMenu = ({
               ))}
             </div>
           </div>
+          {onChangePasta && (
+            <label className="lousa-config__row lousa-config__row--stack">
+              <span className="lousa-config__label">Pasta de aulas</span>
+              <input
+                className="lousa-config__input"
+                key={pastaAulas || "aulas"}
+                defaultValue={pastaAulas || "aulas"}
+                spellCheck={false}
+                aria-label="Pasta de aulas"
+                onBlur={(e) => {
+                  const pasta = e.target.value.trim();
+                  if (pasta && pasta !== pastaAulas) {
+                    onChangePasta(pasta);
+                  }
+                }}
+              />
+            </label>
+          )}
         </div>
       )}
     </div>

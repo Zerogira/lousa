@@ -34,6 +34,10 @@ import {
 import polyfill from "@excalidraw/excalidraw/polyfill";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadFromBlob } from "@excalidraw/excalidraw/data/blob";
+import {
+  loadFromJSON,
+  serializeAsJSON,
+} from "@excalidraw/excalidraw/data/json";
 import { useCallbackRefState } from "@excalidraw/excalidraw/hooks/useCallbackRefState";
 import { t } from "@excalidraw/excalidraw/i18n";
 
@@ -139,9 +143,18 @@ import {
   sincronizarConfigDoServidor,
 } from "./lousa/config";
 import { AulasMenu } from "./lousa/AulasMenu";
+import { TelaInicial } from "./lousa/TelaInicial";
 import { NavegadorEditor } from "./lousa/NavegadorEditor";
 
 import { loadAulaFromUrl } from "./lousa/loadAula";
+import {
+  abrirPastaNoSistema,
+  registrarRecente,
+  salvarAulaNoDisco,
+  salvarPastaAulas,
+  buscarEstadoLocal,
+  PASTA_PADRAO,
+} from "./lousa/pastaAulas";
 import {
   centroDaTela,
   indicePassoAtual,
@@ -299,6 +312,7 @@ const initializeScene = async (opts: {
     }
   } else if (aula) {
     try {
+      registrarRecente(aula);
       const data = await loadAulaFromUrl(aula);
       return { scene: data, isExternalScene: false };
     } catch (error: any) {
@@ -424,6 +438,29 @@ const ExcalidrawWrapper = () => {
   const [lousaConfig, setLousaConfig] = useState<LousaConfig>(() =>
     resolverLousaConfig(),
   );
+  const [mostrarInicio, setMostrarInicio] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("aula") || params.get("id")) {
+      return false;
+    }
+    if (
+      isPresentationLink(window.location.href) ||
+      isCollaborationLink(window.location.href)
+    ) {
+      return false;
+    }
+    const hash = window.location.hash;
+    return !hash.startsWith("#json=") && !hash.startsWith("#url=");
+  });
+  const [pastaAulas, setPastaAulas] = useState(PASTA_PADRAO);
+
+  useEffect(() => {
+    buscarEstadoLocal()
+      .then((estado) => setPastaAulas(estado.pastaAulas))
+      .catch(() => {
+        // a pasta padrão vale até o serviço local responder
+      });
+  }, []);
 
   const handleChangeConfig = useCallback(
     (patch: Partial<LousaConfig>) => {
@@ -500,6 +537,8 @@ const ExcalidrawWrapper = () => {
           excalidrawAPI.scrollToContent(data.elements, { fitToContent: true });
         }
         setCurrentAula(aula.path);
+        registrarRecente(aula.path);
+        setMostrarInicio(false);
         window.history.replaceState(
           {},
           APP_NAME,
@@ -515,6 +554,113 @@ const ExcalidrawWrapper = () => {
     },
     [excalidrawAPI],
   );
+
+  const handleAbrirArquivo = useCallback(async () => {
+    if (!excalidrawAPI) {
+      return;
+    }
+    try {
+      const data = await loadFromJSON(
+        excalidrawAPI.getAppState(),
+        excalidrawAPI.getSceneElementsIncludingDeleted(),
+      );
+      if (data.files) {
+        excalidrawAPI.addFiles(Object.values(data.files));
+      }
+      const restored = restore(data, null, null, { repairBindings: true });
+      const nextCfg = resolverLousaConfig(restored.elements);
+      setLousaConfig(nextCfg);
+      excalidrawAPI.updateScene({
+        ...restored,
+        appState: {
+          ...restored.appState,
+          frameRendering: {
+            ...excalidrawAPI.getAppState().frameRendering,
+            ...restored.appState.frameRendering,
+            name: nextCfg.bordaEditor,
+            outline: nextCfg.bordaEditor,
+          },
+        },
+        captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+      });
+      if (restored.elements?.length) {
+        excalidrawAPI.scrollToContent(restored.elements, {
+          fitToContent: true,
+        });
+      }
+      setCurrentAula(null);
+      setMostrarInicio(false);
+      window.history.replaceState({}, APP_NAME, window.location.pathname);
+    } catch (error: any) {
+      if (error?.name === "AbortError") {
+        return;
+      }
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível abrir a aula.",
+      );
+    }
+  }, [excalidrawAPI]);
+
+  const handleAbrirPasta = useCallback(async () => {
+    try {
+      await abrirPastaNoSistema();
+    } catch (error: any) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível abrir a pasta de aulas.",
+      );
+    }
+  }, []);
+
+  const handleNovoQuadro = useCallback(() => {
+    if (!excalidrawAPI) {
+      return;
+    }
+    excalidrawAPI.updateScene({
+      elements: [],
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+    setCurrentAula(null);
+    setMostrarInicio(false);
+    window.history.replaceState({}, APP_NAME, window.location.pathname);
+  }, [excalidrawAPI]);
+
+  const handleSalvarComo = useCallback(async () => {
+    if (!excalidrawAPI) {
+      return;
+    }
+    const nome = window.prompt(
+      "Nome do arquivo",
+      currentAula || "aula.excalidraw",
+    );
+    if (!nome) {
+      return;
+    }
+    try {
+      const conteudo = serializeAsJSON(
+        excalidrawAPI.getSceneElements(),
+        excalidrawAPI.getAppState(),
+        excalidrawAPI.getFiles(),
+        "local",
+      );
+      const salvo = await salvarAulaNoDisco(nome, conteudo);
+      setCurrentAula(salvo.path);
+      window.history.replaceState(
+        {},
+        APP_NAME,
+        `?aula=${encodeURIComponent(salvo.path)}`,
+      );
+    } catch (error: any) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível salvar a aula.",
+      );
+    }
+  }, [currentAula, excalidrawAPI]);
 
   const handleNovoPasso = useCallback(() => {
     if (!excalidrawAPI) {
@@ -1270,9 +1416,25 @@ const ExcalidrawWrapper = () => {
         onSlideFinal={handleSlideFinal}
         onToggleFluxo={handleToggleFluxo}
         onApresentarOutraGuia={apresentarEmOutraGuia}
+        onSalvarComo={handleSalvarComo}
+        pastaAulas={pastaAulas}
+        onChangePasta={(pasta) => {
+          setPastaAulas(pasta);
+          salvarPastaAulas(pasta);
+        }}
         config={lousaConfig}
         onChangeConfig={handleChangeConfig}
       />
+      {mostrarInicio && (
+        <TelaInicial
+          onAbrirAula={handleAbrirArquivo}
+          onAbrirPasta={handleAbrirPasta}
+          onNovoQuadro={handleNovoQuadro}
+          onAbrirRecente={handleSelectAula}
+          onDispensar={() => setMostrarInicio(false)}
+          pronta={!!excalidrawAPI}
+        />
+      )}
       <Excalidraw
         excalidrawAPI={excalidrawRefCallback}
         onChange={onChange}

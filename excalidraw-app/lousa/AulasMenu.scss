@@ -224,6 +224,17 @@
     opacity: 0.9;
   }
 
+  &__input {
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(233, 236, 239, 0.14);
+    background: rgba(233, 236, 239, 0.05);
+    color: inherit;
+    font: inherit;
+    font-size: 12px;
+  }
+
   &__check {
     accent-color: #69db7c;
     width: 15px;
