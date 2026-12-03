@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import clsx from "clsx";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { CaptureUpdateAction } from "@excalidraw/excalidraw";
+import { ToolButton } from "@excalidraw/excalidraw/components/ToolButton";
 
 import type { ExcalidrawElement } from "@excalidraw/element/types";
 import type {
@@ -22,8 +24,26 @@ import "./AnimacaoPainel.scss";
 
 import type { AnimacaoPeca, EntradaPeca, FluxoSentido } from "./animacaoPeca";
 
+const iconeAnimacao = (
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
+    <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
+  </svg>
+);
+
 /**
- * Botão "Animação" na barra da Lousa (ao lado de Aulas, Configurações e ?).
+ * Botão "Animação" na barra de ferramentas do Excalidraw (vertical, antes de
+ * "mais ferramentas"), via a prop renderToolbarExtra.
  * Abre um menu com o mesmo visual dos outros; desabilitado sem peça
  * selecionada. Fecha com Esc, clique fora ou quando a seleção some.
  */
@@ -65,6 +85,25 @@ export const AnimacaoMenu = ({
     }
   }, [habilitado]);
 
+  // Abre ao lado da barra e do painel de propriedades (sem cobri-lo),
+  // alinhado por baixo com o botão e crescendo para cima.
+  const [posicao, setPosicao] = useState<React.CSSProperties>({});
+  useLayoutEffect(() => {
+    if (!open || !containerRef.current) {
+      return;
+    }
+    const botao = containerRef.current.getBoundingClientRect();
+    const propriedades = document
+      .querySelector(".App-menu__left")
+      ?.getBoundingClientRect();
+    const esquerda = Math.max(botao.right, propriedades?.right ?? 0) + 10;
+    setPosicao({
+      left: esquerda,
+      bottom: Math.max(8, window.innerHeight - botao.bottom),
+      maxHeight: Math.max(200, botao.bottom - 16),
+    });
+  }, [open, pecas]);
+
   useEffect(() => {
     if (!open) {
       return;
@@ -92,39 +131,28 @@ export const AnimacaoMenu = ({
   }, [open]);
 
   return (
-    <div ref={containerRef} className="lousa-config lousa-animacao-menu">
-      <button
+    <div ref={containerRef} className="lousa-animacao-menu">
+      <ToolButton
         type="button"
-        className="lousa-aulas__trigger lousa-config__trigger"
-        aria-label="Animação"
+        className={clsx("Shape", "lousa-animacao-menu__botao", {
+          "is-open": open,
+        })}
+        icon={iconeAnimacao}
         title={
           habilitado ? "Animação" : "Animação (selecione uma ou mais peças)"
         }
-        aria-expanded={open}
-        aria-haspopup="dialog"
+        aria-label="Animação"
+        data-testid="toolbar-lousa-animacao"
+        selected={open}
         disabled={!habilitado}
         onClick={() => setOpen((v) => !v)}
-      >
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
-          <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
-        </svg>
-      </button>
+      />
       {open && habilitado && (
         <div
-          className="lousa-config__panel lousa-animacao"
+          className="lousa-config__panel lousa-animacao lousa-animacao-menu__painel"
           role="dialog"
           aria-label="Animação das peças selecionadas"
+          style={posicao}
         >
           <AnimacaoCampos
             excalidrawAPI={excalidrawAPI}

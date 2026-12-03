@@ -81,7 +81,20 @@
   }
 }
 
-.lousa-animacao-menu .lousa-config__trigger:disabled {
-  opacity: 0.4;
+.lousa-animacao-menu .ToolIcon_type_button:disabled {
+  opacity: 0.35;
   cursor: not-allowed;
+}
+
+// Na barra de ferramentas vertical: o menu abre ao lado da barra.
+.lousa-animacao-menu {
+  position: relative;
+  display: flex;
+
+  &__painel.lousa-config__panel {
+    position: fixed;
+    top: auto;
+    z-index: 1001;
+    text-align: left;
+  }
 }

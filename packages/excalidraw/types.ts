@@ -566,6 +566,8 @@ export interface ExcalidrawProps {
     /** excludes the duplicated elements */
     prevElements: readonly ExcalidrawElement[],
   ) => ExcalidrawElement[] | void;
+  /** Botões extras no fim da barra de ferramentas (ex.: Animação da Lousa). */
+  renderToolbarExtra?: () => JSX.Element | null;
   renderTopRightUI?: (
     isMobile: boolean,
     appState: UIAppState,

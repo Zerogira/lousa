@@ -1345,6 +1345,21 @@ const ExcalidrawWrapper = () => {
   // browsers generally prevent infinite self-embedding, there are
   // cases where it still happens, and while we disallow self-embedding
   // by not whitelisting our own origin, this serves as an additional guard
+  // Botão Animação na barra de ferramentas vertical (antes de "mais ferramentas").
+  const renderToolbarExtra = useCallback(
+    () =>
+      excalidrawAPI && !mostrarInicio && !apresentacao ? (
+        <AnimacaoMenu
+          excalidrawAPI={excalidrawAPI}
+          onVisualizar={() => {
+            // reusa a apresentação a partir do passo atual
+            window.location.hash = `#presentation=${passoAtualNoEditor()}`;
+          }}
+        />
+      ) : null,
+    [excalidrawAPI, mostrarInicio, apresentacao, passoAtualNoEditor],
+  );
+
   if (isSelfEmbedding) {
     return (
       <div
@@ -1425,19 +1440,6 @@ const ExcalidrawWrapper = () => {
         }}
         config={lousaConfig}
         onChangeConfig={handleChangeConfig}
-        extraBar={
-          excalidrawAPI &&
-          !mostrarInicio &&
-          !apresentacao && (
-            <AnimacaoMenu
-              excalidrawAPI={excalidrawAPI}
-              onVisualizar={() => {
-                // reusa a apresentação a partir do passo atual
-                window.location.hash = `#presentation=${passoAtualNoEditor()}`;
-              }}
-            />
-          )
-        }
       />
       {mostrarInicio && (
         <TelaInicial
@@ -1494,6 +1496,7 @@ const ExcalidrawWrapper = () => {
         handleKeyboardGlobally={true}
         autoFocus={true}
         theme={editorTheme}
+        renderToolbarExtra={renderToolbarExtra}
         renderTopRightUI={(isMobile) => {
           if (isMobile || !collabAPI || isCollabDisabled) {
             return null;

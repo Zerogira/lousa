@@ -360,6 +360,7 @@ export const ShapesSwitcher = ({
           />
         );
       })}
+      {app.props.renderToolbarExtra?.()}
       <div className="App-toolbar__divider" />
 
       <DropdownMenu open={isExtraToolsMenuOpen}>

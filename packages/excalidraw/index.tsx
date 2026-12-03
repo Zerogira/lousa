@@ -29,6 +29,7 @@ const ExcalidrawBase = (props: ExcalidrawProps) => {
     isCollaborating = false,
     onPointerUpdate,
     renderTopRightUI,
+    renderToolbarExtra,
     langCode = defaultLang.code,
     viewModeEnabled,
     presentationModeEnabled,
@@ -122,6 +123,7 @@ const ExcalidrawBase = (props: ExcalidrawProps) => {
           isCollaborating={isCollaborating}
           onPointerUpdate={onPointerUpdate}
           renderTopRightUI={renderTopRightUI}
+          renderToolbarExtra={renderToolbarExtra}
           langCode={langCode}
           presentationModeEnabled={presentationModeEnabled}
           viewModeEnabled={viewModeEnabled}

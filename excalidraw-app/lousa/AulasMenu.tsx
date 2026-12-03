@@ -25,8 +25,6 @@ interface AulasMenuProps {
   onChangePasta?: (pasta: string) => void;
   config?: LousaConfig;
   onChangeConfig?: (patch: Partial<LousaConfig>) => void;
-  /** Botões extras na mesma barra (ex.: menu Animação). */
-  extraBar?: React.ReactNode;
 }
 
 export const AulasMenu = ({
@@ -45,7 +43,6 @@ export const AulasMenu = ({
   onChangePasta,
   config,
   onChangeConfig,
-  extraBar,
 }: AulasMenuProps) => {
   const [open, setOpen] = useState(false);
   const [aulas, setAulas] = useState<AulaInfo[]>([]);
@@ -140,7 +137,6 @@ export const AulasMenu = ({
           />
         )}
         {!compact && <AjudaMenu onAbrirTutorial={onSelectAula} />}
-        {!compact && extraBar}
       </div>
 
       {open && (
