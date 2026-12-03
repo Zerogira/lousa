@@ -151,10 +151,21 @@ Lista vertical de itens em que o item ligado ao passo atual (`ativo`, índice `1
 }
 ```
 
+Para transformar o `seletor` em **navegador clicável** dentro do slide:
+- No passo: `"navegador": true` (ou `"navegador": "aula"` para listar as seções).
+- Na peça `seletor`: `"navegador": "secao"` ou `"navegador": "aula"`. Cada item recebe `customData.irPara` apontando para a moldura de destino e fica clicável na apresentação.
+
 ### Pulso e câmera por passo (`pulso`, `camera`)
 
 - Em qualquer peça: `"pulso": true` (ou `{"cor": "#69db7c", "velocidade": 1}`) cria um pulso suave contínuo para chamar atenção.
 - Em um passo: `"camera": {"peca": "ia"}` (ou `{"foco": true}` ou `{"x": 100, "y": 100, "width": 600, "height": 400}`) aproxima a câmera suavemente naquela região.
+
+### Tela inicial e slide final (`capa`, `encerramento`)
+
+Por padrão, o gerador cria uma tela inicial (`Início > Capa`) antes da primeira seção e um slide final (`Encerramento > Fim`) após a última. Para personalizar ou desativar:
+
+- `"capa": false` ou `"capa": { "titulo": "...", "subtitulo": "...", "rodape": "..." }`
+- `"encerramento": false` ou `"encerramento": { "titulo": "Obrigado!", "mensagem": "...", "rodape": "..." }`
 
 ## Exemplo completo
 

@@ -380,3 +380,147 @@ export const alternarFluxoNasSetas = (
     enabled: nextEnabled,
   };
 };
+
+/**
+ * Cria uma moldura de tela inicial (capa) antes do primeiro passo.
+ */
+export const criarTelaInicial = (
+  elements: readonly ExcalidrawElement[],
+  titulo = "Título da aula",
+  subtitulo = "Subtítulo ou resumo da aula",
+): BlocoResult => {
+  const frames = getOrderedFrames(elements);
+  const firstFrame = frames[0];
+  const x = firstFrame ? firstFrame.x : 0;
+  const y = firstFrame ? firstFrame.y - FRAME_HEIGHT - FRAME_GAP : 0;
+
+  const newFrame = newFrameElement({
+    x,
+    y,
+    width: FRAME_WIDTH,
+    height: FRAME_HEIGHT,
+    name: "Início > Capa",
+    customData: { icone: "▶" },
+  });
+
+  const titleEl = newTextElement({
+    x: x + FRAME_WIDTH / 2 - 260,
+    y: y + 250,
+    text: titulo,
+    fontSize: 56,
+    fontFamily: EXCALIFONT,
+    textAlign: "center",
+    strokeColor: LOUSA_CHALK,
+    frameId: newFrame.id,
+    customData: { name: "capa-titulo" },
+  });
+  const subEl = newTextElement({
+    x: x + FRAME_WIDTH / 2 - 220,
+    y: y + 345,
+    text: subtitulo,
+    fontSize: 24,
+    fontFamily: EXCALIFONT,
+    textAlign: "center",
+    strokeColor: "#adb5bd",
+    frameId: newFrame.id,
+    customData: { name: "capa-subtitulo" },
+  });
+
+  const lineW = 520;
+  const lineX = x + (FRAME_WIDTH - lineW) / 2;
+  const lineY = y + 425;
+  const segCount = 9;
+  const segW = lineW / segCount;
+  const lines = Array.from({ length: segCount }, (_, i) =>
+    newLinearElement({
+      type: "line",
+      x: lineX + i * segW,
+      y: lineY,
+      points: [[0, 0] as LocalPoint, [segW, 0] as LocalPoint],
+      strokeColor: LOUSA_GREEN,
+      strokeWidth: 4,
+      opacity: Math.max(5, Math.round(100 - (95 * i) / (segCount - 1))),
+      frameId: newFrame.id,
+      customData: { name: `capa-linha-${i + 1}` },
+    }),
+  );
+
+  const hintEl = newTextElement({
+    x: x + FRAME_WIDTH / 2 - 90,
+    y: y + 760,
+    text: "→ para começar",
+    fontSize: 18,
+    fontFamily: EXCALIFONT,
+    textAlign: "center",
+    strokeColor: "#adb5bd",
+    frameId: newFrame.id,
+    customData: { name: "capa-dica" },
+  });
+
+  return {
+    elements: [newFrame, titleEl, subEl, ...lines, hintEl, ...elements],
+    newFrame,
+  };
+};
+
+/**
+ * Cria uma moldura de slide final (encerramento) após o último passo.
+ */
+export const criarSlideFinal = (
+  elements: readonly ExcalidrawElement[],
+  titulo = "Obrigado!",
+  mensagem = "Fim da apresentação",
+): BlocoResult => {
+  const frames = getOrderedFrames(elements);
+  const lastFrame = frames[frames.length - 1];
+  const x = lastFrame ? lastFrame.x : 0;
+  const y = lastFrame ? lastFrame.y + lastFrame.height + FRAME_GAP : 0;
+
+  const newFrame = newFrameElement({
+    x,
+    y,
+    width: FRAME_WIDTH,
+    height: FRAME_HEIGHT,
+    name: "Encerramento > Fim",
+    customData: { icone: "✓" },
+  });
+
+  const titleEl = newTextElement({
+    x: x + FRAME_WIDTH / 2 - 160,
+    y: y + 290,
+    text: titulo,
+    fontSize: 64,
+    fontFamily: EXCALIFONT,
+    textAlign: "center",
+    strokeColor: LOUSA_GREEN,
+    frameId: newFrame.id,
+    customData: { name: "fim-titulo" },
+  });
+  const msgEl = newTextElement({
+    x: x + FRAME_WIDTH / 2 - 150,
+    y: y + 410,
+    text: mensagem,
+    fontSize: 26,
+    fontFamily: EXCALIFONT,
+    textAlign: "center",
+    strokeColor: LOUSA_CHALK,
+    frameId: newFrame.id,
+    customData: { name: "fim-msg" },
+  });
+  const hintEl = newTextElement({
+    x: x + FRAME_WIDTH / 2 - 180,
+    y: y + 760,
+    text: "← para voltar · Home para reiniciar",
+    fontSize: 18,
+    fontFamily: EXCALIFONT,
+    textAlign: "center",
+    strokeColor: "#adb5bd",
+    frameId: newFrame.id,
+    customData: { name: "fim-dica" },
+  });
+
+  return {
+    elements: [...elements, newFrame, titleEl, msgEl, hintEl],
+    newFrame,
+  };
+};

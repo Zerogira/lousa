@@ -456,6 +456,19 @@ def build_piece(
                 color=cor_ativa if is_active else CORES["suave"],
             )
             txt["opacity"] = 100 if is_active else 40
+            if isinstance(item, dict) and item.get("irParaKey") is not None:
+                hit = b.box(
+                    f"{pid}-hit-{i}",
+                    x + 10,
+                    iy,
+                    max(20.0, w - 20),
+                    row_h,
+                    stroke="transparent",
+                    bg="transparent",
+                )
+                hit["_ir_para_key"] = list(item["irParaKey"])
+                txt["_ir_para_key"] = list(item["irParaKey"])
+                els.append(hit)
             els.extend([dot, txt])
         return els
 
@@ -561,6 +574,144 @@ def build_section_header(
     return [icon_el, num_el, title_el, *lines]
 
 
+def build_cover_slide(
+    b: Builder,
+    titulo: str,
+    subtitulo: str | None,
+    secoes: list[dict[str, Any]],
+    capa_cfg: Any,
+) -> list[dict[str, Any]]:
+    cfg = capa_cfg if isinstance(capa_cfg, dict) else {}
+    cover_title = str(cfg.get("titulo") or titulo)
+    cover_sub = cfg.get("subtitulo", subtitulo)
+    hint = str(cfg.get("rodape") or "→ para começar")
+
+    els: list[dict[str, Any]] = [
+        b.text(
+            "capa-titulo",
+            cover_title,
+            W / 2,
+            250,
+            size=56,
+            color=CORES["giz"],
+            align="center",
+        ),
+    ]
+    if cover_sub:
+        els.append(
+            b.text(
+                "capa-subtitulo",
+                str(cover_sub),
+                W / 2,
+                345,
+                size=24,
+                color=CORES["suave"],
+                align="center",
+            )
+        )
+
+    line_w = 520.0
+    line_x = (W - line_w) / 2
+    line_y = 425.0
+    segments = 9
+    seg_w = line_w / segments
+    for i in range(segments):
+        opacity = round(100 - (95 * i) / (segments - 1))
+        els.append(
+            b.line(
+                f"capa-linha-{i + 1}",
+                line_x + i * seg_w,
+                line_y,
+                line_x + (i + 1) * seg_w,
+                line_y,
+                stroke=CORES["verde"],
+                opacity=max(5, opacity),
+                stroke_width=4,
+            )
+        )
+
+    sec_labels = [
+        f"{s['icone']}. {s['secao']}"
+        for s in secoes
+        if s.get("secao") and s.get("passos")
+    ]
+    if sec_labels:
+        els.append(
+            b.text(
+                "capa-secoes",
+                "   ·   ".join(sec_labels),
+                W / 2,
+                480,
+                size=22,
+                color=CORES["verde"],
+                align="center",
+            )
+        )
+
+    els.append(
+        b.text(
+            "capa-dica",
+            hint,
+            W / 2,
+            760,
+            size=18,
+            color=CORES["suave"],
+            align="center",
+        )
+    )
+    return els
+
+
+def build_closing_slide(
+    b: Builder,
+    titulo: str,
+    enc_cfg: Any,
+) -> list[dict[str, Any]]:
+    cfg = enc_cfg if isinstance(enc_cfg, dict) else {}
+    closing_title = str(cfg.get("titulo") or "Obrigado!")
+    closing_msg = str(cfg.get("mensagem") or "Fim da apresentação")
+    hint = str(cfg.get("rodape") or "← para voltar · Home para reiniciar")
+
+    return [
+        b.text(
+            "fim-titulo",
+            closing_title,
+            W / 2,
+            280,
+            size=64,
+            color=CORES["verde"],
+            align="center",
+        ),
+        b.text(
+            "fim-aula",
+            titulo,
+            W / 2,
+            390,
+            size=28,
+            color=CORES["giz"],
+            align="center",
+        ),
+        b.text(
+            "fim-msg",
+            closing_msg,
+            W / 2,
+            455,
+            size=22,
+            color=CORES["suave"],
+            align="center",
+        ),
+        b.text(
+            "fim-dica",
+            hint,
+            W / 2,
+            760,
+            size=18,
+            color=CORES["suave"],
+            align="center",
+        ),
+    ]
+
+
 def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
     b = Builder()
     titulo = str(roteiro["titulo"])
@@ -588,10 +739,15 @@ def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
     anchors: dict[str, tuple[float, float, float, float]] = {}
     anchor_names: dict[str, str] = {}
     step_states: list[tuple[str, bool, str | None, Any, Any, Any, list[dict[str, Any]]]] = []
+    step_key_to_state_idx: dict[tuple[Any, ...], int] = {}
     content_els: list[dict[str, Any]] = []
     global_idx = 0
     cur_col = 1.0
     cur_linha = 1.0
+
+    visible_secoes = [
+        (s_i, s) for s_i, s in enumerate(secoes) if s.get("passos")
+    ]
 
     for sec_idx, sec in enumerate(secoes):
         secao_nome = sec["secao"]
@@ -688,11 +844,57 @@ def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
                         list(header_els) + list(content_els),
                     )
                 )
+                state_idx = len(step_states) - 1
+                step_key_to_state_idx.setdefault(("sec", sec_idx), state_idx)
+                step_key_to_state_idx.setdefault(
+                    ("step", sec_idx, local_idx), state_idx
+                )
                 global_idx += 1
 
-            for piece_idx, peca in enumerate(passo.get("pecas", [])):
+            raw_pecas = list(passo.get("pecas", []))
+            if passo.get("navegador") and not any(
+                p.get("tipo") == "seletor" and p.get("navegador")
+                for p in raw_pecas
+            ):
+                raw_pecas.insert(
+                    0,
+                    {
+                        "tipo": "seletor",
+                        "id": "nav",
+                        "navegador": passo["navegador"],
+                    },
+                )
+
+            for piece_idx, peca in enumerate(raw_pecas):
                 peca_resolvida = dict(peca)
                 tipo = peca_resolvida.get("tipo")
+                if tipo == "seletor" and peca_resolvida.get("navegador"):
+                    nav_mode = peca_resolvida["navegador"]
+                    if nav_mode == "aula":
+                        peca_resolvida["itens"] = [
+                            {
+                                "texto": s["secao"],
+                                "irParaKey": ("sec", s_i),
+                            }
+                            for s_i, s in visible_secoes
+                        ]
+                        peca_resolvida["ativo"] = next(
+                            (
+                                idx + 1
+                                for idx, (s_i, _) in enumerate(visible_secoes)
+                                if s_i == sec_idx
+                            ),
+                            1,
+                        )
+                    else:
+                        peca_resolvida["itens"] = [
+                            {
+                                "texto": str(p["nome"]),
+                                "irParaKey": ("step", sec_idx, p_i),
+                            }
+                            for p_i, p in enumerate(passos)
+                        ]
+                        peca_resolvida["ativo"] = local_idx + 1
                 if tipo != "seta" and (
                     "col" not in peca_resolvida or "linha" not in peca_resolvida
                 ):
@@ -755,6 +957,36 @@ def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
 
     if not step_states:
         raise ValueError("O roteiro precisa ter pelo menos um passo.")
+
+    capa_cfg = roteiro.get("capa", True)
+    capa_offset = 1 if capa_cfg else 0
+    if capa_cfg:
+        step_states.insert(
+            0,
+            (
+                "Início > Capa",
+                False,
+                "▶",
+                None,
+                None,
+                None,
+                build_cover_slide(b, titulo, subtitulo, secoes, capa_cfg),
+            ),
+        )
+
+    enc_cfg = roteiro.get("encerramento", True)
+    if enc_cfg:
+        step_states.append(
+            (
+                "Encerramento > Fim",
+                False,
+                "✓",
+                None,
+                None,
+                None,
+                build_closing_slide(b, titulo, enc_cfg),
+            ),
+        )
 
     frames: list[dict[str, Any]] = []
     elements: list[dict[str, Any]] = []
@@ -831,6 +1063,17 @@ def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
                 )
 
         elements.extend(frame_els)
+
+    for el in elements:
+        ir_key = el.pop("_ir_para_key", None)
+        if isinstance(ir_key, list):
+            state_idx = step_key_to_state_idx.get(tuple(ir_key))
+            if state_idx is not None:
+                target_frame_idx = state_idx + capa_offset
+                if 0 <= target_frame_idx < len(frames):
+                    el.setdefault("customData", {})["irPara"] = frames[
+                        target_frame_idx
+                    ]["id"]
 
     return {
         "type": "excalidraw",

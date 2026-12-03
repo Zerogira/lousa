@@ -675,6 +675,34 @@
               "estilo": "tracejada"
             }
           ]
+        },
+        {
+          "nome": "Navegador clicável",
+          "remover": [
+            "sel",
+            "explica"
+          ],
+          "pecas": [
+            {
+              "tipo": "seletor",
+              "id": "sel",
+              "col": 1,
+              "linha": 1,
+              "titulo": "clique aqui",
+              "navegador": "secao"
+            },
+            {
+              "tipo": "caixa",
+              "id": "explica",
+              "col": 2,
+              "linha": 1,
+              "texto": "Novo: seletor como navegador clicável!\nPasse o mouse e clique em qualquer item à esquerda\npara pular direto para o passo.",
+              "cor": "verde",
+              "largura": 3,
+              "estilo": "tracejada",
+              "pulso": true
+            }
+          ]
         }
       ]
     },

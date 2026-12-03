@@ -153,6 +153,8 @@ import {
   criarNovaSecao,
   criarNovoPasso,
   criarNovoPassoComFoco,
+  criarSlideFinal,
+  criarTelaInicial,
 } from "./lousa/novoBloco";
 import { getPreferredLanguage } from "./app-language/language-detector";
 import { useAppLangCode } from "./app-language/language-state";
@@ -564,6 +566,46 @@ const ExcalidrawWrapper = () => {
     const res = criarNovoPassoComFoco(
       excalidrawAPI.getSceneElementsIncludingDeleted(),
       appState.selectedElementIds,
+    );
+    excalidrawAPI.updateScene({
+      elements: res.elements,
+      appState: {
+        selectedElementIds: { [res.newFrame.id]: true },
+      },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+    excalidrawAPI.scrollToContent(res.newFrame, {
+      fitToContent: true,
+      animate: true,
+    });
+  }, [excalidrawAPI]);
+
+  const handleTelaInicial = useCallback(() => {
+    if (!excalidrawAPI) {
+      return;
+    }
+    const res = criarTelaInicial(
+      excalidrawAPI.getSceneElementsIncludingDeleted(),
+    );
+    excalidrawAPI.updateScene({
+      elements: res.elements,
+      appState: {
+        selectedElementIds: { [res.newFrame.id]: true },
+      },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+    excalidrawAPI.scrollToContent(res.newFrame, {
+      fitToContent: true,
+      animate: true,
+    });
+  }, [excalidrawAPI]);
+
+  const handleSlideFinal = useCallback(() => {
+    if (!excalidrawAPI) {
+      return;
+    }
+    const res = criarSlideFinal(
+      excalidrawAPI.getSceneElementsIncludingDeleted(),
     );
     excalidrawAPI.updateScene({
       elements: res.elements,
@@ -1224,6 +1266,8 @@ const ExcalidrawWrapper = () => {
         onNovoPasso={handleNovoPasso}
         onNovoPassoComFoco={handleNovoPassoComFoco}
         onNovaSecao={handleNovaSecao}
+        onTelaInicial={handleTelaInicial}
+        onSlideFinal={handleSlideFinal}
         onToggleFluxo={handleToggleFluxo}
         onApresentarOutraGuia={apresentarEmOutraGuia}
         config={lousaConfig}

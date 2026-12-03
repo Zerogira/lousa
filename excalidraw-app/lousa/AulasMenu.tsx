@@ -15,6 +15,8 @@ interface AulasMenuProps {
   onNovoPasso?: () => void;
   onNovoPassoComFoco?: () => void;
   onNovaSecao?: () => void;
+  onTelaInicial?: () => void;
+  onSlideFinal?: () => void;
   onToggleFluxo?: () => void;
   onApresentarOutraGuia?: () => void;
   config?: LousaConfig;
@@ -28,6 +30,8 @@ export const AulasMenu = ({
   onNovoPasso,
   onNovoPassoComFoco,
   onNovaSecao,
+  onTelaInicial,
+  onSlideFinal,
   onToggleFluxo,
   onApresentarOutraGuia,
   config,
@@ -135,6 +139,8 @@ export const AulasMenu = ({
             (onNovoPasso ||
               onNovoPassoComFoco ||
               onNovaSecao ||
+              onTelaInicial ||
+              onSlideFinal ||
               onToggleFluxo ||
               onApresentarOutraGuia) && (
               <div className="lousa-aulas__actions">
@@ -175,6 +181,30 @@ export const AulasMenu = ({
                   >
                     <span>+ Nova seção</span>
                     <kbd className="lousa-aulas__kbd">Alt+Shift+S</kbd>
+                  </button>
+                )}
+                {onTelaInicial && (
+                  <button
+                    type="button"
+                    className="lousa-aulas__action"
+                    onClick={() => {
+                      setOpen(false);
+                      onTelaInicial();
+                    }}
+                  >
+                    <span>+ Tela inicial</span>
+                  </button>
+                )}
+                {onSlideFinal && (
+                  <button
+                    type="button"
+                    className="lousa-aulas__action"
+                    onClick={() => {
+                      setOpen(false);
+                      onSlideFinal();
+                    }}
+                  >
+                    <span>+ Slide final</span>
                   </button>
                 )}
                 {onToggleFluxo && (

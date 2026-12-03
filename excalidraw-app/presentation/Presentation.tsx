@@ -48,6 +48,7 @@ import {
   estadoNoInstante,
   resolverVelocidade,
 } from "./linhaDoTempo";
+import { encontrarAlvoNavegacao } from "./navegadorSlide";
 
 import "./Presentation.scss";
 
@@ -209,6 +210,8 @@ export function PresentationScene(props: {
   const [estiloCaneta, setEstiloCaneta] = useState<EstiloCaneta>("giz");
   const [corCaneta, setCorCaneta] = useState<string>(CORES_CANETA[0].hex);
   const [showStyleMenu, setShowStyleMenu] = useState(false);
+  const [isHoveringNavTarget, setIsHoveringNavTarget] = useState(false);
+  const lastNavMoveTsRef = useRef(0);
   const ferramentaRef = useRef(ferramenta);
   ferramentaRef.current = ferramenta;
   const showStyleMenuRef = useRef(showStyleMenu);
@@ -1591,9 +1594,109 @@ export function PresentationScene(props: {
       style={{ background: appState.viewBackgroundColor }}
     >
       {/* Used for navigating slides using the mouse */}
-      <div className="presentation-overlays">
-        <div className="presentation-overlay" onClick={prevSlide}></div>
-        <div className="presentation-overlay" onClick={nextSlide}></div>
+      <div
+        className={`presentation-overlays${
+          isHoveringNavTarget ? " is-nav-hover" : ""
+        }`}
+        onPointerMove={(e) => {
+          if (ferramenta !== "apontar" || fullBoard || !excalidrawAPI) {
+            if (isHoveringNavTarget) {
+              setIsHoveringNavTarget(false);
+            }
+            return;
+          }
+          const now = performance.now();
+          if (now - lastNavMoveTsRef.current < 40) {
+            return;
+          }
+          lastNavMoveTsRef.current = now;
+          const container = presentationSceneDiv.current;
+          if (!container) {
+            return;
+          }
+          const rect = container.getBoundingClientRect();
+          const st = excalidrawAPI.getAppState();
+          const scenePt = telaParaCena(
+            e.clientX - rect.left,
+            e.clientY - rect.top,
+            {
+              scrollX: st.scrollX,
+              scrollY: st.scrollY,
+              zoom: st.zoom.value,
+            },
+          );
+          const hit = encontrarAlvoNavegacao(
+            excalidrawAPI.getSceneElements(),
+            frames,
+            scenePt.x,
+            scenePt.y,
+          );
+          setIsHoveringNavTarget(hit !== null);
+        }}
+        onPointerLeave={() => {
+          if (isHoveringNavTarget) {
+            setIsHoveringNavTarget(false);
+          }
+        }}
+      >
+        <div
+          className="presentation-overlay"
+          onClick={(e) => {
+            if (!fullBoard && excalidrawAPI && presentationSceneDiv.current) {
+              const rect = presentationSceneDiv.current.getBoundingClientRect();
+              const st = excalidrawAPI.getAppState();
+              const scenePt = telaParaCena(
+                e.clientX - rect.left,
+                e.clientY - rect.top,
+                {
+                  scrollX: st.scrollX,
+                  scrollY: st.scrollY,
+                  zoom: st.zoom.value,
+                },
+              );
+              const hit = encontrarAlvoNavegacao(
+                excalidrawAPI.getSceneElements(),
+                frames,
+                scenePt.x,
+                scenePt.y,
+              );
+              if (hit) {
+                goToSlide(hit.frameIndex);
+                return;
+              }
+            }
+            prevSlide();
+          }}
+        ></div>
+        <div
+          className="presentation-overlay"
+          onClick={(e) => {
+            if (!fullBoard && excalidrawAPI && presentationSceneDiv.current) {
+              const rect = presentationSceneDiv.current.getBoundingClientRect();
+              const st = excalidrawAPI.getAppState();
+              const scenePt = telaParaCena(
+                e.clientX - rect.left,
+                e.clientY - rect.top,
+                {
+                  scrollX: st.scrollX,
+                  scrollY: st.scrollY,
+                  zoom: st.zoom.value,
+                },
+              );
+              const hit = encontrarAlvoNavegacao(
+                excalidrawAPI.getSceneElements(),
+                frames,
+                scenePt.x,
+                scenePt.y,
+              );
+              if (hit) {
+                goToSlide(hit.frameIndex);
+                return;
+              }
+            }
+            nextSlide();
+          }}
+        ></div>
       </div>
 
       <div

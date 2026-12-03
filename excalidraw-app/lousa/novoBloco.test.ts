@@ -5,6 +5,8 @@ import {
   criarNovaSecao,
   criarNovoPasso,
   criarNovoPassoComFoco,
+  criarSlideFinal,
+  criarTelaInicial,
   FRAME_GAP,
   FRAME_HEIGHT,
   getOrderedFrames,
@@ -148,5 +150,15 @@ describe("novoBloco", () => {
     expect(novoIaBox?.customData?.foco).toBe(true);
     expect(novoIaT?.customData?.foco).toBe(true);
     expect(novoOutro?.customData?.foco).toBeUndefined();
+  });
+
+  it("criarTelaInicial e criarSlideFinal inserem capa antes e encerramento depois", () => {
+    const s1 = criarNovaSecao([]);
+    const comCapa = criarTelaInicial(s1.elements, "Minha Aula", "Resumo");
+    const comFim = criarSlideFinal(comCapa.elements, "Obrigado!");
+    const ordered = getOrderedFrames(comFim.elements);
+    expect(ordered).toHaveLength(3);
+    expect(ordered[0].name).toBe("Início > Capa");
+    expect(ordered[2].name).toBe("Encerramento > Fim");
   });
 });

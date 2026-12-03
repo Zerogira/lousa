@@ -346,6 +346,11 @@
   }
 }
 
+.presentation-overlays.is-nav-hover,
+.presentation-overlays.is-nav-hover .presentation-overlay {
+  cursor: pointer;
+}
+
 .lousa-rec-btn {
   display: inline-flex;
   align-items: center;

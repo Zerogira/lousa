@@ -131,11 +131,13 @@ describe("buildSections", () => {
       .sort((a: any, b: any) => a.y - b.y);
 
     const sections = buildSections(frames);
-    expect(sections).toHaveLength(3);
+    expect(sections).toHaveLength(5);
     expect(sections.map((s) => s.titulo)).toEqual([
+      "Início",
       "A ideia",
       "Como funciona",
       "Qualidade e foco",
+      "Encerramento",
     ]);
   });
 
