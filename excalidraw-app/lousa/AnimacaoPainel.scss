@@ -1,21 +1,9 @@
 @import "./lousa-vars";
 
+// O conteúdo fica dentro do painel padrão dos menus (.lousa-config__panel).
 .lousa-animacao {
-  position: fixed;
-  top: 220px;
-  left: 16px;
-  z-index: 8;
-  width: 220px;
-  padding: 10px;
-  border-radius: 10px;
-  border: 1px solid $lousa-border;
-  background: $lousa-panel;
-  color: $lousa-chalk;
-  font-family: $lousa-font;
-  backdrop-filter: blur(6px);
-  display: flex;
-  flex-direction: column;
   gap: 8px;
+  font-family: $lousa-font;
 
   &__titulo {
     font-size: 13px;
@@ -91,4 +79,9 @@
     font-size: 13px;
     cursor: pointer;
   }
+}
+
+.lousa-animacao-menu .lousa-config__trigger:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }

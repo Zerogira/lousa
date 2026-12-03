@@ -1,9 +1,11 @@
 import { newElement, newLinearElement } from "@excalidraw/element";
 
 import {
+  animacaoDisponivel,
   aplicarAnimacaoNasPecas,
   gravarAnimacaoPeca,
   lerAnimacaoPeca,
+  pecasSelecionadas,
 } from "./animacaoPeca";
 
 describe("animacaoPeca", () => {
@@ -138,5 +140,30 @@ describe("animacaoPeca", () => {
     );
     expect(next[0].customData?.anim).toEqual({ entrada: "surgir", ordem: 1 });
     expect(next[1].customData?.anim).toBeUndefined();
+  });
+
+  it("menu Animação só fica disponível com peça selecionada (não moldura)", () => {
+    const card = newElement({
+      type: "rectangle",
+      x: 0,
+      y: 0,
+      width: 120,
+      height: 80,
+    });
+    const moldura = newElement({
+      type: "frame" as any,
+      x: 0,
+      y: 0,
+      width: 400,
+      height: 300,
+    });
+    const elementos = [card, moldura];
+    expect(animacaoDisponivel(pecasSelecionadas(elementos, {}))).toBe(false);
+    expect(
+      animacaoDisponivel(pecasSelecionadas(elementos, { [moldura.id]: true })),
+    ).toBe(false);
+    expect(
+      animacaoDisponivel(pecasSelecionadas(elementos, { [card.id]: true })),
+    ).toBe(true);
   });
 });

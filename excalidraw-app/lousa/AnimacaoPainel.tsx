@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { CaptureUpdateAction } from "@excalidraw/excalidraw";
 
@@ -12,6 +12,7 @@ import {
   ENTRADA_OPCOES,
   SENTIDO_OPCOES,
   aplicarAnimacaoNasPecas,
+  animacaoDisponivel,
   ehSeta,
   lerAnimacaoPeca,
   pecasSelecionadas,
@@ -21,7 +22,12 @@ import "./AnimacaoPainel.scss";
 
 import type { AnimacaoPeca, EntradaPeca, FluxoSentido } from "./animacaoPeca";
 
-export const AnimacaoPainel = ({
+/**
+ * Botão "Animação" na barra da Lousa (ao lado de Aulas, Configurações e ?).
+ * Abre um menu com o mesmo visual dos outros; desabilitado sem peça
+ * selecionada. Fecha com Esc, clique fora ou quando a seleção some.
+ */
+export const AnimacaoMenu = ({
   excalidrawAPI,
   onVisualizar,
 }: {
@@ -29,6 +35,8 @@ export const AnimacaoPainel = ({
   onVisualizar: () => void;
 }) => {
   const [pecas, setPecas] = useState<ExcalidrawElement[]>([]);
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let raf = 0;
@@ -49,10 +57,98 @@ export const AnimacaoPainel = ({
     };
   }, [excalidrawAPI]);
 
-  if (pecas.length === 0) {
-    return null;
-  }
+  const habilitado = animacaoDisponivel(pecas);
 
+  useEffect(() => {
+    if (!habilitado) {
+      setOpen(false);
+    }
+  }, [habilitado]);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const fora = (e: PointerEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", fora, true);
+    document.addEventListener("keydown", tecla, true);
+    return () => {
+      document.removeEventListener("pointerdown", fora, true);
+      document.removeEventListener("keydown", tecla, true);
+    };
+  }, [open]);
+
+  return (
+    <div ref={containerRef} className="lousa-config lousa-animacao-menu">
+      <button
+        type="button"
+        className="lousa-aulas__trigger lousa-config__trigger"
+        aria-label="Animação"
+        title={
+          habilitado ? "Animação" : "Animação (selecione uma ou mais peças)"
+        }
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        disabled={!habilitado}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
+          <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
+        </svg>
+      </button>
+      {open && habilitado && (
+        <div
+          className="lousa-config__panel lousa-animacao"
+          role="dialog"
+          aria-label="Animação das peças selecionadas"
+        >
+          <AnimacaoCampos
+            excalidrawAPI={excalidrawAPI}
+            pecas={pecas}
+            onVisualizar={() => {
+              setOpen(false);
+              onVisualizar();
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+};
+
+const AnimacaoCampos = ({
+  excalidrawAPI,
+  pecas,
+  onVisualizar,
+}: {
+  excalidrawAPI: ExcalidrawImperativeAPI;
+  pecas: ExcalidrawElement[];
+  onVisualizar: () => void;
+}) => {
   const valores = lerAnimacaoPeca(pecas[0]);
   const mostraFluxo = pecas.every(ehSeta);
 
@@ -69,8 +165,11 @@ export const AnimacaoPainel = ({
   };
 
   return (
-    <div className="lousa-animacao" role="region" aria-label="Animação">
-      <div className="lousa-animacao__titulo">Animação</div>
+    <>
+      <div className="lousa-config__section-title">
+        Animação
+        {pecas.length > 1 ? ` (${pecas.length} peças)` : ""}
+      </div>
       <div className="lousa-animacao__label">Entrada</div>
       <div className="lousa-animacao__pills">
         {ENTRADA_OPCOES.map((op) => (
@@ -124,7 +223,7 @@ export const AnimacaoPainel = ({
       >
         Visualizar passo
       </button>
-    </div>
+    </>
   );
 };
 

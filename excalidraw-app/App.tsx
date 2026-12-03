@@ -143,7 +143,7 @@ import {
   sincronizarConfigDoServidor,
 } from "./lousa/config";
 import { AulasMenu } from "./lousa/AulasMenu";
-import { AnimacaoPainel } from "./lousa/AnimacaoPainel";
+import { AnimacaoMenu } from "./lousa/AnimacaoPainel";
 import { TelaInicial } from "./lousa/TelaInicial";
 import { NavegadorEditor } from "./lousa/NavegadorEditor";
 
@@ -1425,6 +1425,19 @@ const ExcalidrawWrapper = () => {
         }}
         config={lousaConfig}
         onChangeConfig={handleChangeConfig}
+        extraBar={
+          excalidrawAPI &&
+          !mostrarInicio &&
+          !apresentacao && (
+            <AnimacaoMenu
+              excalidrawAPI={excalidrawAPI}
+              onVisualizar={() => {
+                // reusa a apresentação a partir do passo atual
+                window.location.hash = `#presentation=${passoAtualNoEditor()}`;
+              }}
+            />
+          )
+        }
       />
       {mostrarInicio && (
         <TelaInicial
@@ -1780,15 +1793,6 @@ const ExcalidrawWrapper = () => {
           />
         )}
       </Excalidraw>
-      {excalidrawAPI && !mostrarInicio && !apresentacao && (
-        <AnimacaoPainel
-          excalidrawAPI={excalidrawAPI}
-          onVisualizar={() => {
-            // shortcut: reusa a apresentação; player no editor se o overlay atrapalhar
-            window.location.hash = `#presentation=${passoAtualNoEditor()}`;
-          }}
-        />
-      )}
       {excalidrawAPI && (
         <NavegadorEditor
           excalidrawAPI={excalidrawAPI}

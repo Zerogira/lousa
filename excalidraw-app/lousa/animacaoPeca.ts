@@ -47,6 +47,10 @@ export const pecasSelecionadas = (
       Boolean(selectedElementIds[el.id]),
   );
 
+/** O menu Animação só abre com ao menos uma peça (não moldura) selecionada. */
+export const animacaoDisponivel = (pecas: readonly ExcalidrawElement[]) =>
+  pecas.length > 0;
+
 const lerEntrada = (raw: unknown): EntradaPeca => {
   if (typeof raw === "string" && (ENTRADAS as string[]).includes(raw)) {
     return raw as EntradaPeca;
