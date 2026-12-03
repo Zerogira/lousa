@@ -49,6 +49,7 @@ import {
   resolverVelocidade,
 } from "./linhaDoTempo";
 import { encontrarAlvoNavegacao } from "./navegadorSlide";
+import { ehChromeApresentacao } from "./chromeApresentacao";
 
 import "./Presentation.scss";
 
@@ -1175,7 +1176,7 @@ export function PresentationScene(props: {
     };
 
     const handlePointerDownOrWheel = (e: MouseEvent | WheelEvent) => {
-      if ((e.target as HTMLElement | null)?.closest(".lousa-caneta-overlay")) {
+      if (ehChromeApresentacao(e.target)) {
         return;
       }
       e.stopPropagation();
@@ -1999,7 +2000,7 @@ export function PresentationScene(props: {
           title="Sair da apresentação (Esc)"
           onClick={() => onExit(frameIndexRef.current)}
         >
-          Sair
+          Sair (Esc)
         </button>
       )}
 
