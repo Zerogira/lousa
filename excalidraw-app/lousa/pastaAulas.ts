@@ -148,6 +148,21 @@ export const abrirPastaNoSistema = async (): Promise<void> => {
   }
 };
 
+export type AulaEscolhida =
+  | { cancelado: true }
+  | { path: string }
+  | { nome: string; conteudo: string };
+
+/** "Abrir Aulas": janela Abrir do Windows já na pasta de aulas (servidor local). */
+export const escolherAulaNoSistema = async (): Promise<AulaEscolhida> => {
+  const res = await fetch("/lousa/escolher-aula", { method: "POST" });
+  const dados = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(dados?.erro || "Não foi possível abrir a pasta de aulas.");
+  }
+  return dados as AulaEscolhida;
+};
+
 export const salvarAulaNoDisco = async (
   nome: string,
   conteudo: string,

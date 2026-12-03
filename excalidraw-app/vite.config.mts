@@ -206,6 +206,82 @@ const lousaAulasPlugin = (): Plugin => {
         res.end("{}");
       });
 
+      // "Abrir Aulas": a janela Abrir do Windows, já na pasta de aulas.
+      // O navegador não consegue abrir o seletor numa pasta qualquer; o
+      // servidor local consegue. Devolve o caminho relativo da aula escolhida
+      // ou, se ela estiver fora da pasta, o conteúdo do arquivo.
+      server.middlewares.use("/lousa/escolher-aula", (req, res) => {
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        if (req.method !== "POST") {
+          res.statusCode = 405;
+          res.end("{}");
+          return;
+        }
+        if (process.platform !== "win32") {
+          res.statusCode = 501;
+          res.end(JSON.stringify({ erro: "Só disponível no Windows." }));
+          return;
+        }
+        const dir = diretorioAulas();
+        const script = [
+          "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8",
+          "Add-Type -AssemblyName System.Windows.Forms",
+          "$dono = New-Object System.Windows.Forms.Form",
+          "$dono.TopMost = $true",
+          "$d = New-Object System.Windows.Forms.OpenFileDialog",
+          "$d.Title = 'Abrir aula'",
+          "$d.InitialDirectory = $env:LOUSA_PASTA_AULAS",
+          "$d.Filter = 'Aulas (*.excalidraw)|*.excalidraw;*.excalidraw.md|Todos os arquivos|*.*'",
+          "if ($d.ShowDialog($dono) -eq 'OK') { [Console]::Out.Write($d.FileName) }",
+          "$dono.Dispose()",
+        ].join("; ");
+        const filho = spawn(
+          "powershell.exe",
+          ["-NoProfile", "-STA", "-NonInteractive", "-Command", script],
+          {
+            env: { ...process.env, LOUSA_PASTA_AULAS: dir },
+            windowsHide: true,
+          },
+        );
+        let saida = "";
+        filho.stdout.on("data", (chunk: Buffer) => {
+          saida += chunk.toString("utf8");
+        });
+        filho.on("error", () => {
+          res.statusCode = 500;
+          res.end(JSON.stringify({ erro: "Não foi possível abrir a janela." }));
+        });
+        filho.on("close", () => {
+          const escolhido = saida.trim();
+          if (!escolhido) {
+            res.end(JSON.stringify({ cancelado: true }));
+            return;
+          }
+          const resolvido = path.resolve(escolhido);
+          if (caminhoDentro(dir, resolvido)) {
+            res.end(
+              JSON.stringify({
+                path: path.relative(dir, resolvido).split(path.sep).join("/"),
+              }),
+            );
+            return;
+          }
+          try {
+            res.end(
+              JSON.stringify({
+                nome: path.basename(resolvido),
+                conteudo: fs.readFileSync(resolvido, "utf8"),
+              }),
+            );
+          } catch {
+            res.statusCode = 500;
+            res.end(
+              JSON.stringify({ erro: "Não foi possível ler o arquivo." }),
+            );
+          }
+        });
+      });
+
       server.middlewares.use("/lousa/salvar", (req, res) => {
         if (req.method !== "POST") {
           res.statusCode = 405;

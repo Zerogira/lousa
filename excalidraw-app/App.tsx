@@ -149,7 +149,7 @@ import { NavegadorEditor } from "./lousa/NavegadorEditor";
 
 import { loadAulaFromUrl } from "./lousa/loadAula";
 import {
-  abrirPastaNoSistema,
+  escolherAulaNoSistema,
   registrarRecente,
   salvarAulaNoDisco,
   salvarPastaAulas,
@@ -556,15 +556,12 @@ const ExcalidrawWrapper = () => {
     [excalidrawAPI],
   );
 
-  const handleAbrirArquivo = useCallback(async () => {
-    if (!excalidrawAPI) {
-      return;
-    }
-    try {
-      const data = await loadFromJSON(
-        excalidrawAPI.getAppState(),
-        excalidrawAPI.getSceneElementsIncludingDeleted(),
-      );
+  // Põe na tela uma aula lida de arquivo (Abrir ou Abrir Aulas).
+  const aplicarAulaDeArquivo = useCallback(
+    (data: Awaited<ReturnType<typeof loadFromBlob>>) => {
+      if (!excalidrawAPI) {
+        return;
+      }
       if (data.files) {
         excalidrawAPI.addFiles(Object.values(data.files));
       }
@@ -592,6 +589,21 @@ const ExcalidrawWrapper = () => {
       setCurrentAula(null);
       setMostrarInicio(false);
       window.history.replaceState({}, APP_NAME, window.location.pathname);
+    },
+    [excalidrawAPI],
+  );
+
+  const handleAbrirArquivo = useCallback(async () => {
+    if (!excalidrawAPI) {
+      return;
+    }
+    try {
+      aplicarAulaDeArquivo(
+        await loadFromJSON(
+          excalidrawAPI.getAppState(),
+          excalidrawAPI.getSceneElementsIncludingDeleted(),
+        ),
+      );
     } catch (error: any) {
       if (error?.name === "AbortError") {
         return;
@@ -602,11 +614,26 @@ const ExcalidrawWrapper = () => {
           : "Não foi possível abrir a aula.",
       );
     }
-  }, [excalidrawAPI]);
+  }, [excalidrawAPI, aplicarAulaDeArquivo]);
 
+  // "Abrir Aulas": janela Abrir do Windows já na pasta de aulas.
   const handleAbrirPasta = useCallback(async () => {
+    if (!excalidrawAPI) {
+      return;
+    }
     try {
-      await abrirPastaNoSistema();
+      const escolha = await escolherAulaNoSistema();
+      if ("path" in escolha) {
+        await handleSelectAula({ path: escolha.path, title: escolha.path });
+      } else if ("conteudo" in escolha) {
+        aplicarAulaDeArquivo(
+          await loadFromBlob(
+            new Blob([escolha.conteudo], { type: "application/json" }),
+            excalidrawAPI.getAppState(),
+            excalidrawAPI.getSceneElementsIncludingDeleted(),
+          ),
+        );
+      }
     } catch (error: any) {
       setErrorMessage(
         error instanceof Error
@@ -614,7 +641,7 @@ const ExcalidrawWrapper = () => {
           : "Não foi possível abrir a pasta de aulas.",
       );
     }
-  }, []);
+  }, [excalidrawAPI, handleSelectAula, aplicarAulaDeArquivo]);
 
   const handleNovoQuadro = useCallback(() => {
     if (!excalidrawAPI) {
