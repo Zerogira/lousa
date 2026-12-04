@@ -20,6 +20,7 @@ import {
   pecasSelecionadas,
 } from "./animacaoPeca";
 
+import { BordaRabiscada } from "./BordaRabiscada";
 import "./AnimacaoPainel.scss";
 
 import type { AnimacaoPeca, EntradaPeca, FluxoSentido } from "./animacaoPeca";
@@ -154,6 +155,7 @@ export const AnimacaoMenu = ({
           aria-label="Animação das peças selecionadas"
           style={posicao}
         >
+          <BordaRabiscada />
           <AnimacaoCampos
             excalidrawAPI={excalidrawAPI}
             pecas={pecas}

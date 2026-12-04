@@ -1,0 +1,470 @@
+{
+  "titulo": "HC Escritório: Suprimentos, Auditoria e Inventário",
+  "subtitulo": "Gestão de Estoques (8 abas), Formulário de Auditoria (82) e Inventário (/inventario)",
+  "modo": "fluxograma",
+  "densidade": "compacto",
+  "tema": "lousa",
+  "giz": true,
+  "secoes": [
+    {
+      "secao": "Gestão de Estoques (52)",
+      "icone": "1",
+      "passos": [
+        {
+          "nome": "Filtros globais e metas",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 150 },
+          "pecas": [
+            {
+              "tipo": "nota",
+              "id": "n-metas",
+              "col": 1,
+              "linha": 1,
+              "largura": 1.2,
+              "cor": "menta",
+              "rotulo": "METAS MV",
+              "texto": "Primário ('D'): 45 dias\nSatélite ('S'): 10 dias"
+            },
+            {
+              "tipo": "cartao",
+              "id": "filtros-hub",
+              "col": 2.4,
+              "linha": 1,
+              "largura": 1.3,
+              "titulo": "Filtros Globais",
+              "subtitulo": "só consulta após\nescolher estoque",
+              "cor": "verde",
+              "icone": "1"
+            },
+            {
+              "tipo": "leque",
+              "id": "filtros-leque",
+              "de": "filtros-hub",
+              "cor": "verde",
+              "itens": [
+                { "titulo": "Comitê (8 primários)", "cor": "verde" },
+                { "titulo": "Sem zerados (-80%)", "cor": "amarelo" },
+                { "titulo": "Competência", "cor": "azul" }
+              ]
+            }
+          ]
+        },
+        {
+          "nome": "Travas e modo retroativo",
+          "ao_lado_de": "filtros-hub",
+          "lado": "direita",
+          "animacao": { "revelar": "clique", "entrada": "surgir", "intervalo": 160 },
+          "pecas": [
+            {
+              "tipo": "nota",
+              "id": "n-gancho-acesso",
+              "col": 1,
+              "linha": 1,
+              "largura": 1.4,
+              "cor": "amarelo",
+              "rotulo": "PERGUNTA",
+              "aviso": true,
+              "ordem": 1,
+              "texto": "E se abrir consolidado sem\npermissão ou mês fechado?"
+            },
+            {
+              "tipo": "tabela",
+              "id": "tab-travas",
+              "col": 2.6,
+              "linha": 1,
+              "largura": 2.3,
+              "altura": 2,
+              "titulo": "Validações no backend e UI",
+              "cor": "verde",
+              "ordem": 2,
+              "colunas": ["Regra", "O que valida"],
+              "linhas": [
+                ["Acesso (435/445)", "API 403; trava último admin"],
+                ["Grupo Comitê", "Oculto sem os 8 estoques"],
+                ["Mês retroativo", "Lê C_CONEST; trava cards ao vivo"]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "As 8 Abas na Prática",
+      "icone": "2",
+      "passos": [
+        {
+          "nome": "Visão Geral, Consumo e ABC",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 150 },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "aba-vg",
+              "col": 1,
+              "linha": 1,
+              "largura": 1.3,
+              "titulo": "Visão Geral",
+              "subtitulo": "KPIs + Saldo Saudável\n(45–60d / 10–15d)",
+              "cor": "azul",
+              "icone": "1"
+            },
+            {
+              "tipo": "cartao",
+              "id": "aba-consumo",
+              "col": 2.5,
+              "linha": 1,
+              "largura": 1.4,
+              "titulo": "Consumo (CMD)",
+              "subtitulo": "cobertura = Saldo/CMD\n5 diagnósticos",
+              "cor": "verde",
+              "icone": "2"
+            },
+            {
+              "tipo": "cartao",
+              "id": "aba-abc",
+              "col": 4.1,
+              "linha": 1,
+              "largura": 1.3,
+              "titulo": "Curva ABC",
+              "subtitulo": "Pareto 80/20\n(só consumíveis)",
+              "cor": "amarelo",
+              "icone": "3"
+            },
+            {
+              "tipo": "seta",
+              "id": "a-vg-con",
+              "de": "aba-vg",
+              "para": "aba-consumo",
+              "rotulo": "risco"
+            },
+            {
+              "tipo": "seta",
+              "id": "a-con-abc",
+              "de": "aba-consumo",
+              "para": "aba-abc",
+              "rotulo": "Pareto"
+            }
+          ]
+        },
+        {
+          "nome": "Movimentações e Histórico",
+          "ao_lado_de": "aba-consumo",
+          "lado": "abaixo",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 150 },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "aba-mvto",
+              "col": 1,
+              "linha": 1,
+              "largura": 1.4,
+              "titulo": "Movimentações",
+              "subtitulo": "P,S,T,X,M,E,C,D\nmenor unid. (fator 1)",
+              "cor": "azul",
+              "icone": "4"
+            },
+            {
+              "tipo": "cartao",
+              "id": "aba-hist",
+              "col": 2.6,
+              "linha": 1,
+              "largura": 1.5,
+              "titulo": "Histórico Contábil",
+              "subtitulo": "Git Diff Waterfall\n23 naturezas SoulMV",
+              "cor": "verde",
+              "icone": "5"
+            },
+            {
+              "tipo": "nota",
+              "id": "n-58m",
+              "col": 1.3,
+              "linha": 2.3,
+              "largura": 2.2,
+              "cor": "amarelo",
+              "rotulo": "PROTEÇÃO ORACLE",
+              "aviso": true,
+              "texto": "ITMVTO_ESTOQUE tem 58M+ linhas:\nperíodo e estoque são obrigatórios."
+            },
+            {
+              "tipo": "grupo",
+              "id": "g-contabil",
+              "envolve": ["aba-mvto", "aba-hist"],
+              "titulo": "Extrato unitário e reconciliação C_CONEST",
+              "cor": "suave"
+            }
+          ]
+        },
+        {
+          "nome": "Auditoria, Pedidos e Lotes",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 150 },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "aba-aud",
+              "col": 1,
+              "linha": 1,
+              "largura": 1.4,
+              "titulo": "Auditoria (5 sub)",
+              "subtitulo": "Parado · Radar · Custo\nValidade · Atas RP",
+              "cor": "amarelo",
+              "icone": "6"
+            },
+            {
+              "tipo": "cartao",
+              "id": "aba-sol",
+              "col": 2.6,
+              "linha": 1,
+              "largura": 1.3,
+              "titulo": "Solicitações",
+              "subtitulo": "Receb. / Expedição\nHeatmap horários",
+              "cor": "azul",
+              "icone": "7"
+            },
+            {
+              "tipo": "cartao",
+              "id": "aba-lotes",
+              "col": 4.1,
+              "linha": 1,
+              "largura": 1.3,
+              "titulo": "Rastreio Lotes",
+              "subtitulo": "grafo NF → destino\n(oculta internas)",
+              "cor": "verde",
+              "icone": "8"
+            },
+            {
+              "tipo": "nota",
+              "id": "n-drawer",
+              "col": 1.7,
+              "linha": 2.3,
+              "largura": 2.2,
+              "cor": "azul",
+              "rotulo": "TRANSVERSAL",
+              "texto": "Clicar em qualquer produto abre o\nProdutoDrawer360 com atalho para Lotes."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Formulário de Auditoria (82)",
+      "icone": "3",
+      "passos": [
+        {
+          "nome": "Armadilha: 54 vs 52 vs 82",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 160 },
+          "pecas": [
+            {
+              "tipo": "tabela",
+              "id": "tab-armadilha",
+              "col": 1,
+              "linha": 1,
+              "largura": 2.5,
+              "altura": 2,
+              "titulo": "Três telas com 'Auditoria' no nome",
+              "cor": "amarelo",
+              "colunas": ["Tela", "Propósito real"],
+              "linhas": [
+                ["Menu 54 (Auditoria)", "Prontuário clínico (RGHC + datas)"],
+                ["Aba Menu 52", "Risco analítico de estoque"],
+                ["Menu 82 (Formulário)", "Inspeção presencial no estoque"]
+              ]
+            },
+            {
+              "tipo": "nota",
+              "id": "n-armadilha",
+              "col": 3.7,
+              "linha": 1,
+              "largura": 1.4,
+              "cor": "amarelo",
+              "rotulo": "NÃO CONFUNDA",
+              "aviso": true,
+              "texto": "Menu 82 é o checklist físico\ncom 8 etapas no almoxarifado."
+            }
+          ]
+        },
+        {
+          "nome": "Gestão e as 8 Etapas",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 150 },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "form-hub",
+              "col": 2.2,
+              "linha": 1,
+              "largura": 1.5,
+              "titulo": "Formulário (8 etapas)",
+              "subtitulo": "agenda auditores\n(DBASGU) na Gestão",
+              "cor": "amarelo",
+              "icone": "3"
+            },
+            {
+              "tipo": "leque",
+              "id": "form-leque",
+              "de": "form-hub",
+              "cor": "amarelo",
+              "itens": [
+                { "titulo": "1–2 Dados & Alvará", "cor": "azul" },
+                { "titulo": "3–5 Estrutura & PEPS", "cor": "verde" },
+                { "titulo": "4–6–7 Gestor", "cor": "ambar" },
+                { "titulo": "8 10 Produtos", "cor": "vermelho" }
+              ]
+            }
+          ]
+        },
+        {
+          "nome": "Validações condicionais",
+          "ao_lado_de": "form-hub",
+          "lado": "direita",
+          "animacao": { "revelar": "clique", "entrada": "surgir", "intervalo": 160 },
+          "pecas": [
+            {
+              "tipo": "nota",
+              "id": "n-gancho-form",
+              "col": 1,
+              "linha": 1,
+              "largura": 1.4,
+              "cor": "amarelo",
+              "rotulo": "PERGUNTA",
+              "aviso": true,
+              "ordem": 1,
+              "texto": "Sem geladeira ou controlados,\nos campos continuam obrigatórios?"
+            },
+            {
+              "tipo": "tabela",
+              "id": "tab-pendencias",
+              "col": 2.6,
+              "linha": 1,
+              "largura": 2.5,
+              "altura": 2,
+              "titulo": "verificarPendenciasAuditoria",
+              "cor": "amarelo",
+              "ordem": 2,
+              "colunas": ["Gatilho", "Regra no envio"],
+              "linhas": [
+                ["Alvará/Extintor = SIM", "Exige validade"],
+                ["Geladeira = SIM", "Exige controle + °C"],
+                ["Controlados = SIM", "Exige +6 perguntas"],
+                ["Etapa 8 (10 itens)", "Qtd física + proíbe MV repetido"]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Inventário de Estoque",
+      "icone": "4",
+      "passos": [
+        {
+          "nome": "Ao Vivo (30s) e 3 Abas",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 150 },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "inv-est",
+              "col": 1,
+              "linha": 1,
+              "largura": 1.2,
+              "titulo": "Acesso + Contagem",
+              "subtitulo": "trava 435/445\nlista MV",
+              "cor": "azul",
+              "icone": "1"
+            },
+            {
+              "tipo": "cartao",
+              "id": "inv-abas",
+              "col": 2.5,
+              "linha": 1,
+              "largura": 1.5,
+              "titulo": "3 Abas (/inventario)",
+              "subtitulo": "Resumo · Equipe\nDivergências (14 filtros)",
+              "cor": "azul",
+              "icone": "2"
+            },
+            {
+              "tipo": "seta",
+              "id": "a-inv-1",
+              "de": "inv-est",
+              "para": "inv-abas",
+              "cor": "azul",
+              "rotulo": "30s"
+            },
+            {
+              "tipo": "nota",
+              "id": "n-inv-donut",
+              "col": 1.4,
+              "linha": 2.3,
+              "largura": 2.2,
+              "cor": "azul",
+              "rotulo": "ACURACIDADE",
+              "texto": "Donut: Exatos, Aumentou, Reduziu,\nZerou e Encontrados · ordem por R$."
+            }
+          ]
+        },
+        {
+          "nome": "Alerta de Consolidação (ITC)",
+          "ao_lado_de": "inv-abas",
+          "lado": "direita",
+          "animacao": { "revelar": "clique", "entrada": "surgir", "intervalo": 160 },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "inv-itc",
+              "col": 1,
+              "linha": 1,
+              "largura": 1.4,
+              "titulo": "Alerta ITC",
+              "subtitulo": "consolidado >\ncoletado",
+              "cor": "vermelho",
+              "icone": "!",
+              "ordem": 1
+            },
+            {
+              "tipo": "cartao",
+              "id": "inv-acao",
+              "col": 2.6,
+              "linha": 1,
+              "largura": 1.5,
+              "titulo": "Recontagem",
+              "subtitulo": "multiplicados_itc\nou pendentes",
+              "cor": "amarelo",
+              "icone": "»",
+              "ordem": 2
+            },
+            {
+              "tipo": "seta",
+              "id": "a-itc",
+              "de": "inv-itc",
+              "para": "inv-acao",
+              "cor": "vermelho",
+              "rotulo": "1 clique",
+              "ordem": 2
+            },
+            {
+              "tipo": "grupo",
+              "id": "g-itc",
+              "envolve": ["inv-itc", "inv-acao"],
+              "titulo": "Auditoria da gravação final",
+              "cor": "vermelho"
+            }
+          ]
+        },
+        {
+          "nome": "Regra de bolso",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 180 },
+          "pecas": [
+            {
+              "tipo": "tese",
+              "id": "tese-sup",
+              "col": 1.4,
+              "linha": 1,
+              "largura": 2.6,
+              "texto": "52 analisa · 82 inspeciona",
+              "subtitulo": "/inventario confere a contagem · acesso na API, corte no MV",
+              "cor": "verde",
+              "pulso": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

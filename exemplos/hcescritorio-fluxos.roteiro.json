@@ -31,8 +31,9 @@
               "linha": 1,
               "titulo": "HC Escritório",
               "subtitulo": "Next.js · painéis\ne TV em tela cheia",
-              "cor": "azul",
-              "icone": "1"
+              "cor": "branco",
+              "icone": "1",
+              "preenchimento": "vazio"
             },
             {
               "tipo": "cartao",
@@ -51,8 +52,9 @@
               "linha": 2.3,
               "titulo": "Oracle DB",
               "subtitulo": "histórico, ciclos\ne auditoria",
-              "cor": "amarelo",
-              "icone": "3"
+              "cor": "branco",
+              "icone": "3",
+              "preenchimento": "vazio"
             },
             {
               "tipo": "nota",
@@ -69,7 +71,7 @@
               "id": "a-arq-1",
               "de": "front",
               "para": "api",
-              "cor": "verde",
+              "cor": "branco",
               "rotulo": "REST",
               "fluxo": {
                 "cor": "verde",
@@ -160,8 +162,9 @@
               "linha": 1,
               "titulo": "1º Bipe",
               "subtitulo": "grava DH_EXPIRACAO\n(+24h fixo)",
-              "cor": "azul",
-              "icone": "1"
+              "cor": "branco",
+              "icone": "1",
+              "preenchimento": "vazio"
             },
             {
               "tipo": "cartao",
@@ -170,8 +173,9 @@
               "linha": 1,
               "titulo": "Kanban + TV",
               "subtitulo": "selo de posição\ne carrossel 15s",
-              "cor": "verde",
-              "icone": "2"
+              "cor": "branco",
+              "icone": "2",
+              "preenchimento": "vazio"
             },
             {
               "tipo": "cartao",
@@ -180,8 +184,9 @@
               "linha": 1,
               "titulo": "Saída / 24h",
               "subtitulo": "CONCLUÍDO ou\nEXPIRADO",
-              "cor": "amarelo",
-              "icone": "3"
+              "cor": "branco",
+              "icone": "3",
+              "preenchimento": "vazio"
             },
             {
               "tipo": "cartao",
@@ -207,7 +212,7 @@
               "id": "a-cc-1",
               "de": "cc-bipe",
               "para": "cc-kanban",
-              "cor": "verde",
+              "cor": "branco",
               "rotulo": "painel"
             },
             {
@@ -215,7 +220,7 @@
               "id": "a-cc-2",
               "de": "cc-kanban",
               "para": "cc-encerra",
-              "cor": "amarelo",
+              "cor": "branco",
               "rotulo": "24h"
             },
             {
@@ -223,7 +228,7 @@
               "id": "a-cc-3",
               "de": "cc-encerra",
               "para": "cc-trava",
-              "cor": "vermelho",
+              "cor": "branco",
               "rotulo": "trava"
             }
           ]
@@ -302,8 +307,9 @@
               "linha": 1,
               "titulo": "Solicitação PS",
               "subtitulo": "paciente com leito\ne prioridade",
-              "cor": "azul",
-              "icone": "1"
+              "cor": "branco",
+              "icone": "1",
+              "preenchimento": "vazio"
             },
             {
               "tipo": "cartao",
@@ -323,8 +329,9 @@
               "linha": 1,
               "titulo": "Exame no CDI",
               "subtitulo": "6 etapas medidas\n(SLA 120 min)",
-              "cor": "verde",
-              "icone": "3"
+              "cor": "branco",
+              "icone": "3",
+              "preenchimento": "vazio"
             },
             {
               "tipo": "nota",
@@ -341,7 +348,7 @@
               "id": "a-ps-1",
               "de": "ps-sol",
               "para": "ps-check",
-              "cor": "amarelo",
+              "cor": "branco",
               "rotulo": "exige"
             },
             {
@@ -349,7 +356,7 @@
               "id": "a-ps-2",
               "de": "ps-check",
               "para": "ps-cdi",
-              "cor": "verde",
+              "cor": "amarelo",
               "rotulo": "libera"
             }
           ]
@@ -444,7 +451,7 @@
               "tipo": "leque",
               "id": "etapa",
               "de": "kit-hub",
-              "cor": "verde",
+              "cor": "branco",
               "itens": [
                 {
                   "titulo": "1 Montagem"
@@ -463,7 +470,9 @@
                   "titulo": "5 Devolução",
                   "cor": "amarelo"
                 }
-              ]
+              ],
+              "cor_seta": "verde",
+              "preenchimento": "vazio"
             }
           ]
         },

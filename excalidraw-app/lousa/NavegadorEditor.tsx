@@ -12,6 +12,13 @@ import type {
   ExcalidrawImperativeAPI,
 } from "@excalidraw/excalidraw/types";
 
+import {
+  ehMolduraRaizFluxograma,
+  moldurasVirtuaisDoMural,
+  passoAtualNoMural,
+  passoDaPeca,
+} from "../presentation/fluxograma";
+
 import { NavegadorPassos } from "./NavegadorPassos";
 import {
   COMPONENTES_VISUAIS,
@@ -32,6 +39,19 @@ const lerRecolhido = () => {
   } catch {
     return false;
   }
+};
+
+/**
+ * Molduras que o painel lista. Aula em modo fluxograma (mural): os passos são
+ * virtuais, dentro de uma única moldura, então listamos esses passos em vez da
+ * moldura-raiz.
+ */
+const molduraDoPainel = (elements: readonly ExcalidrawElement[]) => {
+  const reais = ordenarMolduras(elements);
+  const raiz = reais.find(ehMolduraRaizFluxograma);
+  return raiz
+    ? { frames: moldurasVirtuaisDoMural(raiz, elements).virtuais, raiz }
+    : { frames: reais, raiz: null };
 };
 
 /** Chave que só muda quando muda o que o painel mostra (id, nome, posição ou ordem). */
@@ -60,8 +80,11 @@ export const NavegadorEditor = ({
   onNovaSecao: () => void;
   onNovaSecaoDirecao?: (direcao: DirecaoBloco) => void;
 }) => {
-  const [frames, setFrames] = useState<ExcalidrawFrameElement[]>(() =>
-    ordenarMolduras(excalidrawAPI.getSceneElements()),
+  const [frames, setFrames] = useState<ExcalidrawFrameElement[]>(
+    () => molduraDoPainel(excalidrawAPI.getSceneElements()).frames,
+  );
+  const [mural, setMural] = useState(
+    () => molduraDoPainel(excalidrawAPI.getSceneElements()).raiz !== null,
   );
   const [indiceAtual, setIndiceAtual] = useState(0);
   const [bibliotecaAberta, setBibliotecaAberta] = useState(false);
@@ -83,19 +106,31 @@ export const NavegadorEditor = ({
         return;
       }
       const { elements, appState } = ultimo;
-      const novos = ordenarMolduras(elements);
+      const { frames: novos, raiz } = molduraDoPainel(elements);
       const chave = chaveDasMolduras(novos);
       if (chave !== chaveRef.current) {
         chaveRef.current = chave;
         setFrames(novos);
       }
+      setMural(raiz !== null);
       setIndiceAtual(
-        indicePassoAtual(
-          novos,
-          elements,
-          appState.selectedElementIds,
-          centroDaTela(appState),
-        ),
+        raiz
+          ? passoAtualNoMural(
+              elements.filter(
+                (el) =>
+                  !el.isDeleted &&
+                  el.type !== "frame" &&
+                  el.frameId === raiz.id,
+              ),
+              appState.selectedElementIds,
+              centroDaTela(appState),
+            )
+          : indicePassoAtual(
+              novos,
+              elements,
+              appState.selectedElementIds,
+              centroDaTela(appState),
+            ),
       );
       setBibliotecaAberta(appState.openSidebar !== null);
     };
@@ -155,6 +190,36 @@ export const NavegadorEditor = ({
 
   const irPara = useCallback(
     (frameIndex: number) => {
+      const elementos = excalidrawAPI.getSceneElements();
+      const raiz = ordenarMolduras(elementos).find(ehMolduraRaizFluxograma);
+      if (raiz) {
+        // mural: seleciona e enquadra as peças que entram neste passo
+        const conteudo = elementos.filter(
+          (el) =>
+            !el.isDeleted && el.type !== "frame" && el.frameId === raiz.id,
+        );
+        const doPasso = conteudo.filter((el) => passoDaPeca(el) === frameIndex);
+        const alvo = doPasso.length
+          ? doPasso
+          : conteudo.filter((el) => passoDaPeca(el) <= frameIndex);
+        if (alvo.length === 0) {
+          return;
+        }
+        excalidrawAPI.updateScene({
+          appState: {
+            selectedElementIds: Object.fromEntries(
+              doPasso.map((el) => [el.id, true as const]),
+            ),
+          },
+          captureUpdate: CaptureUpdateAction.NEVER,
+        });
+        excalidrawAPI.scrollToContent(alvo, {
+          fitToViewport: true,
+          viewportZoomFactor: 0.8,
+          animate: true,
+        });
+        return;
+      }
       const frame = ordenarMolduras(excalidrawAPI.getSceneElements())[
         frameIndex
       ];
@@ -244,11 +309,18 @@ export const NavegadorEditor = ({
         centro.x <= moldura.x + moldura.width &&
         centro.y >= moldura.y &&
         centro.y <= moldura.y + moldura.height;
-      const novos = criarComponenteVisual(tipo, {
+      const criados = criarComponenteVisual(tipo, {
         centroX: dentro || !moldura ? centro.x : moldura.x + moldura.width / 2,
         centroY: dentro || !moldura ? centro.y : moldura.y + moldura.height / 2,
         frameId: moldura?.id ?? null,
       });
+      // no mural a peça entra no passo que está aberto no painel
+      const novos = mural
+        ? criados.map((el) => ({
+            ...el,
+            customData: { ...el.customData, passo: indiceAtual },
+          }))
+        : criados;
       // o grupo/tracejado fica atrás das demais peças; as outras entram no topo
       const lista =
         tipo === "grupo" ? [...novos, ...elementos] : [...elementos, ...novos];
@@ -263,7 +335,7 @@ export const NavegadorEditor = ({
         captureUpdate: CaptureUpdateAction.IMMEDIATELY,
       });
     },
-    [excalidrawAPI],
+    [excalidrawAPI, mural, indiceAtual],
   );
 
   // Não cobre a biblioteca (nem outra barra lateral) do Excalidraw.
@@ -279,26 +351,30 @@ export const NavegadorEditor = ({
       aoEscolher={irPara}
       recolhido={recolhido}
       aoRecolher={alternarRecolhido}
-      aoRenomear={renomear}
-      aoReordenar={reordenar}
+      aoRenomear={mural ? undefined : renomear}
+      aoReordenar={mural ? undefined : reordenar}
       rodape={
         <>
-          <button
-            type="button"
-            className="lousa-steps__acao"
-            title="Novo passo (Alt+Shift+P)"
-            onClick={onNovoPasso}
-          >
-            + Passo
-          </button>
-          <button
-            type="button"
-            className="lousa-steps__acao"
-            title="Nova seção (Alt+Shift+S)"
-            onClick={onNovaSecao}
-          >
-            + Seção
-          </button>
+          {!mural && (
+            <>
+              <button
+                type="button"
+                className="lousa-steps__acao"
+                title="Novo passo (Alt+Shift+P)"
+                onClick={onNovoPasso}
+              >
+                + Passo
+              </button>
+              <button
+                type="button"
+                className="lousa-steps__acao"
+                title="Nova seção (Alt+Shift+S)"
+                onClick={onNovaSecao}
+              >
+                + Seção
+              </button>
+            </>
+          )}
           <button
             type="button"
             className="lousa-steps__acao"
@@ -322,7 +398,7 @@ export const NavegadorEditor = ({
               ))}
             </div>
           )}
-          {onNovaSecaoDirecao && (
+          {!mural && onNovaSecaoDirecao && (
             <div className="lousa-steps__dir-row">
               <span>2D:</span>
               {(

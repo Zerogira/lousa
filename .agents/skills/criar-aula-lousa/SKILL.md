@@ -17,7 +17,8 @@ Este skill separa **pedagogia** (Etapa 1: Material da Aula) de **composição vi
 
 Antes de escrever o Material da Aula:
 
-1. **Identifique e meça as fontes** do assunto pedido (notas na Base de Conhecimento, arquivos do repositório, resumo colado pelo usuário ou links). Evite ler arquivos desnecessários: abra apenas os índices/resumos e os arquivos diretamente ligados ao tema.
+1. **Identifique e meça as fontes** do assunto pedido (notas na Base de Conhecimento, documentação e **código real** do repositório).
+   - **Código quando a doc não basta:** se a documentação estiver incompleta ou desatualizada, leia os arquivos reais do módulo (páginas, abas, tipos, serviços/endpoints e funções de cálculo/validação — nunca apenas as primeiras 100 linhas). Se não tiver acesso à pasta ou não localizar um menu citado pelo usuário, **peça permissão ou o caminho exato** antes de prosseguir — nunca substitua por um módulo de nome parecido.
 2. **Estime o porte da aula** com base no pedido:
    - **Curta:** 1–2 seções, 4–6 passos (1 tema focado).
    - **Média:** 3–4 seções, 8–12 passos (2–4 subtemas ou fluxo completo).
@@ -46,6 +47,7 @@ Foque **100% em clareza pedagógica, fluxo narrativo e direção de cena** — s
    - Capítulos em progressão didática (ex.: *Dor / Cenário real → Exemplo concreto → Como funciona → Armadilha / Regra crítica → Síntese acionável*).
    - Para cada capítulo (= **seção** na Lousa), o **padrão de mural** (`espinha + alas`, `leque de pills` ou `faixas com grupo compartilhado`).
    - Para cada **passo**: **Ideia central** (1 frase, 1 conceito novo), **Âncora no quadro + direção visual** (rótulos curtos que vão nas peças e quais peças usar) e **Fala** (2–4 linhas com o "porquê").
+   - **Proibido agrupamento preguiçoso:** em aulas sobre sistemas/módulos, nunca esconda 4–8 abas ou funcionalidades distintas dentro de um único bloco genérico. Cada aba/recurso relevante deve ter espaço próprio explicando **para que serve + o que calcula/faz + o que valida** (ajustando o porte da aula se precisar de mais passos).
 3. **Autorrevisão antes do checkpoint** (corrija no `.md` o que falhar):
    - [ ] Cada seção abre com cenário/dor concreta, não com definição.
    - [ ] Nenhum passo introduz 2 conceitos novos; nenhum rótulo de âncora passa de 4 palavras.
@@ -61,7 +63,7 @@ Foque **100% em clareza pedagógica, fluxo narrativo e direção de cena** — s
 
 Com o Material da Aula fechado, foque **100% em composição espacial e limpeza visual**.
 
-1. Leia em `docs/roteiro.md` as seções *Grade (sem pixels)*, *Tipos de peça*, *Visual dos cartões e setas*, *Modo fluxograma contínuo*, *Tema e material* e *Como desenhar um mural* (se ainda não leu na sessão). Use `exemplos/hcescritorio-fluxos.roteiro.json` como **modelo de referência** (compacto, ala com `ao_lado_de`, `leque`, grupo entre passos, `tese` com pulso, `clique_expande`).
+1. Leia [references/guia-visual.md](./references/guia-visual.md) (cartão neutro × destaque, hachura, logos e setas) e, em `docs/roteiro.md`, as seções *Grade (sem pixels)*, *Tipos de peça*, *Visual dos cartões e setas*, *Modo fluxograma contínuo*, *Tema e material* e *Como desenhar um mural* (se ainda não leu na sessão). Use `exemplos/hcescritorio-fluxos.roteiro.json` como **modelo de referência** (compacto, ala com `ao_lado_de`, `leque`, grupo entre passos, `tese` com pulso, `clique_expande`).
 2. Crie `exemplos/<slug>.roteiro.json` com este esqueleto na raiz:
    ```json
    {
@@ -87,7 +89,9 @@ Com o Material da Aula fechado, foque **100% em composição espacial e limpeza 
    - Rótulo de `seta` com 1–2 palavras; `curva: "auto"` quando houver peça no caminho, `"cima"`/`"baixo"` para forçar o arco.
    - `tese` é escrita em MAIÚSCULAS (mais larga): ≤ ~40 caracteres, ou quebre com `\n`. `"pulso": true` só na tese final (no máximo 1–2 pulsos na aula).
    - Peças por função: `leque` (listas sob um nó), `codigo` (trechos), `tabela` (comparações/armadilha), `nota` (princípio; `aviso: true` para alerta), `mockup` (tela), `grupo` (camada), `tese` (conclusão).
-   - Um acento de cor principal por passo; vermelho apenas para erro, trava ou alerta.
+   - **Cartão neutro por padrão** (`"cor": "branco", "preenchimento": "vazio"`); cor + hachura só no protagonista do passo (1 por passo, máx. 2 por tela), no hub de um `leque` ou no alerta. Vermelho apenas para erro, trava ou alerta. Evite borda colorida com fundo de outra cor.
+   - `"logo"` só em empresa/produto de marca conhecida e com arquivo em `exemplos/logos/`; sem arquivo, omita e avise o usuário.
+   - Um nó que aponta para vários: use `leque` (setas organizadas), não várias `seta` soltas.
    - `clique_expande: true` só em peça cujo passo de destino existe e vale a pena abrir (mostra `»` no canto).
 5. **Compile com o validador geométrico rigoroso** (no Windows, force UTF-8 antes):
    ```powershell

@@ -790,6 +790,71 @@ def test_clique_expande_ganha_seta_de_pista_visual_e_continua_clicavel():
     assert box["x"] <= ir[0]["x"] and ir[0]["x"] + ir[0]["width"] <= box["x"] + box["width"]
 
 
+def test_leque_setas_saem_do_mesmo_ponto_em_curva_densa_sem_laco():
+    cena = _aula(
+        [
+            {"tipo": "cartao", "id": "hub", "col": 2, "linha": 1, "titulo": "Hub"},
+            {"tipo": "leque", "id": "f", "de": "hub", "itens": ["A", "B", "C", "D", "E", "F"]},
+        ]
+    )
+    setas = [e for e in cena["elements"] if e["type"] == "arrow"]
+    assert len(setas) == 6
+    origens = {(e["x"], e["y"]) for e in setas}
+    assert len(origens) == 1
+    for e in setas:
+        pts = e["points"]
+        ys = [p[1] for p in pts]
+        assert ys == sorted(ys), "a seta nunca volta para cima (sem laço)"
+        if len(pts) > 2:
+            # chega na vertical: os últimos pontos têm o mesmo x
+            assert abs(pts[-1][0] - pts[-2][0]) <= 0.03 * abs(pts[-1][0]) + 1
+
+
+def test_cor_branco_neutro_e_fundo_colorido_em_hachura():
+    cena = _aula(
+        [
+            {"tipo": "cartao", "id": "n", "col": 1, "linha": 1, "titulo": "Neutro", "cor": "branco", "preenchimento": "vazio"},
+            {"tipo": "cartao", "id": "h", "col": 2, "linha": 1, "titulo": "Hachura", "cor": "branco", "fundo": "verde", "preenchimento": "hachura"},
+        ]
+    )
+    n = _el(cena, "n-box")
+    h = _el(cena, "h-box")
+    assert n["strokeColor"] == "#e9ecef" and n["backgroundColor"] == "transparent"
+    assert h["strokeColor"] == "#e9ecef"
+    assert h["fillStyle"] == "hachure"
+    assert h["backgroundColor"] == "#1f3a28"  # tom escuro do verde, não o verde vivo
+
+
+def test_logo_embute_imagem_no_cartao_e_em_files():
+    import os, tempfile, base64
+    png = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    )
+    with tempfile.TemporaryDirectory() as d:
+        caminho = os.path.join(d, "x.png")
+        with open(caminho, "wb") as f:
+            f.write(png)
+        cena = _aula([{"tipo": "cartao", "id": "g", "col": 1, "linha": 1, "titulo": "Gemini", "logo": caminho}])
+    img = _el(cena, "g-logo")
+    assert img["type"] == "image" and img["fileId"] in cena["files"]
+    assert cena["files"][img["fileId"]]["dataURL"].startswith("data:image/png;base64,")
+    box = _el(cena, "g-box")
+    assert box["x"] <= img["x"] and img["x"] + img["width"] <= box["x"] + box["width"]
+    txt = _el(cena, "g-t")
+    assert txt["x"] >= img["x"] + img["width"]  # texto à direita do logo
+    # outra aula não herda arquivos
+    assert _aula([{"tipo": "cartao", "id": "z", "col": 1, "linha": 1, "titulo": "Z"}])["files"] == {}
+
+
+def test_logo_inexistente_da_erro_claro():
+    try:
+        _aula([{"tipo": "cartao", "id": "g", "col": 1, "linha": 1, "titulo": "G", "logo": "nao-existe.png"}])
+    except ValueError as e:
+        assert "nao-existe.png" in str(e)
+    else:
+        raise AssertionError("deveria falhar")
+
+
 if __name__ == "__main__":
     testes = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in testes:

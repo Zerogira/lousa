@@ -11,6 +11,7 @@ import {
   nomeAulaSeguro,
   pastaPermitida,
 } from "./lousa/pastaAulas";
+import { extrairMetaAula } from "./lousa/metaAula";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import svgrPlugin from "vite-plugin-svgr";
@@ -38,35 +39,6 @@ const collectAulaFiles = (dir: string, baseDir: string): string[] => {
     }
   }
   return results.sort((a, b) => a.localeCompare(b));
-};
-
-const extractFirstFrameTitle = (
-  content: string,
-  fallbackName: string,
-): string => {
-  try {
-    let jsonText = content;
-    if (/```compressed-json\b/.test(content)) {
-      return fallbackName;
-    }
-    const commentMatch = content.match(/%%([\s\S]*?)%%/);
-    if (commentMatch) {
-      const jsonMatch = commentMatch[1].match(
-        /```json[ \t]*\r?\n([\s\S]*?)\r?\n```/,
-      );
-      if (jsonMatch) {
-        jsonText = jsonMatch[1];
-      }
-    }
-    const data = JSON.parse(jsonText);
-    const frames = (Array.isArray(data?.elements) ? data.elements : [])
-      .filter((el: any) => el && el.type === "frame" && !el.isDeleted)
-      .sort((a: any, b: any) => (a.y ?? 0) - (b.y ?? 0));
-    const firstTitle = frames[0]?.name?.trim();
-    return firstTitle || fallbackName;
-  } catch {
-    return fallbackName;
-  }
 };
 
 const lousaAulasPlugin = (): Plugin => {
@@ -368,7 +340,8 @@ ${erros.trim()}`,
             const content = fs.readFileSync(fullPath, "utf8");
             return {
               path: relPath,
-              title: extractFirstFrameTitle(content, fallback),
+              ...extrairMetaAula(content, fallback),
+              modificadoEm: fs.statSync(fullPath).mtime.toISOString(),
             };
           });
           res.setHeader("Content-Type", "application/json; charset=utf-8");

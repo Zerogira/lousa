@@ -5,3 +5,9 @@ $lousa-accent: var(--lousa-accent, #69db7c);
 $lousa-panel: rgba(18, 20, 23, 0.82);
 $lousa-border: rgba(233, 236, 239, 0.12);
 $lousa-font: "Excalifont", "Virgil", "Segoe Print", "Comic Sans MS", cursive;
+
+// Borda "desenhada à mão": componente BordaRabiscada (SVG vetorial com roughjs),
+// montado como primeiro filho do elemento que precisa de `position` (absolute/relative/fixed).
+.lousa-borda-rabiscada path {
+  transition: stroke 0.2s ease;
+}

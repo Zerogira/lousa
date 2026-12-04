@@ -201,6 +201,9 @@ Três formas declarativas de montar o quadro 2D no `roteiro.json`:
 ## Visual dos cartões e setas
 
 - `cartao` tem `"preenchimento": "hachura" | "solido" | "vazio"` (padrão: **hachura** sobre fundo escuro; um `fundo` explícito sem `preenchimento` continua sólido). Também aceita `icone`, `borda_dupla: true` e `roughness`.
+- **Cartão neutro:** `"cor": "branco"` (alias `neutro`/`giz`) com `"preenchimento": "vazio"` é o cartão discreto, de borda branca e sem riscos. Cartão colorido com hachura é o destaque. Veja *Guia de direção de arte*.
+- **Borda branca + fundo de outra cor:** `"cor": "branco", "fundo": "verde", "preenchimento": "hachura"` desenha os riscos num tom escuro daquela cor (use raramente; o inverso, borda colorida com fundo de outra cor, evite).
+- **Logo:** `"logo": "gemini.svg"` embute a imagem à esquerda do título (png, svg, jpg ou webp; procurada no caminho dado, ao lado do roteiro, em `logos/` e em `exemplos/logos/`; arquivo ausente dá erro). Substitui o `icone` em caractere. Só para empresa/produto de marca conhecida.
 - `seta` aceita `"curva": true | "auto" | "cima" | "baixo" | "suave" | "s" | false` e `"rotulo": "texto"` (etiqueta no meio da seta). Em `auto` a seta **contorna sozinha** as peças que estiverem no caminho; `cima`/`baixo` forçam o arco. O rótulo encolhe (mín. 15 px) e quebra em linhas para caber no vão entre os cartões.
 - `cartao` aceita `"variante": "padrao" | "compacto" | "pill"`. `pill` tem ~62 px de altura e largura ajustada ao texto; `compacto` ~105 px. Títulos longos reduzem a fonte (mín. 17 px) ou quebram em 2 linhas sozinhos.
 - `nota`/`postit` cresce em altura conforme o texto.
@@ -214,6 +217,8 @@ Três formas declarativas de montar o quadro 2D no `roteiro.json`:
 ```
 
 Cria as pills `prov-1`, `prov-2`… centralizadas abaixo do `hub` (de 1 a 8 itens, quebrando em linhas) e uma seta de cada uma. O `hub` precisa estar no mesmo passo.
+
+As setas saem **todas do mesmo ponto** do hub e abrem num leque suave (`"curva": "leque"`, padrão aqui), chegando na vertical em cada pill: nada de laços perto do cartão de origem. O `cor` do leque vale para as pills e para as setas; para pills neutras com setas coloridas use `"cor": "branco", "preenchimento": "vazio", "cor_seta": "verde"`.
 
 ### Validador geométrico (`--strict`)
 
@@ -263,7 +268,11 @@ Na raiz do roteiro, `"modo": "fluxograma"` troca "um slide por moldura" por **um
 2. Uma ideia por passo; no máximo 4 peças novas por passo.
 3. Código só na janela `codigo`; avisos e dicas em `nota`; comparação em `tabela`; conclusão em `tese`.
 4. Cores: um acento por passo; vermelho só para erro/alerta.
-5. Fluxo contínuo (`modo: fluxograma`) para processos; aulas clássicas para conteúdo independente por slide.
+5. **Cartão neutro por padrão, cor e hachura como destaque.** Nós comuns: `"cor": "branco", "preenchimento": "vazio"`. Cartão colorido com hachura: só o protagonista do passo (um por passo, no máximo dois por tela), o hub de um leque ou o alerta. Não pinte todos os cartões: quando tudo é destaque, nada é. Evite borda colorida com fundo de outra cor.
+6. `logo` só para empresa/produto de marca conhecida (um por cartão, imagem local em `exemplos/logos/`); nunca invente ou baixe logo sem o usuário saber.
+7. Seta com a cor do cartão de onde sai (sem `cor`, ela herda; cartão branco → seta branca): fica mais coeso.
+8. Um nó que aponta para vários: use `leque` (setas organizadas saindo do mesmo ponto), não várias `seta` soltas.
+9. Fluxo contínuo (`modo: fluxograma`) para processos; aulas clássicas para conteúdo independente por slide.
 
 ## Como desenhar um mural (guia para IAs)
 

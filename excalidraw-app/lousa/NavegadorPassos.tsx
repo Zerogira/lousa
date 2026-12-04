@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { BordaRabiscada } from "./BordaRabiscada";
 import "./NavegadorPassos.scss";
 
 import type { ReactNode } from "react";
@@ -158,6 +159,7 @@ export const NavegadorPassos = ({
       className={`lousa-steps${className ? ` ${className}` : ""}`}
       aria-label="Passos"
     >
+      <BordaRabiscada />
       <div className="lousa-steps__header">
         <div className="lousa-steps__title">
           {isFlatMode ? "passos" : "seções"}
@@ -202,13 +204,17 @@ export const NavegadorPassos = ({
                   onClick={() => aoEscolher(section.passos[0].frameIndex)}
                 >
                   <span className="lousa-section__badge">{section.icone}</span>
-                  <span className="lousa-section__title">{section.titulo}</span>
-                  {(!isCurrentSection || !mostrarPassosDaSecao) && (
-                    <span className="lousa-section__meta">
-                      {section.passos.length}{" "}
-                      {section.passos.length === 1 ? "passo" : "passos"}
+                  <span className="lousa-section__texto">
+                    <span className="lousa-section__title">
+                      {section.titulo}
                     </span>
-                  )}
+                    {(!isCurrentSection || !mostrarPassosDaSecao) && (
+                      <span className="lousa-section__meta">
+                        {section.passos.length}{" "}
+                        {section.passos.length === 1 ? "passo" : "passos"}
+                      </span>
+                    )}
+                  </span>
                 </button>
                 {isCurrentSection && mostrarPassosDaSecao && (
                   <ol className="lousa-section__steps">

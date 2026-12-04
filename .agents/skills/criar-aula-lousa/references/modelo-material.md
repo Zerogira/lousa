@@ -21,6 +21,7 @@ Use esta estrutura na Etapa 1 do skill `criar-aula-lousa`, aplicando as regras d
 ### Passo 1 — <Nome curto do passo>
 - **Ideia central:** <1 frase objetiva — apenas 1 conceito novo>
 - **Âncora no quadro + direção visual:** <rótulos curtos que aparecem nas peças (sem frases da fala) + composição, ex.: `front → api ↓ db` em `grupo` tracejado + `nota` menta com princípio>
+- **Peça de destaque:** <qual cartão leva cor + hachura neste passo (1 só); os demais ficam neutros. Marca conhecida? anote o logo, ex.: `logo: gemini.svg`>
 - **Fala / explicação:**
   <2 a 4 linhas explicando o "porquê" como o apresentador falaria. Não repetir o texto literal dos cartões.>
 

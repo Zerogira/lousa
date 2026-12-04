@@ -42,6 +42,11 @@ export const extractExcalidrawJson = (content: string): string => {
 export interface AulaInfo {
   path: string;
   title: string;
+  /** Passos da aula (molduras, ou passos virtuais no modo fluxograma). */
+  passos?: number;
+  fluxograma?: boolean;
+  /** ISO da última gravação do arquivo. */
+  modificadoEm?: string;
 }
 
 /**

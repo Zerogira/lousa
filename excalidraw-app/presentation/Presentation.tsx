@@ -49,7 +49,6 @@ import {
 import { prepareChalkEffect } from "./efeitos/chalkDraw";
 import { criarEfeitoFluxo } from "./efeitos/fluxo";
 import { criarEfeitoPulso } from "./efeitos/pulso";
-import { baixarVideoBlob, iniciarGravacaoAula } from "./gravarAula";
 import {
   aplicarFocoDoPasso,
   caixaCameraDoPasso,
@@ -74,7 +73,6 @@ import type {
   RiscoCaneta,
 } from "./efeitos/caneta";
 import type { ChalkEffectController } from "./efeitos/chalkDraw";
-import type { GravacaoController } from "./gravarAula";
 import type { LinhaDoTempo } from "./linhaDoTempo";
 
 import type { LousaConfig } from "../lousa/config";
@@ -294,8 +292,6 @@ export function PresentationScene(props: {
   }, [frameIndex, modoFluxograma, onFrameChange]);
   const fullBoardRef = useRef(fullBoard);
   fullBoardRef.current = fullBoard;
-  const [isRecording, setIsRecording] = useState(false);
-  const recorderRef = useRef<GravacaoController | null>(null);
   const prevStepCamRef = useRef<{
     scrollX: number;
     scrollY: number;
@@ -712,9 +708,9 @@ export function PresentationScene(props: {
       setFrameIndex(newFrameIndex);
 
       if (tl.revelar === "clique" && tl.groups.length > 0) {
-        revealedCountRef.current = 0;
-        setSubStep({ current: 0, total: tl.groups.length });
-        await runTimelineLoop(tl, 0);
+        revealedCountRef.current = 1;
+        setSubStep({ current: 1, total: tl.groups.length });
+        await runTimelineLoop(tl, 1);
       } else {
         revealedCountRef.current = tl.groups.length;
         setSubStep({ current: 0, total: 0 });
@@ -740,38 +736,6 @@ export function PresentationScene(props: {
       syncFlowEffects,
     ],
   );
-
-  const toggleRecording = useCallback(async () => {
-    if (isRecording) {
-      const ctrl = recorderRef.current;
-      recorderRef.current = null;
-      setIsRecording(false);
-      if (ctrl) {
-        const blob = await ctrl.stop();
-        if (blob) {
-          baixarVideoBlob(blob);
-        }
-      }
-      return;
-    }
-    const container = presentationSceneDiv.current;
-    if (!container) {
-      return;
-    }
-    try {
-      const ctrl = iniciarGravacaoAula(container, tema.fundo);
-      recorderRef.current = ctrl;
-      setIsRecording(true);
-    } catch {
-      setIsRecording(false);
-    }
-  }, [isRecording, tema.fundo]);
-
-  useEffect(() => {
-    return () => {
-      recorderRef.current?.stop().catch(() => {});
-    };
-  }, []);
 
   const applyFocusState = useCallback(
     (next: boolean) => {
@@ -1293,7 +1257,7 @@ export function PresentationScene(props: {
       return;
     }
     const tl = timelineRef.current;
-    if (tl && tl.revelar === "clique" && revealedCountRef.current > 0) {
+    if (tl && tl.revelar === "clique" && revealedCountRef.current > 1) {
       revealedCountRef.current -= 1;
       setSubStep({
         current: revealedCountRef.current,
@@ -2359,7 +2323,6 @@ export function PresentationScene(props: {
           className="lousa-bar"
           role="toolbar"
           aria-label="Navegação"
-          style={showSteps ? { left: "calc(50% - 130px)" } : undefined}
           onClick={(e) => {
             // sem foco preso num botão da barra: as teclas (F, setas...)
             // continuam valendo depois do clique
@@ -2446,20 +2409,6 @@ export function PresentationScene(props: {
             onClick={toggleFullBoard}
           >
             quadro inteiro
-          </button>
-          <button
-            type="button"
-            className={`lousa-rec-btn${isRecording ? " is-recording" : ""}`}
-            aria-pressed={isRecording}
-            title={
-              isRecording
-                ? "Parar gravação e baixar vídeo"
-                : "Gravar aula em vídeo (WebM)"
-            }
-            onClick={toggleRecording}
-          >
-            <span className="lousa-rec-btn__dot" aria-hidden="true" />
-            <span>{isRecording ? "Parar" : "Gravar"}</span>
           </button>
         </div>
       )}

@@ -19,8 +19,8 @@
             { "tipo": "cartao", "id": "ent", "col": 1, "linha": 1, "titulo": "Entrada", "subtitulo": "dados brutos", "cor": "azul", "icone": "1" },
             { "tipo": "cartao", "id": "proc", "col": 2, "linha": 1, "titulo": "Processo", "subtitulo": "limpa e valida", "cor": "verde", "icone": "2" },
             { "tipo": "cartao", "id": "saida", "col": 3, "linha": 1, "titulo": "Saída", "subtitulo": "relatório final", "cor": "ambar", "icone": "3" },
-            { "tipo": "seta", "id": "a1", "de": "ent", "para": "proc", "cor": "verde", "rotulo": "envia" },
-            { "tipo": "seta", "id": "a2", "de": "proc", "para": "saida", "cor": "verde", "curva": true, "rotulo": "gera" }
+            { "tipo": "seta", "id": "a1", "de": "ent", "para": "proc", "rotulo": "envia" },
+            { "tipo": "seta", "id": "a2", "de": "proc", "para": "saida", "curva": true, "rotulo": "gera" }
           ]
         },
         {
@@ -30,8 +30,8 @@
             { "tipo": "cartao", "id": "fila", "col": 1, "linha": 2, "titulo": "Fila", "subtitulo": "eventos", "cor": "azul" },
             { "tipo": "cartao", "id": "log", "col": 2, "linha": 2, "titulo": "Log", "subtitulo": "auditoria", "cor": "laranja", "clique_expande": true },
             { "tipo": "cartao", "id": "alerta", "col": 3, "linha": 2, "titulo": "Alerta", "subtitulo": "falhas", "cor": "vermelho" },
-            { "tipo": "seta", "id": "a3", "de": "fila", "para": "log", "cor": "laranja", "curva": "auto" },
-            { "tipo": "seta", "id": "a4", "de": "log", "para": "alerta", "cor": "vermelho" },
+            { "tipo": "seta", "id": "a3", "de": "fila", "para": "log", "curva": "auto" },
+            { "tipo": "seta", "id": "a4", "de": "log", "para": "alerta" },
             { "tipo": "grupo", "id": "g-lado", "envolve": ["fila", "log", "alerta"], "titulo": "Observabilidade", "cor": "cinza" }
           ]
         }

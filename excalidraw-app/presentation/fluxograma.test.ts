@@ -12,6 +12,8 @@ import {
   detectarModoFluxograma,
   elementosAtePasso,
   expandirFluxograma,
+  moldurasVirtuaisDoMural,
+  passoAtualNoMural,
   ZOOM_MAXIMO_FLUXOGRAMA,
 } from "./fluxograma";
 
@@ -216,5 +218,34 @@ describe("fluxograma contínuo", () => {
     const caixa = caixaCameraDoPasso(frames[1], doFrame);
     expect(caixa.minX).toBe(300 - 120);
     expect(caixa.width).toBe(200 + 240);
+  });
+
+  it("o editor lista um passo virtual por passo do mural, sem copiar peças", () => {
+    const f = raiz([
+      { nome: "A", secao: "S1" },
+      { nome: "B", secao: "S1" },
+      { nome: "C", secao: "S2" },
+    ]);
+    const els = naRaiz(f, peca("a", 0, 0, 0), peca("c", 2, 0, 500));
+    const { virtuais, conteudo } = moldurasVirtuaisDoMural(f, [f, ...els]);
+    expect(virtuais.map((v) => v.name)).toEqual([
+      "01 - S1 > A",
+      "02 - S1 > B",
+      "03 - S2 > C",
+    ]);
+    expect(conteudo).toHaveLength(2);
+  });
+
+  it("passo atual do mural: peça selecionada, senão a mais perto do centro", () => {
+    const f = raiz();
+    const [a, b, c] = naRaiz(
+      f,
+      peca("a", 0, 0, 0),
+      peca("b", 1, 1000, 0),
+      peca("c", 2, 2000, 0),
+    );
+    expect(passoAtualNoMural([a, b, c], { [c.id]: true })).toBe(2);
+    expect(passoAtualNoMural([a, b, c], {}, { x: 1100, y: 50 })).toBe(1);
+    expect(passoAtualNoMural([], {}, { x: 0, y: 0 })).toBe(0);
   });
 });

@@ -235,6 +235,40 @@ export const expandirFluxograma = (
       fluxo: false,
     };
   }
+  const { virtuais, conteudo } = moldurasVirtuaisDoMural(raiz, elements);
+  const pecas: ExcalidrawElement[] = [];
+  virtuais.forEach((virtual, i) => {
+    const proximo = i + 1 < virtuais.length ? virtuais[i + 1].id : null;
+    for (const el of conteudo) {
+      if (passoDaPeca(el) > i) {
+        continue;
+      }
+      pecas.push(
+        el.customData?.cliqueExpande && proximo
+          ? {
+              ...el,
+              frameId: virtual.id,
+              customData: { ...el.customData, irPara: proximo },
+            }
+          : { ...el, frameId: virtual.id },
+      );
+    }
+  });
+
+  return { elements: [...virtuais, ...pecas], frames: virtuais, fluxo: true };
+};
+
+/**
+ * Uma moldura virtual por passo do mural (sem copiar as peças), mais as peças
+ * de conteúdo da moldura-raiz. O editor usa isto para listar os passos.
+ */
+export const moldurasVirtuaisDoMural = (
+  raiz: ExcalidrawFrameElement,
+  elements: readonly ExcalidrawElement[],
+): {
+  virtuais: ExcalidrawFrameElement[];
+  conteudo: ExcalidrawElement[];
+} => {
   const lousa = lousaDe(raiz) ?? {};
   const metas = Array.isArray(lousa.passos) ? lousa.passos : [];
   const conteudo = elements.filter(
@@ -248,12 +282,9 @@ export const expandirFluxograma = (
 
   const { passos: _passos, ...lousaSemPassos } = lousa;
   const virtuais: ExcalidrawFrameElement[] = [];
-  const pecas: ExcalidrawElement[] = [];
-  const idVirtual = (i: number) => `${raiz.id}::passo-${i}`;
 
   for (let i = 0; i < total; i++) {
     const meta: PassoFluxograma = metas[i] ?? { nome: `Passo ${i + 1}` };
-    const id = idVirtual(i);
     const customData: Record<string, any> = {
       ...raiz.customData,
       ordem: i + 1,
@@ -282,28 +313,43 @@ export const expandirFluxograma = (
     delete customData.camera;
     virtuais.push({
       ...raiz,
-      id,
+      id: `${raiz.id}::passo-${i}`,
       name: nomeDaMolduraVirtual(i, meta),
       customData,
     });
-    const proximo = i + 1 < total ? idVirtual(i + 1) : null;
-    for (const el of conteudo) {
-      if (passoDaPeca(el) > i) {
-        continue;
-      }
-      pecas.push(
-        el.customData?.cliqueExpande && proximo
-          ? {
-              ...el,
-              frameId: id,
-              customData: { ...el.customData, irPara: proximo },
-            }
-          : { ...el, frameId: id },
-      );
+  }
+  return { virtuais, conteudo };
+};
+
+/**
+ * Passo do mural que o editor deve destacar: o da peça selecionada; sem
+ * seleção, o da peça mais perto do centro da tela.
+ */
+export const passoAtualNoMural = (
+  conteudo: readonly ExcalidrawElement[],
+  selectedElementIds: Readonly<Record<string, true | boolean>>,
+  centro?: { x: number; y: number },
+): number => {
+  const selecionadas = conteudo.filter((el) => selectedElementIds[el.id]);
+  if (selecionadas.length > 0) {
+    return Math.min(...selecionadas.map(passoDaPeca));
+  }
+  if (!centro || conteudo.length === 0) {
+    return 0;
+  }
+  let melhor = 0;
+  let melhorDist = Infinity;
+  for (const el of conteudo) {
+    const dx = Math.max(el.x - centro.x, 0, centro.x - (el.x + el.width));
+    const dy = Math.max(el.y - centro.y, 0, centro.y - (el.y + el.height));
+    const dist = dx * dx + dy * dy;
+    const passo = passoDaPeca(el);
+    if (dist < melhorDist || (dist === melhorDist && passo < melhor)) {
+      melhorDist = dist;
+      melhor = passo;
     }
   }
-
-  return { elements: [...virtuais, ...pecas], frames: virtuais, fluxo: true };
+  return melhor;
 };
 
 /** Caixa de câmera do passo: fluxograma ou moldura clássica. */

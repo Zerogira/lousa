@@ -8,14 +8,28 @@
   z-index: 1001;
   width: 240px;
   max-height: calc(100% - 120px);
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   padding: 12px 8px;
   background: $lousa-panel;
-  border: 1px solid $lousa-border;
+  border: 1px solid transparent;
   border-radius: 12px;
   backdrop-filter: blur(6px);
   font-family: $lousa-font;
   color: $lousa-chalk;
+
+  // só a lista rola; o contorno desenhado fica parado
+  > .lousa-sections,
+  > ol {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  > .lousa-steps__header,
+  > .lousa-steps__rodape {
+    flex: 0 0 auto;
+  }
 
   &__header {
     display: flex;
@@ -153,8 +167,16 @@
     justify-content: center;
   }
 
-  &__title {
+  // Nome e, embaixo, a contagem de passos em letra pequena.
+  &__texto {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.2;
+  }
+
+  &__title {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -162,7 +184,8 @@
   }
 
   &__meta {
-    font-size: 11px;
+    margin-top: 1px;
+    font-size: 10px;
     color: $lousa-muted;
     white-space: nowrap;
   }

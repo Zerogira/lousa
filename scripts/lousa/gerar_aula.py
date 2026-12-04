@@ -6,6 +6,8 @@ Uso:
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import math
 import os
@@ -23,6 +25,8 @@ FONT = 5  # Excalifont (traço à mão)
 
 CORES = {
     "giz": "#e9ecef",
+    "branco": "#e9ecef",
+    "neutro": "#e9ecef",
     "suave": "#868e96",
     "cinza": "#868e96",
     "verde": "#69db7c",
@@ -59,6 +63,48 @@ NOTAS = {
 COR_TEXTO_NOTA = "#121417"
 
 PREENCHIMENTOS = ("hachura", "solido", "vazio")
+
+# Imagens embutidas (logos de cartão): id -> entrada de `files` do Excalidraw.
+# É zerado a cada aula gerada. PASTA_ROTEIRO ajuda a achar o arquivo.
+ARQUIVOS: dict[str, dict[str, Any]] = {}
+# Cor da borda de cada cartão (id -> cor): seta sem `cor` herda a do cartão de origem.
+COR_CARTOES: dict[str, str] = {}
+PASTA_ROTEIRO = ""
+MIMES_IMAGEM = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".svg": "image/svg+xml",
+}
+
+
+def registrar_logo(caminho: str) -> str:
+    """Lê a imagem, guarda em ARQUIVOS e devolve o fileId."""
+    candidatos = [caminho]
+    if PASTA_ROTEIRO:
+        candidatos.append(os.path.join(PASTA_ROTEIRO, caminho))
+        candidatos.append(os.path.join(PASTA_ROTEIRO, "logos", caminho))
+    candidatos.append(os.path.join("exemplos", "logos", caminho))
+    achado = next((c for c in candidatos if os.path.isfile(c)), None)
+    if achado is None:
+        raise ValueError(
+            f"logo '{caminho}' não encontrado. Coloque o arquivo em "
+            "exemplos/logos/ (png, svg, jpg ou webp) ou omita o campo."
+        )
+    mime = MIMES_IMAGEM.get(os.path.splitext(achado)[1].lower())
+    if mime is None:
+        raise ValueError(f"logo '{caminho}': use png, svg, jpg ou webp.")
+    with open(achado, "rb") as f:
+        dados = f.read()
+    fid = hashlib.sha1(dados).hexdigest()[:40]
+    ARQUIVOS[fid] = {
+        "mimeType": mime,
+        "id": fid,
+        "dataURL": f"data:{mime};base64,{base64.b64encode(dados).decode('ascii')}",
+        "created": 1796100000000,
+    }
+    return fid
 VARIANTES_CARTAO = ("padrao", "compacto", "pill")
 FONT_CODIGO = 3  # monoespaçada (Cascadia)
 
@@ -232,6 +278,25 @@ def rota_desvio(
     ]
 
 
+def curva_leque(dx: float, dy: float) -> list[list[float]]:
+    """Seta de leque: sai do mesmo ponto do cartão pai, abre numa curva suave
+    (Bézier amostrada, sem quinas) e chega na vertical no alvo. Pontos densos
+    evitam o laço que o Excalidraw faz ao suavizar poucos pontos de controle."""
+    if abs(dx) < 8:
+        return [[0.0, 0.0], [round(dx, 2), round(dy, 2)]]
+    p1 = (dx * 0.35, dy * 0.30)
+    p2 = (dx, dy * 0.40)
+    pts = []
+    n = 14
+    for i in range(n + 1):
+        t = i / n
+        u = 1 - t
+        x = 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t**3 * dx
+        y = 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t**3 * dy
+        pts.append([round(x, 2), round(y, 2)])
+    return pts
+
+
 def curva_pontos(
     dx: float,
     dy: float,
@@ -253,13 +318,15 @@ def curva_pontos(
     menor = abs(dy) if horizontal else abs(dx)
     alinhada = menor < 8
     nome = modo if isinstance(modo, str) else "auto"
-    if nome not in ("auto", "suave", "s", "cima", "baixo"):
+    if nome not in ("auto", "suave", "s", "cima", "baixo", "leque"):
         raise ValueError(
             f"curva inválida: {modo!r}. Use true, false, \"auto\", \"cima\", "
-            "\"baixo\", \"suave\" ou \"s\"."
+            "\"baixo\", \"suave\", \"s\" ou \"leque\"."
         )
     if nome in ("cima", "baixo"):
         return rota_desvio(0.0, 0.0, dx, dy, [], nome) or reta
+    if nome == "leque":
+        return curva_leque(dx, dy)
 
     # vetor perpendicular unitário (para arcos e S de pontas alinhadas)
     px, py = -dy / comprimento, dx / comprimento
@@ -465,6 +532,20 @@ class Builder:
                 "containerId": None,
                 "autoResize": True,
                 "lineHeight": 1.25,
+            }
+        )
+        return el
+
+    def imagem(
+        self, name: str, file_id: str, x: float, y: float, w: float, h: float
+    ) -> dict[str, Any]:
+        el = self.base("image", x, y, w, h, name, stroke="transparent")
+        el.update(
+            {
+                "fileId": file_id,
+                "status": "saved",
+                "scale": [1, 1],
+                "crop": None,
             }
         )
         return el
@@ -696,7 +777,12 @@ def build_piece(
             )
         titulo = str(peca.get("titulo", ""))
         icone = peca.get("icone")
-        if titulo and icone:
+        logo = peca.get("logo")
+        # `logo` (imagem de empresa/produto conhecido) reserva um quadrado à
+        # esquerda do texto e dispensa o `icone` em caractere.
+        tam_logo = (30.0 if variante == "pill" else 44.0) if logo else 0.0
+        reserva = tam_logo + 12 if logo else 0.0
+        if titulo and icone and not logo:
             titulo = f"{icone}  {titulo}"
         sub = str(peca.get("subtitulo", ""))
         tam_titulo, tam_sub = 30.0, 21.0
@@ -705,16 +791,17 @@ def build_piece(
             tam_titulo = float(peca.get("tamanho", 22))
             h = 62.0
             if "largura" not in peca:
-                w = min(max(130.0, estimar_largura(titulo, tam_titulo) + 44), 260.0)
+                w = min(max(130.0, estimar_largura(titulo, tam_titulo) + 44 + reserva), 260.0 + reserva)
         elif variante == "compacto" or (not sub and "altura" not in peca):
             h = min(h, 105.0 if sub else 84.0)
-        titulo, tam_titulo = ajustar_texto(titulo, w - 36, tam_titulo, 17.0)
+        titulo, tam_titulo = ajustar_texto(titulo, w - 36 - reserva, tam_titulo, 17.0)
         linhas_titulo = titulo.count("\n") + 1
         if sub:
-            sub, tam_sub = ajustar_texto(sub, w - 36, tam_sub, 15.0)
+            sub, tam_sub = ajustar_texto(sub, w - 36 - reserva, tam_sub, 15.0)
         if linhas_titulo > 1 and sub and not (variante == "compacto"):
             h = max(h, 22 + linhas_titulo * tam_titulo * 1.25 + 10 + (sub.count("\n") + 1) * tam_sub * 1.25 + 18)
         anchors[pid] = (x, y, w, h)
+        COR_CARTOES[pid] = cor
         if anchor_names is not None:
             anchor_names[pid] = f"{pid}-box"
         estilo = ESTILOS.get(str(peca.get("estilo", "solida")).lower(), "solid")
@@ -735,6 +822,9 @@ def build_piece(
             bg = "transparent"
         elif peca.get("fundo"):
             bg = resolve_cor(peca.get("fundo"), "transparent")
+            if preench == "hachura":
+                # borda neutra + fundo de outra cor: traços escuros dessa cor
+                bg = fundo_escuro(bg)
         else:
             bg = fundo_escuro(cor)
 
@@ -759,6 +849,15 @@ def build_piece(
             dupla["roughness"] = box_el["roughness"]
             dupla["strokeWidth"] = 1
             els.append(dupla)
+        cx = x + w / 2
+        if logo:
+            larg_t = max((estimar_largura(ln, tam_titulo) for ln in titulo.split("\n")), default=0.0)
+            larg_s = max((estimar_largura(ln, tam_sub) for ln in sub.split("\n")), default=0.0) if sub else 0.0
+            bloco = min(max(larg_t, larg_s), w - 36 - reserva)
+            x0 = x + (w - (reserva + bloco)) / 2
+            fid = registrar_logo(str(logo))
+            els.append(b.imagem(f"{pid}-logo", fid, x0, y + (h - tam_logo) / 2, tam_logo, tam_logo))
+            cx = x0 + reserva + bloco / 2
         if titulo:
             if variante == "pill" or (not sub and variante != "padrao"):
                 ty = y + (h - linhas_titulo * tam_titulo * 1.25) / 2
@@ -766,12 +865,12 @@ def build_piece(
                 ty = y + max(12.0, (h - linhas_titulo * tam_titulo * 1.25) / 2)
             else:
                 ty = y + (14 if variante == "compacto" else 22)
-            els.append(b.text(f"{pid}-t", titulo, x + w / 2, ty, tam_titulo, cor, "center"))
+            els.append(b.text(f"{pid}-t", titulo, cx, ty, tam_titulo, cor, "center"))
         if sub:
             sy = y + (14 if variante == "compacto" else 22) + linhas_titulo * tam_titulo * 1.25 + (
                 6 if variante == "compacto" else 12
             )
-            els.append(b.text(f"{pid}-s", sub, x + w / 2, sy, tam_sub, CORES["suave"], "center"))
+            els.append(b.text(f"{pid}-s", sub, cx, sy, tam_sub, CORES["suave"], "center"))
         return els
 
     if tipo == "leque":
@@ -794,6 +893,9 @@ def build_piece(
             filho = {"tipo": "cartao", "variante": variante_l, "col": 1, "linha": 1}
             if peca.get("cor"):
                 filho["cor"] = peca["cor"]
+            for campo in ("preenchimento", "fundo"):
+                if peca.get(campo):
+                    filho[campo] = peca[campo]
             filho.update(d)
             filho["id"] = cid
             scratch: dict[str, tuple[float, float, float, float]] = {}
@@ -831,7 +933,9 @@ def build_piece(
                 "de": hub,
                 "para": cid,
                 "cor": peca.get("cor_seta") or peca.get("cor") or "verde",
-                "curva": peca.get("curva", "auto"),
+                "curva": "leque"
+                if peca.get("curva", "leque") in (True, "auto", "leque")
+                else peca["curva"],
                 "eixo": "vertical",
             }
             saida.extend(build_piece(b, seta, idx * 10 + n + 50, anchors, anchor_names))
@@ -947,6 +1051,8 @@ def build_piece(
         return els
 
     if tipo == "seta":
+        if not peca.get("cor") and isinstance(peca.get("de"), str):
+            cor = COR_CARTOES.get(peca["de"], cor)
         src = resolve_endpoint(peca["de"], anchors)
         dst = resolve_endpoint(peca["para"], anchors)
         x1, y1, x2, y2 = edge_points(src, dst, vertical=peca.get("eixo") == "vertical")
@@ -1446,7 +1552,6 @@ def build_cover_slide(
     cfg = capa_cfg if isinstance(capa_cfg, dict) else {}
     cover_title = str(cfg.get("titulo") or titulo)
     cover_sub = cfg.get("subtitulo", subtitulo)
-    hint = str(cfg.get("rodape") or "→ para começar")
 
     els: list[dict[str, Any]] = [
         b.text(
@@ -1472,55 +1577,68 @@ def build_cover_slide(
             )
         )
 
-    line_w = 520.0
-    line_x = (W - line_w) / 2
-    line_y = 425.0
-    segments = 9
-    seg_w = line_w / segments
-    for i in range(segments):
-        opacity = round(100 - (95 * i) / (segments - 1))
-        els.append(
-            b.line(
-                f"capa-linha-{i + 1}",
-                line_x + i * seg_w,
-                line_y,
-                line_x + (i + 1) * seg_w,
-                line_y,
-                stroke=CORES["verde"],
-                opacity=max(5, opacity),
-                stroke_width=4,
-            )
-        )
-
     sec_labels = [
-        f"{s['icone']}. {s['secao']}"
+        f"{s['icone']}  {s['secao']}"
         for s in secoes
         if s.get("secao") and s.get("passos")
     ]
     if sec_labels:
+        # tópicos em "fichas": caixa de traço verde com hachura escura, em
+        # fileiras centralizadas (quebra a linha quando passa de ~1400 px)
+        tam = 26.0
+        alt = 62.0
+        gap = 22.0
+        larguras = [estimar_largura(t, tam) + 48 for t in sec_labels]
+        total_c = sum(larguras) + gap * (len(larguras) - 1)
+        n_fileiras = max(1, math.ceil(total_c / 1400))
+        por_fileira = math.ceil(len(larguras) / n_fileiras)
+        linhas_c = [
+            list(range(i, min(i + por_fileira, len(larguras))))
+            for i in range(0, len(larguras), por_fileira)
+        ]
+        y_c = 470.0
+        for fileira in linhas_c:
+            total = sum(larguras[n] for n in fileira) + gap * (len(fileira) - 1)
+            x_c = (W - total) / 2
+            for n in fileira:
+                caixa = b.box(
+                    f"capa-secao-{n + 1}-box",
+                    x_c,
+                    y_c,
+                    larguras[n],
+                    alt,
+                    stroke=CORES["verde"],
+                    bg=fundo_escuro(CORES["verde"]),
+                )
+                caixa["fillStyle"] = "hachure"
+                caixa["roughness"] = 1.8
+                els.append(caixa)
+                els.append(
+                    b.text(
+                        f"capa-secao-{n + 1}",
+                        sec_labels[n],
+                        x_c + larguras[n] / 2,
+                        y_c + (alt - tam * 1.25) / 2,
+                        size=tam,
+                        color=CORES["giz"],
+                        align="center",
+                    )
+                )
+                x_c += larguras[n] + gap
+            y_c += alt + gap
+
+    if cfg.get("rodape"):
         els.append(
             b.text(
-                "capa-secoes",
-                "   ·   ".join(sec_labels),
+                "capa-dica",
+                str(cfg["rodape"]),
                 W / 2,
-                480,
-                size=22,
-                color=CORES["verde"],
+                760,
+                size=18,
+                color=CORES["suave"],
                 align="center",
             )
         )
-
-    els.append(
-        b.text(
-            "capa-dica",
-            hint,
-            W / 2,
-            760,
-            size=18,
-            color=CORES["suave"],
-            align="center",
-        )
-    )
     return els
 
 
@@ -1716,6 +1834,14 @@ def calcular_posicoes_moldura(
     return moldura_positions
 
 def generate_lesson(roteiro: dict[str, Any]) -> dict[str, Any]:
+    ARQUIVOS.clear()
+    COR_CARTOES.clear()
+    cena = _gerar_cena(roteiro)
+    cena["files"] = dict(ARQUIVOS)
+    return cena
+
+
+def _gerar_cena(roteiro: dict[str, Any]) -> dict[str, Any]:
     modo = roteiro.get("modo")
     if modo == "fluxograma":
         return generate_fluxograma(roteiro)
@@ -2840,6 +2966,8 @@ def main(argv: list[str]) -> int:
         return 1
 
     roteiro_path, saida_path = args
+    global PASTA_ROTEIRO
+    PASTA_ROTEIRO = os.path.dirname(os.path.abspath(roteiro_path))
     with open(roteiro_path, "r", encoding="utf-8") as f:
         roteiro = json.load(f)
 
