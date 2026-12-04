@@ -104,8 +104,8 @@
     }
 
     &.is-active {
-      background: rgba(105, 219, 124, 0.14);
-      color: #69db7c;
+      background: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.14);
+      color: var(--lousa-accent, #69db7c);
     }
   }
 
@@ -148,14 +148,14 @@
     border: 0;
     border-radius: 7px;
     background: transparent;
-    color: #69db7c;
+    color: var(--lousa-accent, #69db7c);
     font-size: 13px;
     font-weight: 500;
     text-align: left;
     cursor: pointer;
 
     &:hover {
-      background: rgba(105, 219, 124, 0.12);
+      background: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.12);
     }
   }
 
@@ -237,7 +237,7 @@
   }
 
   &__check {
-    accent-color: #69db7c;
+    accent-color: var(--lousa-accent, #69db7c);
     width: 15px;
     height: 15px;
     cursor: pointer;
@@ -266,9 +266,9 @@
     }
 
     &.is-active {
-      color: #69db7c;
-      border-color: rgba(105, 219, 124, 0.5);
-      background: rgba(105, 219, 124, 0.14);
+      color: var(--lousa-accent, #69db7c);
+      border-color: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.5);
+      background: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.14);
     }
   }
 }
@@ -289,9 +289,9 @@
     margin-top: 4px;
     height: 32px;
     border-radius: 8px;
-    border: 1px solid rgba(105, 219, 124, 0.45);
-    background: rgba(105, 219, 124, 0.16);
-    color: #69db7c;
+    border: 1px solid rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.45);
+    background: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.16);
+    color: var(--lousa-accent, #69db7c);
     font: inherit;
     font-size: 13px;
     cursor: pointer;

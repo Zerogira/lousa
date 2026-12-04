@@ -223,11 +223,26 @@ const lousaAulasPlugin = (): Plugin => {
           return;
         }
         const dir = diretorioAulas();
+        // A janela Abrir ficava invisível (o clique parecia não fazer nada e o
+        // PowerShell ficava esperando): com windowsHide o Windows esconde a
+        // primeira janela que o processo mostra. Agora sem windowsHide (o
+        // PowerShell usa o console do run.bat, sem janela preta nova) e com um
+        // formulário fora da tela, no topo, que é mostrado primeiro e serve de
+        // dono, para a janela Abrir aparecer na frente do navegador.
         const script = [
           "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8",
           "Add-Type -AssemblyName System.Windows.Forms",
           "$dono = New-Object System.Windows.Forms.Form",
+          "$dono.ShowInTaskbar = $false",
+          "$dono.FormBorderStyle = 'None'",
+          "$dono.StartPosition = 'Manual'",
+          "$dono.Location = New-Object System.Drawing.Point(-32000, -32000)",
+          "$dono.Size = New-Object System.Drawing.Size(1, 1)",
+          "$dono.Show()",
+          "$dono.Hide()",
           "$dono.TopMost = $true",
+          "$dono.Show()",
+          "$dono.Activate()",
           "$d = New-Object System.Windows.Forms.OpenFileDialog",
           "$d.Title = 'Abrir aula'",
           "$d.InitialDirectory = $env:LOUSA_PASTA_AULAS",
@@ -238,20 +253,27 @@ const lousaAulasPlugin = (): Plugin => {
         const filho = spawn(
           "powershell.exe",
           ["-NoProfile", "-STA", "-NonInteractive", "-Command", script],
-          {
-            env: { ...process.env, LOUSA_PASTA_AULAS: dir },
-            windowsHide: true,
-          },
+          { env: { ...process.env, LOUSA_PASTA_AULAS: dir } },
         );
         let saida = "";
         filho.stdout.on("data", (chunk: Buffer) => {
           saida += chunk.toString("utf8");
         });
+        let erros = "";
+        filho.stderr.on("data", (chunk: Buffer) => {
+          erros += chunk.toString("utf8");
+        });
         filho.on("error", () => {
           res.statusCode = 500;
           res.end(JSON.stringify({ erro: "Não foi possível abrir a janela." }));
         });
-        filho.on("close", () => {
+        filho.on("close", (codigo) => {
+          if (erros.trim()) {
+            console.error(
+              `[lousa] Abrir Aulas: erro ao abrir a janela (código ${codigo}):
+${erros.trim()}`,
+            );
+          }
           const escolhido = saida.trim();
           if (!escolhido) {
             res.end(JSON.stringify({ cancelado: true }));

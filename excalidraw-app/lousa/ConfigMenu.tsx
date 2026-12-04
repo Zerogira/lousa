@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
+import { TEMAS } from "./temas";
+
 import type {
   LousaConfig,
   LousaPassosPosicao,
@@ -151,6 +153,25 @@ export const ConfigMenu = ({
           {renderToggle("destaque", "Destaque (foco)", config.destaque)}
 
           <div className="lousa-config__section-title">Interface</div>
+          <div className="lousa-config__row lousa-config__row--stack">
+            <span className="lousa-config__label">Tema</span>
+            <div className="lousa-config__pills">
+              {TEMAS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={
+                    config.tema === t.id
+                      ? "lousa-config__pill is-active"
+                      : "lousa-config__pill"
+                  }
+                  onClick={() => onChange({ tema: t.id })}
+                >
+                  {t.nome}
+                </button>
+              ))}
+            </div>
+          </div>
           {renderToggle(
             "painelPassos",
             "Painel de passos (P)",
@@ -161,6 +182,11 @@ export const ConfigMenu = ({
             "telaCheia",
             "Tela cheia ao apresentar",
             config.telaCheia,
+          )}
+          {renderToggle(
+            "mostrarCaminho",
+            "Mostrar caminho no quadro",
+            config.mostrarCaminho,
           )}
           <div className="lousa-config__row lousa-config__row--stack">
             <span className="lousa-config__label">Onde ficam os passos</span>

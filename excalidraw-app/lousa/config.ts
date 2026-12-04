@@ -1,5 +1,10 @@
 import type { ExcalidrawElement } from "@excalidraw/element/types";
 
+import { ordenarMolduras } from "./passoAtual";
+import { ehTemaId, TEMA_PADRAO } from "./temas";
+
+import type { TemaId } from "./temas";
+
 export type LousaVelocidade = "lenta" | "normal" | "rapida";
 export type LousaPassosPosicao = "direita" | "esquerda";
 
@@ -15,6 +20,8 @@ export interface LousaConfig {
   barraBaixo: boolean;
   posicaoPassos: LousaPassosPosicao;
   telaCheia: boolean;
+  mostrarCaminho: boolean;
+  tema: TemaId;
 }
 
 export const DEFAULT_LOUSA_CONFIG: LousaConfig = {
@@ -29,6 +36,8 @@ export const DEFAULT_LOUSA_CONFIG: LousaConfig = {
   barraBaixo: true,
   posicaoPassos: "direita",
   telaCheia: true,
+  mostrarCaminho: true,
+  tema: TEMA_PADRAO,
 };
 
 export const LOUSA_CONFIG_STORAGE_KEY = "lousa:config:v1";
@@ -79,6 +88,12 @@ const sanitizePartial = (raw: unknown): Partial<LousaConfig> => {
   if (typeof obj.telaCheia === "boolean") {
     out.telaCheia = obj.telaCheia;
   }
+  if (typeof obj.mostrarCaminho === "boolean") {
+    out.mostrarCaminho = obj.mostrarCaminho;
+  }
+  if (ehTemaId(obj.tema)) {
+    out.tema = obj.tema;
+  }
   return out;
 };
 
@@ -88,9 +103,7 @@ export const lerConfigDaAula = (
   if (!elements || elements.length === 0) {
     return {};
   }
-  const firstFrame = elements
-    .filter((el) => !el.isDeleted && el.type === "frame")
-    .sort((a, b) => a.y - b.y || a.x - b.x)[0];
+  const firstFrame = ordenarMolduras(elements)[0];
   return sanitizePartial(firstFrame?.customData?.lousa);
 };
 

@@ -3,7 +3,7 @@
 
 .lousa-steps {
   position: absolute;
-  top: 24px;
+  top: 52px;
   right: 24px;
   z-index: 1001;
   width: 240px;
@@ -49,8 +49,8 @@
 
     &.is-active {
       color: $lousa-accent;
-      border-color: rgba(105, 219, 124, 0.45);
-      background: rgba(105, 219, 124, 0.12);
+      border-color: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.45);
+      background: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.12);
     }
   }
 
@@ -90,7 +90,7 @@
   li.is-current button {
     opacity: 1;
     color: $lousa-accent;
-    background: rgba(105, 219, 124, 0.12);
+    background: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.12);
   }
 
   &__num {
@@ -206,7 +206,7 @@
     width: 100%;
     margin: 1px 0;
     padding: 4px 8px;
-    border: 1px solid rgba(105, 219, 124, 0.45);
+    border: 1px solid rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.45);
     border-radius: 8px;
     background: rgba(233, 236, 239, 0.06);
     color: $lousa-chalk;
@@ -248,8 +248,67 @@
 
     &--principal {
       color: $lousa-accent;
-      border-color: rgba(105, 219, 124, 0.45);
-      background: rgba(105, 219, 124, 0.12);
+      border-color: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.45);
+      background: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.12);
+    }
+  }
+
+  &__item-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+
+    > button {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  &__order-btns {
+    display: inline-flex;
+    gap: 1px;
+    opacity: 0.35;
+    transition: opacity 0.15s ease;
+
+    li:hover & {
+      opacity: 1;
+    }
+  }
+
+  &__order-btn {
+    width: auto !important;
+    padding: 2px 4px !important;
+    font-size: 11px !important;
+    line-height: 1;
+    border-radius: 4px !important;
+  }
+
+  &__dir-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    font-size: 11px;
+    color: $lousa-muted;
+  }
+
+  &__pecas {
+    flex-wrap: wrap;
+  }
+
+  &__dir-btn {
+    padding: 3px 7px;
+    border: 1px solid $lousa-border;
+    border-radius: 6px;
+    background: rgba(233, 236, 239, 0.05);
+    color: $lousa-chalk;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+
+    &:hover {
+      color: $lousa-accent;
+      border-color: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.45);
     }
   }
 }

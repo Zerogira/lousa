@@ -3,7 +3,22 @@ import type {
   ExcalidrawFrameElement,
 } from "@excalidraw/element/types";
 
-/** Molduras da cena na ordem da apresentação (de cima para baixo). */
+const ordemExplicita = (frame: ExcalidrawFrameElement): number | null => {
+  const val = frame.customData?.ordem;
+  return typeof val === "number" && Number.isFinite(val) ? val : null;
+};
+
+const prefixoNumerico = (frame: ExcalidrawFrameElement): number | null => {
+  const m = (frame.name ?? "").match(/^\s*(\d+)\s*[-.:)]/);
+  return m ? Number(m[1]) : null;
+};
+
+/**
+ * Molduras da cena na ordem da apresentação (caminho mapeado):
+ * 1. `customData.ordem`
+ * 2. prefixo numérico do nome (`01 - ...`)
+ * 3. posição `y` crescente, depois `x` crescente (legado)
+ */
 export const ordenarMolduras = (
   elements: readonly ExcalidrawElement[],
 ): ExcalidrawFrameElement[] =>
@@ -11,7 +26,56 @@ export const ordenarMolduras = (
     .filter(
       (e): e is ExcalidrawFrameElement => e.type === "frame" && !e.isDeleted,
     )
-    .sort((a, b) => a.y - b.y);
+    .sort((a, b) => {
+      const oa = ordemExplicita(a);
+      const ob = ordemExplicita(b);
+      if (oa !== null && ob !== null && oa !== ob) {
+        return oa - ob;
+      }
+      if (oa !== null && ob === null) {
+        return -1;
+      }
+      if (oa === null && ob !== null) {
+        return 1;
+      }
+
+      const pa = prefixoNumerico(a);
+      const pb = prefixoNumerico(b);
+      if (pa !== null && pb !== null && pa !== pb) {
+        return pa - pb;
+      }
+
+      return a.y - b.y || a.x - b.x;
+    });
+
+/**
+ * Garante `customData.ordem` sequencial (`1..N`) em todas as molduras ativas,
+ * preservando a ordem atual de `ordenarMolduras`.
+ */
+export const normalizarOrdens = (
+  elements: readonly ExcalidrawElement[],
+): ExcalidrawElement[] => {
+  const ordenadas = ordenarMolduras(elements);
+  const ordemPorId = new Map<string, number>();
+  ordenadas.forEach((f, idx) => ordemPorId.set(f.id, idx + 1));
+
+  return elements.map((el) => {
+    const novaOrdem = ordemPorId.get(el.id);
+    if (novaOrdem === undefined) {
+      return el;
+    }
+    if (el.customData?.ordem === novaOrdem) {
+      return el;
+    }
+    return {
+      ...el,
+      customData: {
+        ...(el.customData ?? {}),
+        ordem: novaOrdem,
+      },
+    } as ExcalidrawElement;
+  });
+};
 
 export interface Viewport {
   scrollX: number;

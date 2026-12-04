@@ -142,10 +142,12 @@ import {
   salvarConfigLocal,
   sincronizarConfigDoServidor,
 } from "./lousa/config";
+import { aplicarTemaNoDocumento, obterTema } from "./lousa/temas";
 import { AulasMenu } from "./lousa/AulasMenu";
 import { AnimacaoMenu } from "./lousa/AnimacaoPainel";
 import { TelaInicial } from "./lousa/TelaInicial";
 import { NavegadorEditor } from "./lousa/NavegadorEditor";
+import { CaminhoOverlay } from "./lousa/CaminhoOverlay";
 
 import { loadAulaFromUrl } from "./lousa/loadAula";
 import {
@@ -183,6 +185,7 @@ import { ExcalidrawPlusIframeExport } from "./ExcalidrawPlusIframeExport";
 import "./index.scss";
 
 import type { CollabAPI } from "./collab/Collab";
+import type { DirecaoBloco } from "./lousa/novoBloco";
 import type { LousaConfig } from "./lousa/config";
 import type { AulaInfo } from "./lousa/loadAula";
 
@@ -439,6 +442,10 @@ const ExcalidrawWrapper = () => {
   const [lousaConfig, setLousaConfig] = useState<LousaConfig>(() =>
     resolverLousaConfig(),
   );
+  // tema da lousa (cor de destaque da interface) em todo o app
+  useEffect(() => {
+    aplicarTemaNoDocumento(obterTema(lousaConfig.tema));
+  }, [lousaConfig.tema]);
   const [mostrarInicio, setMostrarInicio] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("aula") || params.get("id")) {
@@ -712,25 +719,36 @@ const ExcalidrawWrapper = () => {
     });
   }, [excalidrawAPI]);
 
-  const handleNovaSecao = useCallback(() => {
-    if (!excalidrawAPI) {
-      return;
-    }
-    const res = criarNovaSecao(
-      excalidrawAPI.getSceneElementsIncludingDeleted(),
-    );
-    excalidrawAPI.updateScene({
-      elements: res.elements,
-      appState: {
-        selectedElementIds: { [res.newFrame.id]: true },
-      },
-      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
-    });
-    excalidrawAPI.scrollToContent(res.newFrame, {
-      fitToContent: true,
-      animate: true,
-    });
-  }, [excalidrawAPI]);
+  const handleNovaSecao = useCallback(
+    (direcao: DirecaoBloco = "baixo") => {
+      if (!excalidrawAPI) {
+        return;
+      }
+      const elements = excalidrawAPI.getSceneElementsIncludingDeleted();
+      const appState = excalidrawAPI.getAppState();
+      const frames = ordenarMolduras(elements);
+      const curIdx = indicePassoAtual(
+        frames,
+        elements,
+        appState.selectedElementIds,
+        centroDaTela(appState),
+      );
+      const origemFrameId = frames[curIdx]?.id;
+      const res = criarNovaSecao(elements, { origemFrameId, direcao });
+      excalidrawAPI.updateScene({
+        elements: res.elements,
+        appState: {
+          selectedElementIds: { [res.newFrame.id]: true },
+        },
+        captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+      });
+      excalidrawAPI.scrollToContent(res.newFrame, {
+        fitToContent: true,
+        animate: true,
+      });
+    },
+    [excalidrawAPI],
+  );
 
   const handleNovoPassoComFoco = useCallback(() => {
     if (!excalidrawAPI) {
@@ -1824,10 +1842,17 @@ const ExcalidrawWrapper = () => {
         )}
       </Excalidraw>
       {excalidrawAPI && (
+        <CaminhoOverlay
+          excalidrawAPI={excalidrawAPI}
+          enabled={lousaConfig.mostrarCaminho && !apresentacao}
+        />
+      )}
+      {excalidrawAPI && (
         <NavegadorEditor
           excalidrawAPI={excalidrawAPI}
           onNovoPasso={handleNovoPasso}
-          onNovaSecao={handleNovaSecao}
+          onNovaSecao={() => handleNovaSecao("baixo")}
+          onNovaSecaoDirecao={handleNovaSecao}
         />
       )}
       {apresentacao && excalidrawAPI && (

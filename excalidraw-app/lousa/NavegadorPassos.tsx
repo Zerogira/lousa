@@ -17,6 +17,8 @@ export interface NavegadorPassosProps {
   aoRecolher?: () => void;
   /** Duplo clique no nome do passo para renomear. */
   aoRenomear?: (frameIndex: number, novoNome: string) => void;
+  /** Reordenar passo no caminho mapeado (`-1` antes, `+1` depois). */
+  aoReordenar?: (frameIndex: number, delta: -1 | 1) => void;
   /** Botões extras no cabeçalho (ex.: "destaque" na apresentação). */
   cabecalhoExtra?: ReactNode;
   /** Botões no rodapé (ex.: + Passo, + Seção, Apresentar daqui no editor). */
@@ -37,6 +39,7 @@ export const NavegadorPassos = ({
   recolhido = false,
   aoRecolher,
   aoRenomear,
+  aoReordenar,
   cabecalhoExtra,
   rodape,
   mostrarPassosDaSecao = true,
@@ -105,23 +108,47 @@ export const NavegadorPassos = ({
           }}
         />
       ) : (
-        <button
-          type="button"
-          title={aoRenomear ? "Duplo clique para renomear" : undefined}
-          onClick={() => aoEscolher(passo.frameIndex)}
-          onDoubleClick={
-            aoRenomear
-              ? () =>
-                  setEditando({
-                    frameIndex: passo.frameIndex,
-                    valor: passo.nome,
-                  })
-              : undefined
-          }
-        >
-          <span className="lousa-steps__num">{numero}</span>
-          <span className="lousa-steps__name">{passo.nome}</span>
-        </button>
+        <div className="lousa-steps__item-row">
+          <button
+            type="button"
+            title={aoRenomear ? "Duplo clique para renomear" : undefined}
+            onClick={() => aoEscolher(passo.frameIndex)}
+            onDoubleClick={
+              aoRenomear
+                ? () =>
+                    setEditando({
+                      frameIndex: passo.frameIndex,
+                      valor: passo.nome,
+                    })
+                : undefined
+            }
+          >
+            <span className="lousa-steps__num">{numero}</span>
+            <span className="lousa-steps__name">{passo.nome}</span>
+          </button>
+          {aoReordenar && (
+            <span className="lousa-steps__order-btns">
+              <button
+                type="button"
+                className="lousa-steps__order-btn"
+                title="Subir na ordem"
+                aria-label="Subir na ordem"
+                onClick={() => aoReordenar(passo.frameIndex, -1)}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                className="lousa-steps__order-btn"
+                title="Descer na ordem"
+                aria-label="Descer na ordem"
+                onClick={() => aoReordenar(passo.frameIndex, 1)}
+              >
+                ↓
+              </button>
+            </span>
+          )}
+        </div>
       )}
     </li>
   );

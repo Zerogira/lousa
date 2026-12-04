@@ -20,8 +20,17 @@ import { appLangCodeAtom } from "../app-language/language-state";
 import { useAtomValue } from "../app-jotai";
 import { updateStaleImageStatuses } from "../data/FileManager";
 import { AulasMenu } from "../lousa/AulasMenu";
+import { desenharCaminhoNoCanvas } from "../lousa/CaminhoOverlay";
 import { resolverLousaConfig, salvarConfigLocal } from "../lousa/config";
+import {
+  aplicarTemaNoDocumento,
+  estiloPontilhado,
+  obterTema,
+  proximoTema,
+} from "../lousa/temas";
 import { loadAulaFromUrl } from "../lousa/loadAula";
+import { lerMaterialDaAula } from "../lousa/material";
+import { ordenarMolduras } from "../lousa/passoAtual";
 import { buildSections } from "../lousa/sections";
 import { NavegadorPassos } from "../lousa/NavegadorPassos";
 
@@ -42,13 +51,18 @@ import { criarEfeitoFluxo } from "./efeitos/fluxo";
 import { criarEfeitoPulso } from "./efeitos/pulso";
 import { baixarVideoBlob, iniciarGravacaoAula } from "./gravarAula";
 import {
-  aplicarFocoNoPasso,
-  calcularCaixaCameraPasso,
+  aplicarFocoDoPasso,
+  caixaCameraDoPasso,
+  expandirFluxograma,
+  zoomMaximoDaMoldura,
+} from "./fluxograma";
+import {
   criarLinhaDoTempo,
   estadoNoInstante,
   resolverVelocidade,
 } from "./linhaDoTempo";
 import { encontrarAlvoNavegacao } from "./navegadorSlide";
+import { calcularCameraQuadroInteiro } from "./quadroInteiro";
 import { ehChromeApresentacao } from "./chromeApresentacao";
 
 import "./Presentation.scss";
@@ -105,10 +119,12 @@ const cameraForBox = (
   vpW: number,
   vpH: number,
   paddingFactor: number,
+  maxZoom?: number,
 ) => {
   const zoom = Math.min(
     (vpW * paddingFactor) / box.width,
     (vpH * paddingFactor) / box.height,
+    maxZoom ?? Infinity,
   );
   const scrollX = (vpW / zoom - box.width) / 2 - box.minX;
   const scrollY = (vpH / zoom - box.height) / 2 - box.minY;
@@ -182,8 +198,8 @@ export function PresentationScene(props: {
 }) {
   const {
     appState,
-    elements,
-    frames,
+    elements: elementsProp,
+    frames: framesProp,
     initialFrameIndex = 0,
     files,
     currentAula,
@@ -191,6 +207,15 @@ export function PresentationScene(props: {
     onExit,
     onFrameChange,
   } = props;
+  // Modo fluxograma: a moldura-raiz vira uma moldura virtual por passo
+  const {
+    elements,
+    frames,
+    fluxo: modoFluxograma,
+  } = useMemo(
+    () => expandirFluxograma(elementsProp, framesProp),
+    [elementsProp, framesProp],
+  );
   // O idioma do i18n é global: sem langCode, a apresentação trocaria o
   // editor (que fica por baixo) para inglês.
   const langCode = useAtomValue(appLangCodeAtom);
@@ -203,6 +228,34 @@ export function PresentationScene(props: {
   const [lousaConfig, setLousaConfig] = useState<LousaConfig>(() =>
     resolverLousaConfig(elements),
   );
+  const material = useMemo(() => lerMaterialDaAula(elements), [elements]);
+  const [mostrarMaterial, setMostrarMaterial] = useState(false);
+  const tema = obterTema(lousaConfig.tema);
+  const pontilhadoRef = useRef<HTMLDivElement>(null);
+  const temaRef = useRef(tema);
+  temaRef.current = tema;
+  // O pontilhado acompanha pan e zoom: lê a câmera do Excalidraw a cada mudança
+  const atualizarPontilhado = useCallback(
+    (st: { scrollX: number; scrollY: number; zoom: { value: number } }) => {
+      const el = pontilhadoRef.current;
+      if (!el) {
+        return;
+      }
+      const estilo = estiloPontilhado(
+        temaRef.current,
+        st.scrollX,
+        st.scrollY,
+        st.zoom.value,
+      );
+      el.style.backgroundImage = estilo.backgroundImage;
+      el.style.backgroundSize = estilo.backgroundSize;
+      el.style.backgroundPosition = estilo.backgroundPosition;
+    },
+    [],
+  );
+  useEffect(() => {
+    aplicarTemaNoDocumento(tema);
+  }, [tema]);
   const [showSteps, setShowSteps] = useState(() => lousaConfig.painelPassos);
   const [showBar, setShowBar] = useState(() => lousaConfig.barraBaixo);
   const [focusEnabled, setFocusEnabled] = useState(() => lousaConfig.destaque);
@@ -223,11 +276,22 @@ export function PresentationScene(props: {
     risco: RiscoCaneta;
   } | null>(null);
   const isErasingRef = useRef(false);
+  // Enter/Esc/blur podem chegar em sequência: só o primeiro fecha a caixa
+  const textoFechadoRef = useRef(true);
+  const [textoLive, setTextoLive] = useState<{
+    stepIdx: number;
+    x: number;
+    y: number;
+    telaX: number;
+    telaY: number;
+  } | null>(null);
   const frameIndexRef = useRef(frameIndex);
   frameIndexRef.current = frameIndex;
+  // O editor tem uma moldura só no modo fluxograma: o passo vira 0 para ele
+  const indiceParaEditor = (idx: number) => (modoFluxograma ? 0 : idx);
   useEffect(() => {
-    onFrameChange?.(frameIndex);
-  }, [frameIndex, onFrameChange]);
+    onFrameChange?.(modoFluxograma ? 0 : frameIndex);
+  }, [frameIndex, modoFluxograma, onFrameChange]);
   const fullBoardRef = useRef(fullBoard);
   fullBoardRef.current = fullBoard;
   const [isRecording, setIsRecording] = useState(false);
@@ -239,6 +303,8 @@ export function PresentationScene(props: {
   } | null>(null);
   const stepCamAnimRef = useRef<number | null>(null);
   const isSectionSlidingRef = useRef(false);
+  // → ou ← no meio do deslize entre seções conclui o deslize na hora
+  const pularDeslizeRef = useRef(false);
   const boardAnimRef = useRef<number | null>(null);
   const animRafRef = useRef<number | null>(null);
   const isAnimatingRef = useRef(false);
@@ -250,6 +316,13 @@ export function PresentationScene(props: {
 
   const [excalidrawAPI, setExcalidrawAPI] =
     useState<ExcalidrawImperativeAPI | null>(null);
+
+  // troca de tema: repinta o pontilhado com a câmera atual
+  useEffect(() => {
+    if (excalidrawAPI) {
+      atualizarPontilhado(excalidrawAPI.getAppState());
+    }
+  }, [atualizarPontilhado, excalidrawAPI, tema]);
 
   // Presentation div observer to know by how much we need to zoom in
   const presentationSceneDiv = useRef<HTMLDivElement>(null);
@@ -281,8 +354,14 @@ export function PresentationScene(props: {
   const stepCamera = useMemo(() => {
     const currentFrame = frames[frameIndex];
     const frameEls = getPositionedElementsForFrame(currentFrame, elements);
-    const box = calcularCaixaCameraPasso(currentFrame, frameEls);
-    return cameraForBox(box, canvasViewportWidth, presentationHeight, 0.92);
+    const box = caixaCameraDoPasso(currentFrame, frameEls);
+    return cameraForBox(
+      box,
+      canvasViewportWidth,
+      presentationHeight,
+      0.92,
+      zoomMaximoDaMoldura(currentFrame),
+    );
   }, [canvasViewportWidth, elements, frameIndex, frames, presentationHeight]);
 
   const stopActiveTimeline = useCallback(() => {
@@ -434,12 +513,12 @@ export function PresentationScene(props: {
       const newFrame = frames[newFrameIndex];
       const currentFrame = frames[frameIndex];
 
-      const oldFrameElements = aplicarFocoNoPasso(
+      const oldFrameElements = aplicarFocoDoPasso(
         currentFrame,
         getPositionedElementsForFrame(currentFrame, elements),
         focusEnabled,
       );
-      const newFrameElements = aplicarFocoNoPasso(
+      const newFrameElements = aplicarFocoDoPasso(
         newFrame,
         getPositionedElementsForFrame(newFrame, elements),
         focusEnabled,
@@ -489,7 +568,9 @@ export function PresentationScene(props: {
       const newSecIdx = allSections.findIndex((sec) =>
         sec.passos.some((p) => p.frameIndex === newFrameIndex),
       );
+      // No fluxograma o quadro é um só: a câmera percorre o mesmo canvas
       const deslizaEntreSecoes =
+        !modoFluxograma &&
         !isFlat &&
         !fullBoard &&
         oldSecIdx !== newSecIdx &&
@@ -522,11 +603,11 @@ export function PresentationScene(props: {
 
       if (deslizaEntreSecoes) {
         isSectionSlidingRef.current = true;
-        const fromBox = calcularCaixaCameraPasso(
+        const fromBox = caixaCameraDoPasso(
           currentFrame,
           getPositionedElementsForFrame(currentFrame, elements),
         );
-        const toBox = calcularCaixaCameraPasso(
+        const toBox = caixaCameraDoPasso(
           newFrame,
           getPositionedElementsForFrame(newFrame, elements),
         );
@@ -575,16 +656,19 @@ export function PresentationScene(props: {
             zoom: { value: fromCam.zoom as NormalizedZoomValue },
           },
         });
+        pularDeslizeRef.current = false;
         await new Promise<void>((resolve) => {
           let slideStart: number | null = null;
           const slideTick = (ts: number) => {
             if (slideStart === null) {
               slideStart = ts;
             }
-            const raw = Math.min(
-              1,
-              (ts - slideStart) / (BOARD_TRANSITION_MS * velocidade),
-            );
+            const raw = pularDeslizeRef.current
+              ? 1
+              : Math.min(
+                  1,
+                  (ts - slideStart) / (BOARD_TRANSITION_MS * velocidade),
+                );
             const t = easeInOutCubic(raw);
             excalidrawAPI.updateScene({
               appState: {
@@ -622,6 +706,7 @@ export function PresentationScene(props: {
           },
         });
         isSectionSlidingRef.current = false;
+        pularDeslizeRef.current = false;
       }
 
       setFrameIndex(newFrameIndex);
@@ -648,6 +733,7 @@ export function PresentationScene(props: {
       lousaConfig.animacoes,
       lousaConfig.giz,
       lousaConfig.velocidade,
+      modoFluxograma,
       presentationHeight,
       runTimelineLoop,
       stopActiveTimeline,
@@ -673,16 +759,13 @@ export function PresentationScene(props: {
       return;
     }
     try {
-      const ctrl = iniciarGravacaoAula(
-        container,
-        appState.viewBackgroundColor || "#121417",
-      );
+      const ctrl = iniciarGravacaoAula(container, tema.fundo);
       recorderRef.current = ctrl;
       setIsRecording(true);
     } catch {
       setIsRecording(false);
     }
-  }, [appState.viewBackgroundColor, isRecording]);
+  }, [isRecording, tema.fundo]);
 
   useEffect(() => {
     return () => {
@@ -702,12 +785,12 @@ export function PresentationScene(props: {
       if (!currentFrame) {
         return;
       }
-      const oldEls = aplicarFocoNoPasso(
+      const oldEls = aplicarFocoDoPasso(
         currentFrame,
         getPositionedElementsForFrame(currentFrame, elements),
         focusEnabled,
       );
-      const newEls = aplicarFocoNoPasso(
+      const newEls = aplicarFocoDoPasso(
         currentFrame,
         getPositionedElementsForFrame(currentFrame, elements),
         next,
@@ -776,7 +859,7 @@ export function PresentationScene(props: {
     if (!camada) {
       return;
     }
-    if (!lousaConfig.bordaApresentacao || fullBoard) {
+    if (!lousaConfig.bordaApresentacao || fullBoard || modoFluxograma) {
       camada.remove("lousa-borda-passo");
       return;
     }
@@ -803,7 +886,35 @@ export function PresentationScene(props: {
     return () => {
       camada.remove("lousa-borda-passo");
     };
-  }, [frameIndex, frames, fullBoard, lousaConfig.bordaApresentacao]);
+  }, [
+    frameIndex,
+    frames,
+    fullBoard,
+    lousaConfig.bordaApresentacao,
+    modoFluxograma,
+  ]);
+
+  // Guia visual do caminho no modo quadro inteiro (F)
+  useEffect(() => {
+    const camada = camadaRef.current;
+    if (!camada) {
+      return;
+    }
+    if (!fullBoard || !lousaConfig.mostrarCaminho || modoFluxograma) {
+      camada.remove("lousa-caminho-quadro");
+      return;
+    }
+    camada.add({
+      id: "lousa-caminho-quadro",
+      render: (ctx, camera) => {
+        desenharCaminhoNoCanvas(ctx, frames, camera);
+        return true;
+      },
+    });
+    return () => {
+      camada.remove("lousa-caminho-quadro");
+    };
+  }, [frames, fullBoard, lousaConfig.mostrarCaminho, modoFluxograma]);
 
   // O Excalidraw inicia a cena de forma assíncrona e, a cada inicialização,
   // troca a cena pela do initialData (vazia). Em desenvolvimento (StrictMode)
@@ -836,7 +947,8 @@ export function PresentationScene(props: {
         excalidrawAPI.updateScene({
           appState: {
             theme: appState.theme,
-            viewBackgroundColor: appState.viewBackgroundColor,
+            // o fundo (cor + pontos) é do tema e fica atrás do canvas
+            viewBackgroundColor: "transparent",
             frameRendering: {
               enabled: true,
               clip: false,
@@ -919,8 +1031,17 @@ export function PresentationScene(props: {
       cancelAnimationFrame(stepCamAnimRef.current);
       stepCamAnimRef.current = null;
     }
-    const prev = prevStepCamRef.current;
+    const prevSalva = prevStepCamRef.current;
     prevStepCamRef.current = stepCamera;
+    // parte de onde a câmera está agora (o usuário pode ter arrastado ou dado zoom)
+    const stAtual = excalidrawAPI.getAppState();
+    const prev = prevSalva
+      ? {
+          scrollX: stAtual.scrollX,
+          scrollY: stAtual.scrollY,
+          zoom: stAtual.zoom.value as number,
+        }
+      : null;
 
     if (
       !prev ||
@@ -989,22 +1110,46 @@ export function PresentationScene(props: {
       return;
     }
     const currentFrame = frames[frameIndex];
-    const stepCam = cameraForBox(
-      {
-        minX: currentFrame.x,
-        minY: currentFrame.y,
-        width: currentFrame.width,
-        height: currentFrame.height,
-      },
+    // Fluxograma: o quadro inteiro é o que já foi revelado até este passo
+    const reveladas = modoFluxograma
+      ? elements.filter(
+          (el) =>
+            !el.isDeleted &&
+            el.type !== "frame" &&
+            el.frameId === currentFrame.id,
+        )
+      : null;
+    const stepCam = reveladas
+      ? {
+          zoom: stepCamera.zoom,
+          scrollX: stepCamera.scrollX - currentFrame.x,
+          scrollY: stepCamera.scrollY - currentFrame.y,
+        }
+      : cameraForBox(
+          {
+            minX: currentFrame.x,
+            minY: currentFrame.y,
+            width: currentFrame.width,
+            height: currentFrame.height,
+          },
+          canvasViewportWidth,
+          presentationHeight,
+          0.92,
+        );
+    const limitesQuadro = reveladas
+      ? computeBoardBounds([], reveladas)
+      : computeBoardBounds(frames, elements);
+    const boardCam = calcularCameraQuadroInteiro(
+      reveladas
+        ? {
+            minX: limitesQuadro.minX - 60,
+            minY: limitesQuadro.minY - 60,
+            width: limitesQuadro.width + 120,
+            height: limitesQuadro.height + 120,
+          }
+        : limitesQuadro,
       canvasViewportWidth,
       presentationHeight,
-      0.92,
-    );
-    const boardCam = cameraForBox(
-      computeBoardBounds(frames, elements),
-      canvasViewportWidth,
-      presentationHeight,
-      0.92,
     );
 
     const entering = !fullBoard;
@@ -1021,7 +1166,7 @@ export function PresentationScene(props: {
     setIsTransitioningBoard(true);
     setFullBoard(entering);
 
-    const visibleElements = elements.filter((el) => !el.isDeleted);
+    const visibleElements = reveladas ?? elements.filter((el) => !el.isDeleted);
     let startTime: number | null = null;
 
     const step = (ts: number) => {
@@ -1057,8 +1202,11 @@ export function PresentationScene(props: {
         boardAnimRef.current = null;
         setIsTransitioningBoard(false);
         if (!entering) {
+          const doPasso = getPositionedElementsForFrame(currentFrame, elements);
           excalidrawAPI.updateScene({
-            elements: getPositionedElementsForFrame(currentFrame, elements),
+            elements: modoFluxograma
+              ? aplicarFocoDoPasso(currentFrame, doPasso, focusEnabled)
+              : doPasso,
             appState: {
               scrollX: stepCamera.scrollX,
               scrollY: stepCamera.scrollY,
@@ -1074,11 +1222,13 @@ export function PresentationScene(props: {
     canvasViewportWidth,
     elements,
     excalidrawAPI,
+    focusEnabled,
     frameIndex,
     frames,
     fullBoard,
     isTransitioningBoard,
     lousaConfig.velocidade,
+    modoFluxograma,
     presentationHeight,
     stepCamera,
   ]);
@@ -1092,6 +1242,10 @@ export function PresentationScene(props: {
   }, []);
 
   const nextSlide = useCallback(() => {
+    if (isSectionSlidingRef.current) {
+      pularDeslizeRef.current = true;
+      return;
+    }
     if (fullBoard || isTransitioningBoard) {
       return;
     }
@@ -1127,6 +1281,10 @@ export function PresentationScene(props: {
   ]);
 
   const prevSlide = useCallback(() => {
+    if (isSectionSlidingRef.current) {
+      pularDeslizeRef.current = true;
+      return;
+    }
     if (fullBoard || isTransitioningBoard) {
       return;
     }
@@ -1166,6 +1324,12 @@ export function PresentationScene(props: {
   // Event listeners
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
       e.stopPropagation();
       if (e.key === KEYS.ARROW_RIGHT) {
         nextSlide();
@@ -1215,6 +1379,26 @@ export function PresentationScene(props: {
     },
     [frameIndex, frames.length, fullBoard, isTransitioningBoard, renderFrame],
   );
+
+  // ⇥ / End: vai ao último passo, com tudo revelado
+  const irParaOFim = useCallback(() => {
+    if (fullBoard || isTransitioningBoard) {
+      return;
+    }
+    if (isAnimatingRef.current) {
+      finishCurrentAnimation();
+    }
+    if (frameIndex !== frames.length - 1) {
+      renderFrame(frames.length - 1);
+    }
+  }, [
+    finishCurrentAnimation,
+    frameIndex,
+    frames.length,
+    fullBoard,
+    isTransitioningBoard,
+    renderFrame,
+  ]);
 
   const sections = useMemo(() => buildSections(frames), [frames]);
   const currentSectionIndex = useMemo(() => {
@@ -1348,11 +1532,17 @@ export function PresentationScene(props: {
         clientY - rect.top,
         camera,
       );
-      if (!fullBoardRef.current) {
+      if (!fullBoardRef.current || modoFluxograma) {
+        // no quadro inteiro a cena está em coordenadas do quadro; o risco é
+        // guardado relativo à moldura do passo (como no modo clássico)
+        const origem =
+          fullBoardRef.current && modoFluxograma
+            ? frames[frameIndexRef.current]
+            : null;
         return {
           stepIdx: frameIndexRef.current,
-          x: scenePt.x,
-          y: scenePt.y,
+          x: scenePt.x - (origem?.x ?? 0),
+          y: scenePt.y - (origem?.y ?? 0),
           zoom: camera.zoom,
         };
       }
@@ -1372,7 +1562,7 @@ export function PresentationScene(props: {
         zoom: camera.zoom,
       };
     },
-    [excalidrawAPI, frames],
+    [excalidrawAPI, frames, modoFluxograma],
   );
 
   const eraseAt = useCallback(
@@ -1409,12 +1599,31 @@ export function PresentationScene(props: {
         eraseAt(pt.stepIdx, pt.x, pt.y, pt.zoom);
         return;
       }
+      if (ferramenta === "texto") {
+        const rect = presentationSceneDiv.current?.getBoundingClientRect();
+        textoFechadoRef.current = false;
+        setTextoLive({
+          stepIdx: pt.stepIdx,
+          x: pt.x,
+          y: pt.y,
+          telaX: e.clientX - (rect?.left ?? 0),
+          telaY: e.clientY - (rect?.top ?? 0),
+        });
+        return;
+      }
       const risco: RiscoCaneta = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        pontos: [{ x: pt.x, y: pt.y, pressure: e.pressure || undefined }],
+        pontos:
+          ferramenta === "retangulo"
+            ? [
+                { x: pt.x, y: pt.y },
+                { x: pt.x, y: pt.y },
+              ]
+            : [{ x: pt.x, y: pt.y, pressure: e.pressure || undefined }],
         cor: corCaneta,
         estilo: estiloCaneta,
         createdAt: performance.now(),
+        forma: ferramenta === "retangulo" ? "retangulo" : "livre",
       };
       activeStrokeRef.current = { stepIdx: pt.stepIdx, risco };
       ensureCanetaEffect();
@@ -1454,6 +1663,10 @@ export function PresentationScene(props: {
       if (!pt) {
         return;
       }
+      if (active.risco.forma === "retangulo") {
+        active.risco.pontos[1] = { x: pt.x, y: pt.y };
+        return;
+      }
       active.risco.pontos.push({
         x: pt.x,
         y: pt.y,
@@ -1478,6 +1691,13 @@ export function PresentationScene(props: {
         return;
       }
       activeStrokeRef.current = null;
+      if (active.risco.forma === "retangulo") {
+        const [a, b] = active.risco.pontos;
+        if (!b || Math.hypot(b.x - a.x, b.y - a.y) < 6) {
+          ensureCanetaEffect();
+          return;
+        }
+      }
       const list = strokesByStepRef.current.get(active.stepIdx) ?? [];
       strokesByStepRef.current.set(active.stepIdx, [...list, active.risco]);
       ensureCanetaEffect();
@@ -1490,7 +1710,8 @@ export function PresentationScene(props: {
     const handleToggle = (e: KeyboardEvent) => {
       if (
         e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
+        e.target instanceof HTMLTextAreaElement ||
+        (e.target instanceof HTMLElement && e.target.isContentEditable)
       ) {
         return;
       }
@@ -1511,7 +1732,7 @@ export function PresentationScene(props: {
           ferramentaRef.current === "apontar" &&
           !showStyleMenuRef.current
         ) {
-          onExitRef.current(frameIndexRef.current);
+          onExitRef.current(modoFluxograma ? 0 : frameIndexRef.current);
           return;
         }
         setFerramenta("apontar");
@@ -1520,6 +1741,12 @@ export function PresentationScene(props: {
       }
       if (key === "g") {
         setFerramenta("caneta");
+      } else if (key === "r") {
+        setFerramenta("retangulo");
+        setShowStyleMenu(false);
+      } else if (key === "t") {
+        setFerramenta("texto");
+        setShowStyleMenu(false);
       } else if (key === "e") {
         setFerramenta("borracha");
         setShowStyleMenu(false);
@@ -1561,15 +1788,16 @@ export function PresentationScene(props: {
       } else if (e.key === "Home") {
         goToSlide(0);
       } else if (e.key === "End") {
-        goToSlide(frames.length - 1);
+        irParaOFim();
       }
     };
     document.addEventListener("keydown", handleToggle, true);
     return () => document.removeEventListener("keydown", handleToggle, true);
   }, [
     clearCurrentStepStrokes,
-    frames.length,
     goToSlide,
+    irParaOFim,
+    modoFluxograma,
     nextSection,
     prevSection,
     toggleFocus,
@@ -1587,128 +1815,301 @@ export function PresentationScene(props: {
       )
     : 0;
 
+  const confirmarTextoLive = useCallback(
+    (texto: string) => {
+      if (textoFechadoRef.current) {
+        return;
+      }
+      textoFechadoRef.current = true;
+      const alvo = textoLive;
+      setTextoLive(null);
+      const limpo = texto.trim();
+      if (!alvo || !limpo) {
+        return;
+      }
+      const risco: RiscoCaneta = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        pontos: [{ x: alvo.x, y: alvo.y }],
+        cor: corCaneta,
+        estilo: "giz",
+        createdAt: performance.now(),
+        forma: "texto",
+        texto: limpo,
+      };
+      const lista = strokesByStepRef.current.get(alvo.stepIdx) ?? [];
+      strokesByStepRef.current.set(alvo.stepIdx, [...lista, risco]);
+      ensureCanetaEffect();
+    },
+    [corCaneta, ensureCanetaEffect, textoLive],
+  );
+
+  // --- Navegação livre com o mouse (apontar) ------------------------------
+  const navRef = useRef<HTMLDivElement>(null);
+  const [isPanning, setIsPanning] = useState(false);
+  const navDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    lastX: number;
+    lastY: number;
+    moved: boolean;
+  } | null>(null);
+  const LIMITE_CLIQUE_PX = 5;
+
+  const cenaNoPonto = useCallback(
+    (clientX: number, clientY: number) => {
+      const container = presentationSceneDiv.current;
+      if (!excalidrawAPI || !container) {
+        return null;
+      }
+      const rect = container.getBoundingClientRect();
+      const st = excalidrawAPI.getAppState();
+      return telaParaCena(clientX - rect.left, clientY - rect.top, {
+        scrollX: st.scrollX,
+        scrollY: st.scrollY,
+        zoom: st.zoom.value,
+      });
+    },
+    [excalidrawAPI],
+  );
+
+  const handleNavPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.button !== 0 || ferramentaRef.current !== "apontar") {
+        return;
+      }
+      if (stepCamAnimRef.current !== null) {
+        cancelAnimationFrame(stepCamAnimRef.current);
+        stepCamAnimRef.current = null;
+      }
+      e.currentTarget.setPointerCapture(e.pointerId);
+      navDragRef.current = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        moved: false,
+      };
+    },
+    [],
+  );
+
+  const handleNavPointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const drag = navDragRef.current;
+      if (drag && drag.pointerId === e.pointerId && excalidrawAPI) {
+        if (
+          !drag.moved &&
+          Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) <
+            LIMITE_CLIQUE_PX
+        ) {
+          return;
+        }
+        if (!drag.moved) {
+          drag.moved = true;
+          setIsPanning(true);
+          setIsHoveringNavTarget(false);
+        }
+        const st = excalidrawAPI.getAppState();
+        const zoom = st.zoom.value;
+        excalidrawAPI.updateScene({
+          appState: {
+            scrollX: st.scrollX + (e.clientX - drag.lastX) / zoom,
+            scrollY: st.scrollY + (e.clientY - drag.lastY) / zoom,
+          },
+        });
+        drag.lastX = e.clientX;
+        drag.lastY = e.clientY;
+        return;
+      }
+      if (ferramenta !== "apontar" || fullBoard || !excalidrawAPI) {
+        if (isHoveringNavTarget) {
+          setIsHoveringNavTarget(false);
+        }
+        return;
+      }
+      const now = performance.now();
+      if (now - lastNavMoveTsRef.current < 40) {
+        return;
+      }
+      lastNavMoveTsRef.current = now;
+      const scenePt = cenaNoPonto(e.clientX, e.clientY);
+      if (!scenePt) {
+        return;
+      }
+      const hit = encontrarAlvoNavegacao(
+        excalidrawAPI.getSceneElements(),
+        frames,
+        scenePt.x,
+        scenePt.y,
+      );
+      setIsHoveringNavTarget(hit !== null);
+    },
+    [
+      cenaNoPonto,
+      excalidrawAPI,
+      ferramenta,
+      frames,
+      fullBoard,
+      isHoveringNavTarget,
+    ],
+  );
+
+  const handleNavPointerUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const drag = navDragRef.current;
+      if (!drag || drag.pointerId !== e.pointerId) {
+        return;
+      }
+      navDragRef.current = null;
+      setIsPanning(false);
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+      if (drag.moved || e.type === "pointercancel") {
+        return;
+      }
+      // clique simples: só age em itens clicáveis (`irPara`)
+      if (fullBoardRef.current || !excalidrawAPI) {
+        return;
+      }
+      const scenePt = cenaNoPonto(e.clientX, e.clientY);
+      if (!scenePt) {
+        return;
+      }
+      const hit = encontrarAlvoNavegacao(
+        excalidrawAPI.getSceneElements(),
+        frames,
+        scenePt.x,
+        scenePt.y,
+      );
+      if (hit) {
+        goToSlide(hit.frameIndex);
+      }
+    },
+    [cenaNoPonto, excalidrawAPI, frames, goToSlide],
+  );
+
+  // botão direito: próximo passo/subpasso, sem abrir o menu do navegador
+  const handleContextMenuAvanca = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault();
+      nextSlide();
+    },
+    [nextSlide],
+  );
+
+  // roda do mouse: zoom suave em torno do cursor
+  useEffect(() => {
+    const raiz = presentationSceneDiv.current;
+    if (!raiz || !excalidrawAPI) {
+      return;
+    }
+    const onWheel = (e: WheelEvent) => {
+      const alvo = e.target;
+      if (
+        !(alvo instanceof Element) ||
+        !alvo.closest(".lousa-navegacao, .lousa-caneta-overlay")
+      ) {
+        return;
+      }
+      e.preventDefault();
+      if (stepCamAnimRef.current !== null) {
+        cancelAnimationFrame(stepCamAnimRef.current);
+        stepCamAnimRef.current = null;
+      }
+      const st = excalidrawAPI.getAppState();
+      const zoomAtual = st.zoom.value as number;
+      const fator = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018));
+      const novoZoom = Math.min(4, Math.max(0.1, zoomAtual * fator));
+      const rect = raiz.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      // o ponto da cena sob o cursor continua sob o cursor
+      const cenaX = px / zoomAtual - st.scrollX;
+      const cenaY = py / zoomAtual - st.scrollY;
+      excalidrawAPI.updateScene({
+        appState: {
+          scrollX: px / novoZoom - cenaX,
+          scrollY: py / novoZoom - cenaY,
+          zoom: { value: novoZoom as NormalizedZoomValue },
+        },
+      });
+    };
+    raiz.addEventListener("wheel", onWheel, { passive: false });
+    return () => raiz.removeEventListener("wheel", onWheel);
+  }, [excalidrawAPI]);
+
   // Render
   return (
     <div
       className="presentation-presentation"
       ref={presentationSceneDiv}
-      style={{ background: appState.viewBackgroundColor }}
+      style={{ background: tema.fundo }}
     >
-      {/* Used for navigating slides using the mouse */}
       <div
-        className={`presentation-overlays${
+        className="lousa-pontilhado"
+        ref={pontilhadoRef}
+        aria-hidden="true"
+      />
+      {/* Quadro livre: arrastar move, roda dá zoom, clique abre `irPara`,
+          botão direito avança. Os dois lados da tela não trocam mais de passo. */}
+      <div
+        ref={navRef}
+        className={`presentation-overlays lousa-navegacao${
           isHoveringNavTarget ? " is-nav-hover" : ""
-        }`}
-        onPointerMove={(e) => {
-          if (ferramenta !== "apontar" || fullBoard || !excalidrawAPI) {
-            if (isHoveringNavTarget) {
-              setIsHoveringNavTarget(false);
-            }
-            return;
-          }
-          const now = performance.now();
-          if (now - lastNavMoveTsRef.current < 40) {
-            return;
-          }
-          lastNavMoveTsRef.current = now;
-          const container = presentationSceneDiv.current;
-          if (!container) {
-            return;
-          }
-          const rect = container.getBoundingClientRect();
-          const st = excalidrawAPI.getAppState();
-          const scenePt = telaParaCena(
-            e.clientX - rect.left,
-            e.clientY - rect.top,
-            {
-              scrollX: st.scrollX,
-              scrollY: st.scrollY,
-              zoom: st.zoom.value,
-            },
-          );
-          const hit = encontrarAlvoNavegacao(
-            excalidrawAPI.getSceneElements(),
-            frames,
-            scenePt.x,
-            scenePt.y,
-          );
-          setIsHoveringNavTarget(hit !== null);
-        }}
+        }${isPanning ? " is-panning" : ""}`}
+        onPointerDown={handleNavPointerDown}
+        onPointerMove={handleNavPointerMove}
+        onPointerUp={handleNavPointerUp}
+        onPointerCancel={handleNavPointerUp}
         onPointerLeave={() => {
           if (isHoveringNavTarget) {
             setIsHoveringNavTarget(false);
           }
         }}
-      >
-        <div
-          className="presentation-overlay"
-          onClick={(e) => {
-            if (!fullBoard && excalidrawAPI && presentationSceneDiv.current) {
-              const rect = presentationSceneDiv.current.getBoundingClientRect();
-              const st = excalidrawAPI.getAppState();
-              const scenePt = telaParaCena(
-                e.clientX - rect.left,
-                e.clientY - rect.top,
-                {
-                  scrollX: st.scrollX,
-                  scrollY: st.scrollY,
-                  zoom: st.zoom.value,
-                },
-              );
-              const hit = encontrarAlvoNavegacao(
-                excalidrawAPI.getSceneElements(),
-                frames,
-                scenePt.x,
-                scenePt.y,
-              );
-              if (hit) {
-                goToSlide(hit.frameIndex);
-                return;
-              }
-            }
-            prevSlide();
-          }}
-        ></div>
-        <div
-          className="presentation-overlay"
-          onClick={(e) => {
-            if (!fullBoard && excalidrawAPI && presentationSceneDiv.current) {
-              const rect = presentationSceneDiv.current.getBoundingClientRect();
-              const st = excalidrawAPI.getAppState();
-              const scenePt = telaParaCena(
-                e.clientX - rect.left,
-                e.clientY - rect.top,
-                {
-                  scrollX: st.scrollX,
-                  scrollY: st.scrollY,
-                  zoom: st.zoom.value,
-                },
-              );
-              const hit = encontrarAlvoNavegacao(
-                excalidrawAPI.getSceneElements(),
-                frames,
-                scenePt.x,
-                scenePt.y,
-              );
-              if (hit) {
-                goToSlide(hit.frameIndex);
-                return;
-              }
-            }
-            nextSlide();
-          }}
-        ></div>
-      </div>
+        onContextMenu={handleContextMenuAvanca}
+      />
 
       <div
         className={`lousa-caneta-overlay${
           ferramenta !== "apontar" ? " is-active" : ""
-        }${ferramenta === "borracha" ? " is-eraser" : ""}`}
+        }${ferramenta === "borracha" ? " is-eraser" : ""}${
+          ferramenta === "texto" ? " is-texto" : ""
+        }`}
+        onContextMenu={handleContextMenuAvanca}
         onPointerDown={handleCanvasPointerDown}
         onPointerMove={handleCanvasPointerMove}
         onPointerUp={handleCanvasPointerUp}
         onPointerCancel={handleCanvasPointerUp}
       />
+
+      {textoLive && (
+        <textarea
+          className="lousa-texto-live"
+          autoFocus
+          rows={1}
+          placeholder="texto…"
+          style={{
+            left: textoLive.telaX,
+            top: textoLive.telaY,
+            color: corCaneta,
+          }}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              confirmarTextoLive(e.currentTarget.value);
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              textoFechadoRef.current = true;
+              setTextoLive(null);
+            }
+          }}
+          onBlur={(e) => confirmarTextoLive(e.currentTarget.value)}
+        />
+      )}
 
       {showBar && (
         <div
@@ -1806,6 +2207,38 @@ export function PresentationScene(props: {
 
           <button
             type="button"
+            className={`lousa-caneta-bar__btn${
+              ferramenta === "retangulo" ? " is-active" : ""
+            }`}
+            title="Retângulo ao vivo (R)"
+            aria-label="Retângulo"
+            aria-pressed={ferramenta === "retangulo"}
+            onClick={() => {
+              setFerramenta("retangulo");
+              setShowStyleMenu(false);
+            }}
+          >
+            ▭
+          </button>
+
+          <button
+            type="button"
+            className={`lousa-caneta-bar__btn${
+              ferramenta === "texto" ? " is-active" : ""
+            }`}
+            title="Texto ao vivo (T)"
+            aria-label="Texto"
+            aria-pressed={ferramenta === "texto"}
+            onClick={() => {
+              setFerramenta("texto");
+              setShowStyleMenu(false);
+            }}
+          >
+            T
+          </button>
+
+          <button
+            type="button"
             className="lousa-caneta-bar__btn"
             title="Limpar riscos do passo (C)"
             aria-label="Limpar passo"
@@ -1815,6 +2248,18 @@ export function PresentationScene(props: {
           </button>
 
           <div className="lousa-caneta-bar__sep" aria-hidden="true" />
+
+          <div className="lousa-caneta-bar__sep" aria-hidden="true" />
+
+          <button
+            type="button"
+            className="lousa-caneta-bar__btn lousa-caneta-bar__tema"
+            title={`Tema: ${tema.nome} — clique para trocar (Lousa, Estúdio, Readme)`}
+            aria-label={`Trocar tema (atual: ${tema.nome})`}
+            onClick={() => handleChangeConfig({ tema: proximoTema(tema.id) })}
+          >
+            ▧
+          </button>
 
           {CORES_CANETA.map((c) => (
             <button
@@ -1915,6 +2360,13 @@ export function PresentationScene(props: {
           role="toolbar"
           aria-label="Navegação"
           style={showSteps ? { left: "calc(50% - 130px)" } : undefined}
+          onClick={(e) => {
+            // sem foco preso num botão da barra: as teclas (F, setas...)
+            // continuam valendo depois do clique
+            if (e.target instanceof HTMLButtonElement) {
+              e.target.blur();
+            }
+          }}
         >
           <button
             type="button"
@@ -1968,6 +2420,16 @@ export function PresentationScene(props: {
           >
             →
           </button>
+          <button
+            type="button"
+            className="lousa-bar__arrow lousa-bar__fim"
+            onClick={irParaOFim}
+            disabled={frameIndex === frames.length - 1}
+            title="Ir para o fim, com tudo revelado (End)"
+            aria-label="Ir para o fim"
+          >
+            ⇥
+          </button>
           {!isFlatMode && sections[currentSectionIndex]?.titulo && (
             <span className="lousa-bar__section">
               {sections[currentSectionIndex].titulo}
@@ -1976,6 +2438,15 @@ export function PresentationScene(props: {
           <span className="lousa-bar__count">
             {frameIndex + 1} / {frames.length}
           </span>
+          <button
+            type="button"
+            className={`lousa-bar__full${fullBoard ? " is-active" : ""}`}
+            aria-pressed={fullBoard}
+            title="Quadro inteiro (F)"
+            onClick={toggleFullBoard}
+          >
+            quadro inteiro
+          </button>
           <button
             type="button"
             className={`lousa-rec-btn${isRecording ? " is-recording" : ""}`}
@@ -1993,12 +2464,48 @@ export function PresentationScene(props: {
         </div>
       )}
 
+      {material.length > 0 && (
+        <div className="lousa-material">
+          {mostrarMaterial && material.length > 1 && (
+            <ul className="lousa-material__lista">
+              {material.map((m) => (
+                <li key={m.url}>
+                  <a href={m.url} target="_blank" rel="noopener noreferrer">
+                    {m.titulo}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          {material.length === 1 ? (
+            <a
+              className="lousa-material__btn"
+              href={material[0].url}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={material[0].url}
+            >
+              📖 Material
+            </a>
+          ) : (
+            <button
+              type="button"
+              className="lousa-material__btn"
+              aria-expanded={mostrarMaterial}
+              onClick={() => setMostrarMaterial((v) => !v)}
+            >
+              📖 Material ({material.length})
+            </button>
+          )}
+        </div>
+      )}
+
       {onExit && (
         <button
           type="button"
           className="lousa-sair-btn"
           title="Sair da apresentação (Esc)"
-          onClick={() => onExit(frameIndexRef.current)}
+          onClick={() => onExit(indiceParaEditor(frameIndexRef.current))}
         >
           Sair (Esc)
         </button>
@@ -2015,6 +2522,7 @@ export function PresentationScene(props: {
         <Excalidraw
           excalidrawAPI={loadExcalidrawAPI}
           initialData={carregarDadosIniciais}
+          onChange={(_els, st) => atualizarPontilhado(st)}
           viewModeEnabled
           presentationModeEnabled
           langCode={langCode}
@@ -2078,14 +2586,20 @@ export function Presentation({
     }
   }, []);
 
-  const frames = useMemo(() => {
-    const res = elements.filter(
-      (e): e is ExcalidrawFrameElement => e.type === "frame",
-    );
-    res.sort((e1, e2) => e1.y - e2.y);
-    return res;
-  }, [elements]);
-  if (frames.length === 0 || !appState) {
+  const frames = useMemo(() => ordenarMolduras(elements), [elements]);
+  const semConteudo = frames.length === 0 || !appState;
+
+  // Link #presentation=N aberto a frio (nenhuma guia do editor respondeu e
+  // nenhuma aula foi escolhida): em vez da tela em branco, volta ao início.
+  useEffect(() => {
+    if (!semConteudo || !onExit) {
+      return;
+    }
+    const timer = window.setTimeout(() => onExit(0), 1500);
+    return () => window.clearTimeout(timer);
+  }, [semConteudo, onExit]);
+
+  if (semConteudo) {
     return (
       <div className="presentation-presentation">
         <AulasMenu

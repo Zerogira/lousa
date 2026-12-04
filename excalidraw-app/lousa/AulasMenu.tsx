@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AjudaMenu } from "./AjudaMenu";
 import { ConfigMenu } from "./ConfigMenu";
 import { fetchAulasList } from "./loadAula";
+import { linkDaAula } from "./material";
 
 import "./AulasMenu.scss";
 
@@ -104,6 +105,20 @@ export const AulasMenu = ({
     }
   };
 
+  const [linkCopiado, setLinkCopiado] = useState(false);
+  const copiarLink = async () => {
+    if (!currentAula) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(linkDaAula(currentAula));
+      setLinkCopiado(true);
+      window.setTimeout(() => setLinkCopiado(false), 1600);
+    } catch {
+      window.prompt("Copie o link desta aula:", linkDaAula(currentAula));
+    }
+  };
+
   const handleSelect = async (aula: AulaInfo) => {
     setOpen(false);
     await onSelectAula(aula);
@@ -145,6 +160,20 @@ export const AulasMenu = ({
           role="listbox"
           aria-label="Aulas"
         >
+          {currentAula && (
+            <div className="lousa-aulas__actions">
+              <button
+                type="button"
+                className="lousa-aulas__action"
+                title="Copia o endereço que abre esta aula direto"
+                onClick={copiarLink}
+              >
+                <span>
+                  {linkCopiado ? "Link copiado ✓" : "Copiar link desta aula"}
+                </span>
+              </button>
+            </div>
+          )}
           {!compact &&
             (onNovoPasso ||
               onNovoPassoComFoco ||

@@ -12,11 +12,16 @@ import type {
 } from "@excalidraw/element/types";
 import type { LocalPoint } from "@excalidraw/math";
 
+import { normalizarOrdens, ordenarMolduras } from "./passoAtual";
 import { buildSections } from "./sections";
 
 export const FRAME_WIDTH = 1600;
 export const FRAME_HEIGHT = 900;
 export const FRAME_GAP = 400;
+export const STEP_X = FRAME_WIDTH + FRAME_GAP;
+export const STEP_Y = FRAME_HEIGHT + FRAME_GAP;
+
+export type DirecaoBloco = "baixo" | "direita" | "esquerda" | "cima";
 
 const LOUSA_CHALK = "#e9ecef";
 const LOUSA_GREEN = "#69db7c";
@@ -30,13 +35,71 @@ const genId = () =>
 
 export const getOrderedFrames = (
   elements: readonly ExcalidrawElement[],
-): ExcalidrawFrameElement[] =>
-  elements
-    .filter(
-      (el): el is ExcalidrawFrameElement =>
-        el.type === "frame" && !el.isDeleted,
-    )
-    .sort((a, b) => a.y - b.y);
+): ExcalidrawFrameElement[] => ordenarMolduras(elements);
+
+const colideComMoldura = (
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  frames: readonly ExcalidrawFrameElement[],
+): boolean => {
+  const margin = 40;
+  return frames.some(
+    (f) =>
+      x < f.x + f.width + margin &&
+      x + w + margin > f.x &&
+      y < f.y + f.height + margin &&
+      y + h + margin > f.y,
+  );
+};
+
+/**
+ * Encontra a primeira célula livre na malha 2D a partir de `origem` na `direcao` dada,
+ * evitando sobreposição com molduras existentes.
+ */
+export const proximaCelulaLivre = (
+  frames: readonly ExcalidrawFrameElement[],
+  origem: ExcalidrawFrameElement | undefined,
+  direcao: DirecaoBloco = "baixo",
+): { x: number; y: number; col: number; lin: number } => {
+  if (!origem || frames.length === 0) {
+    return { x: 0, y: 0, col: 0, lin: 0 };
+  }
+  const w = origem.width || FRAME_WIDTH;
+  const h = origem.height || FRAME_HEIGHT;
+  const stepX = w + FRAME_GAP;
+  const stepY = h + FRAME_GAP;
+  const [dx, dy] =
+    direcao === "direita"
+      ? [1, 0]
+      : direcao === "esquerda"
+      ? [-1, 0]
+      : direcao === "cima"
+      ? [0, -1]
+      : [0, 1];
+
+  for (let k = 1; k <= frames.length + 5; k++) {
+    const cx = origem.x + stepX * k * dx;
+    const cy = origem.y + stepY * k * dy;
+    if (!colideComMoldura(cx, cy, w, h, frames)) {
+      return {
+        x: cx,
+        y: cy,
+        col: Math.round(cx / stepX),
+        lin: Math.round(cy / stepY),
+      };
+    }
+  }
+  const fallbackX = origem.x + stepX * dx;
+  const fallbackY = origem.y + stepY * dy;
+  return {
+    x: fallbackX,
+    y: fallbackY,
+    col: Math.round(fallbackX / stepX),
+    lin: Math.round(fallbackY / stepY),
+  };
+};
 
 const stripPrefix = (name: string) =>
   name.replace(/^\s*\d+\s*[-.:)]\s*/, "").trim();
@@ -70,8 +133,14 @@ export interface BlocoResult {
  */
 export const criarNovaSecao = (
   elements: readonly ExcalidrawElement[],
+  opts?: {
+    origemFrameId?: string;
+    direcao?: DirecaoBloco;
+    titulo?: string;
+  },
 ): BlocoResult => {
-  const frames = getOrderedFrames(elements);
+  const baseElements = normalizarOrdens(elements);
+  const frames = getOrderedFrames(baseElements);
   const sections = buildSections(frames);
   const nextSectionNum =
     frames.length === 0
@@ -80,21 +149,29 @@ export const criarNovaSecao = (
       ? frames.length + 1
       : sections.length + 1;
 
-  const lastFrame = frames[frames.length - 1];
-  const x = lastFrame ? lastFrame.x : 0;
-  const y = lastFrame ? lastFrame.y + lastFrame.height + FRAME_GAP : 0;
-  const width = lastFrame ? lastFrame.width : FRAME_WIDTH;
-  const height = lastFrame ? lastFrame.height : FRAME_HEIGHT;
+  const origem =
+    (opts?.origemFrameId
+      ? frames.find((f) => f.id === opts.origemFrameId)
+      : undefined) ?? frames[frames.length - 1];
+  const direcao = opts?.direcao ?? "baixo";
+  const pos = proximaCelulaLivre(frames, origem, direcao);
+  const x = pos.x;
+  const y = pos.y;
+  const width = origem ? origem.width : FRAME_WIDTH;
+  const height = origem ? origem.height : FRAME_HEIGHT;
+  const tituloSecao = opts?.titulo?.trim() || "Nova seção";
 
   const newFrame = newFrameElement({
     x,
     y,
     width,
     height,
-    name: "Nova seção > Passo 1",
+    name: `${tituloSecao} > Passo 1`,
     customData: {
       chalkDraw: true,
       icone: String(nextSectionNum),
+      ordem: frames.length + 1,
+      pos: [pos.col, pos.lin],
     },
   });
 
@@ -133,7 +210,7 @@ export const criarNovaSecao = (
   const titleX = headerX + iconSize + 22;
   const titleY = headerY - 11.5;
   const titleEl = newTextElement({
-    text: "NOVA SEÇÃO",
+    text: tituloSecao.toUpperCase(),
     x: titleX,
     y: titleY,
     fontSize: 60,
@@ -164,7 +241,14 @@ export const criarNovaSecao = (
   );
 
   return {
-    elements: [...elements, newFrame, iconEl, numEl, titleEl, ...underlineEls],
+    elements: [
+      ...baseElements,
+      newFrame,
+      iconEl,
+      numEl,
+      titleEl,
+      ...underlineEls,
+    ],
     newFrame,
   };
 };
@@ -176,16 +260,17 @@ export const criarNovaSecao = (
 export const criarNovoPasso = (
   elements: readonly ExcalidrawElement[],
   selectedElementIds: Readonly<Record<string, boolean>> = {},
-  opts?: { focusSelected?: boolean },
+  opts?: { focusSelected?: boolean; direcao?: DirecaoBloco },
 ): BlocoResult => {
-  const frames = getOrderedFrames(elements);
+  const baseElements = normalizarOrdens(elements);
+  const frames = getOrderedFrames(baseElements);
   if (frames.length === 0) {
-    return criarNovaSecao(elements);
+    return criarNovaSecao(baseElements, { direcao: opts?.direcao });
   }
 
   let sourceFrame = frames.find((f) => selectedElementIds[f.id]);
   if (!sourceFrame) {
-    const selectedEl = elements.find(
+    const selectedEl = baseElements.find(
       (el) => !el.isDeleted && selectedElementIds[el.id] && el.frameId,
     );
     if (selectedEl?.frameId) {
@@ -197,26 +282,30 @@ export const criarNovoPasso = (
   }
 
   const lastFrame = frames[frames.length - 1];
-  const newY = lastFrame.y + lastFrame.height + FRAME_GAP;
-  const dy = newY - sourceFrame.y;
+  const anchor = opts?.direcao ? sourceFrame : lastFrame;
+  const pos = proximaCelulaLivre(frames, anchor, opts?.direcao ?? "baixo");
+  const dx = pos.x - sourceFrame.x;
+  const dy = pos.y - sourceFrame.y;
 
   const focusSelected = Boolean(opts?.focusSelected);
   const { icone: _ignoredIcone, ...restCustomData } =
     sourceFrame.customData ?? {};
   const newFrame = newFrameElement({
-    x: sourceFrame.x,
-    y: newY,
+    x: pos.x,
+    y: pos.y,
     width: sourceFrame.width,
     height: sourceFrame.height,
     name: nextStepNameForSource(sourceFrame, frames),
     customData: {
       chalkDraw: true,
       ...restCustomData,
+      ordem: frames.length + 1,
+      pos: [pos.col, pos.lin],
       ...(focusSelected ? { foco: true } : {}),
     },
   });
 
-  const children = elements.filter(
+  const children = baseElements.filter(
     (el) => !el.isDeleted && el.frameId === sourceFrame!.id,
   );
   const idMap = new Map<string, string>();
@@ -286,6 +375,7 @@ export const criarNovoPasso = (
     const copy: any = {
       ...child,
       id: newId,
+      x: child.x + dx,
       y: child.y + dy,
       frameId: newFrame.id,
       seed: Math.floor(Math.random() * 1_000_000),
@@ -321,7 +411,7 @@ export const criarNovoPasso = (
   });
 
   return {
-    elements: [...elements, newFrame, ...copiedChildren],
+    elements: [...baseElements, newFrame, ...copiedChildren],
     newFrame,
   };
 };
@@ -382,6 +472,47 @@ export const alternarFluxoNasSetas = (
 };
 
 /**
+ * Move uma moldura para antes (`-1`) ou depois (`+1`) no caminho mapeado (`customData.ordem`),
+ * sem alterar sua posição física `(x, y)` no quadro.
+ */
+export const reordenarMoldura = (
+  elements: readonly ExcalidrawElement[],
+  frameId: string,
+  delta: -1 | 1,
+): ExcalidrawElement[] => {
+  const normalizadas = normalizarOrdens(elements);
+  const frames = getOrderedFrames(normalizadas);
+  const idx = frames.findIndex((f) => f.id === frameId);
+  if (idx === -1) {
+    return normalizadas;
+  }
+  const targetIdx = idx + delta;
+  if (targetIdx < 0 || targetIdx >= frames.length) {
+    return normalizadas;
+  }
+  const aId = frames[idx].id;
+  const bId = frames[targetIdx].id;
+  const aOrdem = idx + 1;
+  const bOrdem = targetIdx + 1;
+
+  return normalizadas.map((el) => {
+    if (el.id === aId) {
+      return {
+        ...el,
+        customData: { ...(el.customData ?? {}), ordem: bOrdem },
+      } as ExcalidrawElement;
+    }
+    if (el.id === bId) {
+      return {
+        ...el,
+        customData: { ...(el.customData ?? {}), ordem: aOrdem },
+      } as ExcalidrawElement;
+    }
+    return el;
+  });
+};
+
+/**
  * Cria uma moldura de tela inicial (capa) antes do primeiro passo.
  */
 export const criarTelaInicial = (
@@ -389,10 +520,22 @@ export const criarTelaInicial = (
   titulo = "Título da aula",
   subtitulo = "Subtítulo ou resumo da aula",
 ): BlocoResult => {
-  const frames = getOrderedFrames(elements);
+  const norm = normalizarOrdens(elements).map((el) =>
+    el.type === "frame" && !el.isDeleted
+      ? ({
+          ...el,
+          customData: {
+            ...(el.customData ?? {}),
+            ordem: ((el.customData?.ordem as number) ?? 1) + 1,
+          },
+        } as ExcalidrawElement)
+      : el,
+  );
+  const frames = getOrderedFrames(norm);
   const firstFrame = frames[0];
-  const x = firstFrame ? firstFrame.x : 0;
-  const y = firstFrame ? firstFrame.y - FRAME_HEIGHT - FRAME_GAP : 0;
+  const pos = proximaCelulaLivre(frames, firstFrame, "cima");
+  const x = pos.x;
+  const y = pos.y;
 
   const newFrame = newFrameElement({
     x,
@@ -400,7 +543,7 @@ export const criarTelaInicial = (
     width: FRAME_WIDTH,
     height: FRAME_HEIGHT,
     name: "Início > Capa",
-    customData: { icone: "▶" },
+    customData: { icone: "▶", ordem: 1, pos: [pos.col, pos.lin] },
   });
 
   const titleEl = newTextElement({
@@ -458,7 +601,7 @@ export const criarTelaInicial = (
   });
 
   return {
-    elements: [newFrame, titleEl, subEl, ...lines, hintEl, ...elements],
+    elements: [newFrame, titleEl, subEl, ...lines, hintEl, ...norm],
     newFrame,
   };
 };
@@ -471,10 +614,12 @@ export const criarSlideFinal = (
   titulo = "Obrigado!",
   mensagem = "Fim da apresentação",
 ): BlocoResult => {
-  const frames = getOrderedFrames(elements);
+  const norm = normalizarOrdens(elements);
+  const frames = getOrderedFrames(norm);
   const lastFrame = frames[frames.length - 1];
-  const x = lastFrame ? lastFrame.x : 0;
-  const y = lastFrame ? lastFrame.y + lastFrame.height + FRAME_GAP : 0;
+  const pos = proximaCelulaLivre(frames, lastFrame, "baixo");
+  const x = pos.x;
+  const y = pos.y;
 
   const newFrame = newFrameElement({
     x,
@@ -482,7 +627,11 @@ export const criarSlideFinal = (
     width: FRAME_WIDTH,
     height: FRAME_HEIGHT,
     name: "Encerramento > Fim",
-    customData: { icone: "✓" },
+    customData: {
+      icone: "✓",
+      ordem: frames.length + 1,
+      pos: [pos.col, pos.lin],
+    },
   });
 
   const titleEl = newTextElement({
@@ -520,7 +669,7 @@ export const criarSlideFinal = (
   });
 
   return {
-    elements: [...elements, newFrame, titleEl, msgEl, hintEl],
+    elements: [...norm, newFrame, titleEl, msgEl, hintEl],
     newFrame,
   };
 };

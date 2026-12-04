@@ -1,0 +1,64 @@
+{
+  "titulo": "Fluxograma contínuo: vitrine",
+  "subtitulo": "Cascata pelas setas, cartões hachurados e peças novas",
+  "modo": "fluxograma",
+  "tema": "lousa",
+  "giz": true,
+  "material": [
+    { "titulo": "Formato do roteiro", "url": "https://github.com/excalidraw/excalidraw" }
+  ],
+  "secoes": [
+    {
+      "secao": "Fluxo",
+      "icone": "1",
+      "passos": [
+        {
+          "nome": "Pipeline",
+          "animacao": { "revelar": "auto", "entrada": "fade", "intervalo": 220 },
+          "pecas": [
+            { "tipo": "cartao", "id": "ent", "col": 1, "linha": 1, "titulo": "Entrada", "subtitulo": "dados brutos", "cor": "azul", "icone": "1" },
+            { "tipo": "cartao", "id": "proc", "col": 2, "linha": 1, "titulo": "Processo", "subtitulo": "limpa e valida", "cor": "verde", "icone": "2" },
+            { "tipo": "cartao", "id": "saida", "col": 3, "linha": 1, "titulo": "Saída", "subtitulo": "relatório final", "cor": "ambar", "icone": "3" },
+            { "tipo": "seta", "id": "a1", "de": "ent", "para": "proc", "cor": "verde", "rotulo": "envia" },
+            { "tipo": "seta", "id": "a2", "de": "proc", "para": "saida", "cor": "verde", "curva": true, "rotulo": "gera" }
+          ]
+        },
+        {
+          "nome": "Ramificação",
+          "animacao": { "revelar": "clique", "entrada": "crescer", "intervalo": 200 },
+          "pecas": [
+            { "tipo": "cartao", "id": "fila", "col": 1, "linha": 2, "titulo": "Fila", "subtitulo": "eventos", "cor": "azul" },
+            { "tipo": "cartao", "id": "log", "col": 2, "linha": 2, "titulo": "Log", "subtitulo": "auditoria", "cor": "laranja", "clique_expande": true },
+            { "tipo": "cartao", "id": "alerta", "col": 3, "linha": 2, "titulo": "Alerta", "subtitulo": "falhas", "cor": "vermelho" },
+            { "tipo": "seta", "id": "a3", "de": "fila", "para": "log", "cor": "laranja", "curva": "auto" },
+            { "tipo": "seta", "id": "a4", "de": "log", "para": "alerta", "cor": "vermelho" },
+            { "tipo": "grupo", "id": "g-lado", "envolve": ["fila", "log", "alerta"], "titulo": "Observabilidade", "cor": "cinza" }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Peças",
+      "icone": "2",
+      "passos": [
+        {
+          "nome": "Código e notas",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 240 },
+          "pecas": [
+            { "tipo": "codigo", "id": "cod", "col": 1, "linha": 1, "largura": 2, "altura": 2, "titulo": "pipeline.py", "codigo": "def processar(dados):\n    limpos = validar(dados)\n    return gerar(limpos)" },
+            { "tipo": "nota", "id": "nota1", "col": 3, "linha": 1, "cor": "amarelo", "texto": "Valide antes de gerar." },
+            { "tipo": "postit", "id": "nota2", "col": 3, "linha": 2, "cor": "menta", "texto": "Cada seta anima em cascata." }
+          ]
+        },
+        {
+          "nome": "Tabela e tese",
+          "animacao": { "revelar": "auto", "entrada": "fade", "intervalo": 260 },
+          "pecas": [
+            { "tipo": "tabela", "id": "tab", "col": 1, "linha": 1, "largura": 2, "titulo": "Modo clássico x fluxograma", "colunas": ["Aspecto", "Clássico", "Fluxograma"], "linhas": [["Navegação", "Slides", "Quadro contínuo"], ["Foco", "Moldura", "Câmera por passo"], ["Setas", "Estáticas", "Cascata"]], "cor": "ambar" },
+            { "tipo": "tese", "id": "tese1", "col": 3, "linha": 1, "largura": 2, "texto": "Uma ideia por vez", "subtitulo": "sempre no mesmo quadro", "cor": "verde" }
+          ]
+        }
+      ]
+    }
+  ]
+}

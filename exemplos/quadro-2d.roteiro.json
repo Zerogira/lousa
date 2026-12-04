@@ -1,0 +1,111 @@
+{
+  "titulo": "Quadro 2D: exemplo de mapa vivo",
+  "subtitulo": "Seções crescendo para direita, baixo, esquerda e cima com caminho mapeado",
+  "giz": true,
+  "secoes": [
+    {
+      "secao": "Núcleo",
+      "icone": "1",
+      "pos": [0, 0],
+      "passos": [
+        {
+          "nome": "Visão geral",
+          "navegador": "aula",
+          "pecas": [
+            {
+              "tipo": "caixa",
+              "id": "nucleo-box",
+              "col": 2,
+              "linha": 1,
+              "largura": 3,
+              "cor": "verde",
+              "estilo": "tracejada",
+              "texto": "Este quadro usa a malha 2D:\n1. Núcleo [0,0]  →  2. Direita [1,0]  →  3. Abaixo [1,1]  →  4. Esquerda [0,1].\nAperte F para ver o mapa inteiro ou clique em qualquer seção à esquerda."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Para a direita",
+      "icone": "2",
+      "direcao": "direita",
+      "passos": [
+        {
+          "nome": "Crescimento horizontal",
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "dir-c1",
+              "col": 1,
+              "linha": 1,
+              "titulo": "Direita",
+              "subtitulo": "célula [1, 0]\ndeslize horizontal",
+              "cor": "azul"
+            },
+            {
+              "tipo": "cartao",
+              "id": "dir-c2",
+              "col": 2,
+              "linha": 1,
+              "titulo": "Caminho",
+              "subtitulo": "customData.ordem\nguia a câmera",
+              "cor": "verde"
+            },
+            {
+              "tipo": "seta",
+              "id": "dir-a1",
+              "de": "dir-c1",
+              "para": "dir-c2",
+              "cor": "verde",
+              "fluxo": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Descendo",
+      "icone": "3",
+      "direcao": "baixo",
+      "passos": [
+        {
+          "nome": "Bloco inferior",
+          "pecas": [
+            {
+              "tipo": "caixa",
+              "id": "baixo-box",
+              "col": 1,
+              "linha": 1,
+              "largura": 3,
+              "cor": "amarelo",
+              "texto": "Célula [1, 1]: descemos mantendo o alinhamento da coluna direita.\nO próximo bloco volta para a esquerda."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Voltando à esquerda",
+      "icone": "4",
+      "direcao": "esquerda",
+      "passos": [
+        {
+          "nome": "Fechando o ciclo",
+          "pecas": [
+            {
+              "tipo": "caixa",
+              "id": "esq-box",
+              "col": 1,
+              "linha": 1,
+              "largura": 3,
+              "cor": "verde",
+              "estilo": "tracejada",
+              "texto": "Célula [0, 1]: fechando o quadrado 2D.\nUse F para ver todos os blocos e a guia tracejada do caminho!"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

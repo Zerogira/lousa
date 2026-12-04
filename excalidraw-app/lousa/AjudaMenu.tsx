@@ -82,6 +82,14 @@ export const AjudaMenu = ({
             só essa peça no passo.
           </p>
 
+          <div className="lousa-config__section-title">Quadro 2D e caminho</div>
+          <p className="lousa-ajuda__p">
+            No painel lateral, use os botões <strong>→ ↓ ← ↑</strong> para criar
+            seções em qualquer direção do quadro sem sobreposição, e{" "}
+            <strong>↑ / ↓</strong> nos passos para mudar a ordem da
+            apresentação.
+          </p>
+
           <div className="lousa-config__section-title">Aula de tutorial</div>
           <button
             type="button"

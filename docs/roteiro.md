@@ -8,7 +8,7 @@ O gerador `scripts/lousa/gerar_aula.py` transforma um arquivo JSON simples em um
 python scripts/lousa/gerar_aula.py roteiro.json aulas/minha-aula.excalidraw
 ```
 
-Depois, abra no navegador em `http://localhost:3000/?aula=minha-aula.excalidraw` ou pelo menu **Aulas**.
+Depois, suba a Lousa com `run.bat` (porta inicial 3737) e abra `http://localhost:3737/?aula=minha-aula.excalidraw` ou use o menu **Aulas**. Com `--strict` o comando falha se houver aviso geométrico; no Windows, use `$env:PYTHONIOENCODING = "utf-8"` antes, para os acentos saírem certos no terminal.
 
 ## Estrutura do JSON
 
@@ -167,6 +167,142 @@ Por padrão, o gerador cria uma tela inicial (`Início > Capa`) antes da primeir
 - `"capa": false` ou `"capa": { "titulo": "...", "subtitulo": "...", "rodape": "..." }`
 - `"encerramento": false` ou `"encerramento": { "titulo": "Obrigado!", "mensagem": "...", "rodape": "..." }`
 
+## Quadro 2D (malha de blocos e caminho)
+
+Em vez de empilhar tudo apenas para baixo, as seções podem ocupar uma **malha 2D** (`2000 × 1300 px` por célula) com caminho mapeado em `customData.ordem`.
+
+Três formas declarativas de montar o quadro 2D no `roteiro.json`:
+
+1. **Automático em serpente (`"layout": "quadro"` na raiz):**
+   ```json
+   {
+     "titulo": "Minha aula",
+     "layout": "quadro",
+     "colunas_quadro": 3,
+     "secoes": [...]
+   }
+   ```
+   Distribui as seções para a direita, desce uma linha e volta para a esquerda (sem saltos longos).
+
+2. **Direção relativa por seção (`"direcao"`):**
+   `"direcao": "direita" | "baixo" | "esquerda" | "cima"` posiciona a seção na próxima célula livre a partir da seção anterior.
+
+3. **Coordenada explícita (`"pos": [col, lin]`):**
+   Posiciona a seção (ou um passo) diretamente na célula `(col, lin)` (ex.: visão geral em `[0, 0]` e módulos ao redor).
+
+### Guia rápido de escolha de layout (para IAs)
+
+| Tipo de aula | Melhor escolha |
+|---|---|
+| Fluxo sequencial / pipeline (3–5 etapas) | `"direcao": "direita"` entre seções |
+| Aula longa (6+ seções) | `"layout": "quadro"` (`colunas_quadro: 3`) |
+| Arquitetura / mapa mental / módulos ao redor de um núcleo | `"pos": [col, lin]` em estrela ou grade + `"navegador": "aula"` |
+
+## Visual dos cartões e setas
+
+- `cartao` tem `"preenchimento": "hachura" | "solido" | "vazio"` (padrão: **hachura** sobre fundo escuro; um `fundo` explícito sem `preenchimento` continua sólido). Também aceita `icone`, `borda_dupla: true` e `roughness`.
+- `seta` aceita `"curva": true | "auto" | "cima" | "baixo" | "suave" | "s" | false` e `"rotulo": "texto"` (etiqueta no meio da seta). Em `auto` a seta **contorna sozinha** as peças que estiverem no caminho; `cima`/`baixo` forçam o arco. O rótulo encolhe (mín. 15 px) e quebra em linhas para caber no vão entre os cartões.
+- `cartao` aceita `"variante": "padrao" | "compacto" | "pill"`. `pill` tem ~62 px de altura e largura ajustada ao texto; `compacto` ~105 px. Títulos longos reduzem a fonte (mín. 17 px) ou quebram em 2 linhas sozinhos.
+- `nota`/`postit` cresce em altura conforme o texto.
+
+### `leque` (cartões em leque sob um nó)
+
+```json
+{ "tipo": "cartao", "id": "hub", "col": 2, "linha": 1, "titulo": "Provedores" },
+{ "tipo": "leque", "id": "prov", "de": "hub", "cor": "verde",
+  "itens": ["Gemini", "Groq", {"titulo": "Mistral", "cor": "azul"}, "Cerebras"] }
+```
+
+Cria as pills `prov-1`, `prov-2`… centralizadas abaixo do `hub` (de 1 a 8 itens, quebrando em linhas) e uma seta de cada uma. O `hub` precisa estar no mesmo passo.
+
+### Validador geométrico (`--strict`)
+
+```bash
+python scripts/lousa/gerar_aula.py roteiro.json saida.excalidraw --strict
+```
+
+Ao gerar, o script lista `N avisos geométricos` (ou `0 avisos geométricos`): peças sobrepostas, cabeçalho invadindo uma peça, rótulo de seta tocando um cartão, seta atravessando peça intermediária, seta ligando nós muito distantes (> 1500 px na horizontal) e texto que passa da caixa. `--strict` sai com código 1 se houver qualquer aviso; `--json-avisos` imprime os avisos em JSON.
+
+
+
+## Peças novas
+
+| Tipo | Campos principais |
+|---|---|
+| `codigo` | `codigo` (texto), `titulo` (nome do arquivo), `tamanho`, `cor`. Janela estilo Mac com fonte monoespaçada. |
+| `nota` / `postit` | `texto`, `cor` (`amarelo`, `menta`, `rosa`, `azul`…), `rotulo`, `aviso: true`. Cor pastel, texto `#121417`, levemente inclinada. |
+| `tabela` | `colunas` (lista de nomes), `linhas` (lista de listas), `titulo`, `cor`. |
+| `grupo` | `envolve: ["id1", "id2"]` (contorno tracejado em volta de outras peças, declarado depois delas), `titulo`, `margem`, `preenchimento`. |
+| `tese` | `texto` (vira maiúsculas), `subtitulo`, `cor`, `tamanho`. Elipse com traço irregular. |
+| `mockup` / `navegador` | `url`, `imagem` ou `texto`, `legenda`. Janela de navegador. |
+
+Todas ocupam a malha (`col`, `linha`, `largura`, `altura`), aceitam `animacao`/`ordem`/`entrada` e servem de âncora para setas (`de`/`para`).
+
+## Modo fluxograma contínuo (`"modo": "fluxograma"`)
+
+Na raiz do roteiro, `"modo": "fluxograma"` troca "um slide por moldura" por **um único quadro** onde cada passo só acrescenta peças. A apresentação navega com a câmera de passo em passo, escurece o que já passou (destaque) e anima em **cascata pelas setas** (peça → seta → peça). Detalhes:
+
+- Cada passo continua tendo uma grade de 4×3 células para posicionar as peças (`col`, `linha`). Peças com o mesmo `id` não podem se repetir; `remover` e `navegador` não existem nesse modo.
+- **Densidade (`"densidade": "compacto" | "amplo"`, padrão `compacto`):** no compacto cada passo ocupa só o tamanho real das suas peças. Seções ficam empilhadas e centralizadas, separadas por ~120 px; passos da mesma seção, por ~70 px. `amplo` volta ao grid antigo de `2000×1300` por passo (com `pos`/`direcao`/`direcao_passos`).
+- **Onde cada passo entra (compacto):** `"posicao": "abaixo" | "direita" | "esquerda"` (padrão `abaixo`) ou `"ao_lado_de": "<id-de-peca>"` com `"lado": "direita" | "esquerda" | "abaixo"` (padrão `direita`), que cola o passo a ~90 px da peça que ele explica (a peça tem de ser de um passo anterior **da mesma seção**).
+- Com `"capa": true` o título gigante não se repete no cabeçalho da seção 1; com `"capa": false` / `"encerramento": false` o mural começa/termina direto no conteúdo.
+- `grupo` com `envolve` pode juntar peças de **passos diferentes** da mesma seção; o contorno aparece junto com a primeira peça que ele envolve.
+- `camera` do passo é opcional; sem ela a câmera enquadra o que o passo revelou.
+- `"clique_expande": true` numa peça: clicar nela na apresentação avança para o passo em que ela aparece.
+- Setas usam `curva: "auto"` por padrão.
+- Aulas clássicas (sem `modo`) continuam iguais.
+
+## Tema e material (`tema`, `material`)
+
+- `"tema": "lousa" | "estudio" | "readme"`: fundo pontilhado e cor de destaque. Pode ser trocado na apresentação (botão ▧).
+- `"material": [{ "titulo": "...", "url": "https://..." }]`: links de apoio no botão 📖 da apresentação (só http/https).
+
+## Guia de direção de arte (para IAs)
+
+1. Cartões para conceitos, setas com `rotulo` para relações, `grupo` para agrupar.
+2. Uma ideia por passo; no máximo 4 peças novas por passo.
+3. Código só na janela `codigo`; avisos e dicas em `nota`; comparação em `tabela`; conclusão em `tese`.
+4. Cores: um acento por passo; vermelho só para erro/alerta.
+5. Fluxo contínuo (`modo: fluxograma`) para processos; aulas clássicas para conteúdo independente por slide.
+
+## Como desenhar um mural (guia para IAs)
+
+O modo `fluxograma` compacto monta um **mural**: poucas peças por passo, tudo perto do que explica. Três padrões:
+
+**1. Espinha central + alas (`ao_lado_de`)**: arquiteturas e protocolos com explicações laterais.
+
+```json
+{ "nome": "Servidor", "pecas": [ { "tipo": "cartao", "id": "api", "col": 1, "linha": 1, "titulo": "API" } ] },
+{ "nome": "Segurança", "ao_lado_de": "api", "lado": "direita",
+  "pecas": [ { "tipo": "nota", "id": "n1", "col": 1, "linha": 1, "aviso": true, "texto": "Valide o token
+em toda rota." } ] }
+```
+
+**2. Árvore em leque (`leque` + `variante: "pill"`)**: provedores, módulos, estratégias.
+
+```json
+{ "tipo": "cartao", "id": "hub", "col": 2, "linha": 1, "titulo": "Roteador" },
+{ "tipo": "leque", "id": "r", "de": "hub", "itens": ["A", "B", "C", "D", "E"] }
+```
+
+**3. Faixas compactas com grupo compartilhado**: camadas que aparecem em passos seguidos dentro da mesma caixa tracejada.
+
+```json
+{ "nome": "Camada 1", "pecas": [ { "tipo": "cartao", "id": "c1", "col": 1, "linha": 1, "titulo": "Entrada" } ] },
+{ "nome": "Camada 2", "pecas": [
+    { "tipo": "cartao", "id": "c2", "col": 1, "linha": 1, "titulo": "Regras" },
+    { "tipo": "grupo", "id": "g", "envolve": ["c1", "c2"], "titulo": "Backend" } ] }
+```
+
+**Regras de ouro**
+
+- Evite seções em linha reta com 3+ passos para a direita; prefira espinha vertical + alas curtas.
+- Nunca ligue por seta dois passos em extremos opostos do quadro: ponha o passo ligado logo abaixo ou ao lado (`ao_lado_de`) da peça de origem. Setas de um passo para outra **seção** ficam longas; ligue só dentro da seção.
+- Texto: título de cartão ≤ 18 caracteres (ou `largura` 1.3+); rótulo de seta com 1–2 palavras; subtítulo em até 2 linhas.
+- Um acento de cor por passo; vermelho só para erro/alerta.
+- Fluxo de qualidade: gere com `--strict` e corrija todos os avisos antes de considerar a aula pronta.
+- Checklist: ✔ `0 avisos geométricos` ✔ no máximo 4–5 peças novas por passo ✔ cada nota/código encostada na peça que explica ✔ aula abre no navegador sem peça fora do enquadramento.
+
 ## Exemplo completo
 
 Veja o roteiro da aula de exemplo em `exemplos/hc-auditor.roteiro.json`:
@@ -174,3 +310,7 @@ Veja o roteiro da aula de exemplo em `exemplos/hc-auditor.roteiro.json`:
 ```bash
 python scripts/lousa/gerar_aula.py exemplos/hc-auditor.roteiro.json aulas/hc-auditor.excalidraw
 ```
+
+Mural de referência (compacto, leque, grupo entre passos, tese com pulso e `clique_expande`): `exemplos/hcescritorio-fluxos.roteiro.json` → `aulas/hcescritorio-fluxos.excalidraw`.
+
+Vitrine do modo fluxograma e das peças novas: `exemplos/fluxograma-showcase.roteiro.json` → `aulas/fluxograma-showcase.excalidraw`.

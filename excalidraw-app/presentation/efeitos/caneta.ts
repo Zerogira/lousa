@@ -4,7 +4,12 @@ import { cenaParaTela } from "./camada";
 
 import type { CameraState, EfeitoAtivo } from "./camada";
 
-export type FerramentaCaneta = "apontar" | "caneta" | "borracha";
+export type FerramentaCaneta =
+  | "apontar"
+  | "caneta"
+  | "borracha"
+  | "retangulo"
+  | "texto";
 export type EstiloCaneta = "giz" | "giz-grosso" | "marca-texto" | "laser";
 
 export interface PontoCaneta {
@@ -13,13 +18,56 @@ export interface PontoCaneta {
   pressure?: number;
 }
 
+/** Forma do risco ao vivo: traço livre, retângulo (2 pontos) ou texto (1 ponto). */
+export type FormaRisco = "livre" | "retangulo" | "texto";
+
 export interface RiscoCaneta {
   id: string;
   pontos: PontoCaneta[];
   cor: string;
   estilo: EstiloCaneta;
   createdAt: number;
+  forma?: FormaRisco;
+  texto?: string;
 }
+
+/** Tamanho (na cena) do texto escrito ao vivo. */
+export const TAMANHO_TEXTO_AO_VIVO = 30;
+const LARGURA_MEDIA_CARACTERE = 0.55;
+
+/** Retângulo normalizado (canto superior esquerdo + tamanho) de um risco `retangulo`. */
+export const retanguloDoRisco = (
+  risco: RiscoCaneta,
+): { x: number; y: number; w: number; h: number } | null => {
+  if (risco.pontos.length < 2) {
+    return null;
+  }
+  const [a, b] = [risco.pontos[0], risco.pontos[risco.pontos.length - 1]];
+  return {
+    x: Math.min(a.x, b.x),
+    y: Math.min(a.y, b.y),
+    w: Math.abs(b.x - a.x),
+    h: Math.abs(b.y - a.y),
+  };
+};
+
+/** Caixa (na cena) ocupada por um texto ao vivo, para a borracha acertar. */
+export const caixaDoTexto = (
+  risco: RiscoCaneta,
+): { x: number; y: number; w: number; h: number } | null => {
+  const p = risco.pontos[0];
+  if (!p || !risco.texto) {
+    return null;
+  }
+  const linhas = risco.texto.split("\n");
+  const maior = Math.max(...linhas.map((l) => l.length));
+  return {
+    x: p.x,
+    y: p.y,
+    w: maior * TAMANHO_TEXTO_AO_VIVO * LARGURA_MEDIA_CARACTERE,
+    h: linhas.length * TAMANHO_TEXTO_AO_VIVO * 1.25,
+  };
+};
 
 export const CORES_CANETA: Array<{ nome: string; hex: string; tecla: string }> =
   [
@@ -83,6 +131,32 @@ export const riscoAcertouPonto = (
   const pts = risco.pontos;
   if (pts.length === 0) {
     return false;
+  }
+  if (risco.forma === "texto") {
+    const c = caixaDoTexto(risco);
+    return (
+      !!c &&
+      x >= c.x - raio &&
+      x <= c.x + c.w + raio &&
+      y >= c.y - raio &&
+      y <= c.y + c.h + raio
+    );
+  }
+  if (risco.forma === "retangulo") {
+    const r = retanguloDoRisco(risco);
+    if (!r) {
+      return false;
+    }
+    const cantos: Array<[number, number]> = [
+      [r.x, r.y],
+      [r.x + r.w, r.y],
+      [r.x + r.w, r.y + r.h],
+      [r.x, r.y + r.h],
+    ];
+    return cantos.some(([x1, y1], i) => {
+      const [x2, y2] = cantos[(i + 1) % 4];
+      return distanciaPontoSegmento(x, y, x1, y1, x2, y2) <= raio;
+    });
   }
   if (pts.length === 1) {
     return Math.hypot(x - pts[0].x, y - pts[0].y) <= raio;
@@ -184,6 +258,52 @@ const drawStrokePolygon = (
   ctx.restore();
 };
 
+const desenharRetangulo = (
+  ctx: CanvasRenderingContext2D,
+  risco: RiscoCaneta,
+  camera: CameraState,
+  offsetX: number,
+  offsetY: number,
+) => {
+  const r = retanguloDoRisco(risco);
+  if (!r) {
+    return;
+  }
+  const topo = cenaParaTela(r.x + offsetX, r.y + offsetY, camera);
+  ctx.save();
+  ctx.globalAlpha = 0.92;
+  ctx.strokeStyle = risco.cor;
+  ctx.lineWidth = Math.max(2, 5 * camera.zoom);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.strokeRect(topo.x, topo.y, r.w * camera.zoom, r.h * camera.zoom);
+  ctx.restore();
+};
+
+const desenharTexto = (
+  ctx: CanvasRenderingContext2D,
+  risco: RiscoCaneta,
+  camera: CameraState,
+  offsetX: number,
+  offsetY: number,
+) => {
+  const p = risco.pontos[0];
+  if (!p || !risco.texto) {
+    return;
+  }
+  const tela = cenaParaTela(p.x + offsetX, p.y + offsetY, camera);
+  const tamanho = TAMANHO_TEXTO_AO_VIVO * camera.zoom;
+  ctx.save();
+  ctx.globalAlpha = 0.95;
+  ctx.fillStyle = risco.cor;
+  ctx.font = `${tamanho}px Excalifont, Virgil, "Segoe Print", cursive`;
+  ctx.textBaseline = "top";
+  risco.texto.split("\n").forEach((linha, i) => {
+    ctx.fillText(linha, tela.x, tela.y + i * tamanho * 1.25);
+  });
+  ctx.restore();
+};
+
 export interface CanetaRenderEntry {
   risco: RiscoCaneta;
   offsetX: number;
@@ -203,6 +323,14 @@ export const criarEfeitoCaneta = (
 
     for (const { risco, offsetX, offsetY } of entries) {
       if (risco.pontos.length === 0) {
+        continue;
+      }
+      if (risco.forma === "retangulo") {
+        desenharRetangulo(ctx, risco, camera, offsetX, offsetY);
+        continue;
+      }
+      if (risco.forma === "texto") {
+        desenharTexto(ctx, risco, camera, offsetX, offsetY);
         continue;
       }
       const screenPoints = risco.pontos.map((p) => {

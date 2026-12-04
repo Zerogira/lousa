@@ -13,8 +13,16 @@ import type {
 } from "@excalidraw/excalidraw/types";
 
 import { NavegadorPassos } from "./NavegadorPassos";
+import {
+  COMPONENTES_VISUAIS,
+  criarComponenteVisual,
+} from "./componentesVisuais";
+import { reordenarMoldura } from "./novoBloco";
 import { centroDaTela, indicePassoAtual, ordenarMolduras } from "./passoAtual";
 import { buildSections, renomearPasso } from "./sections";
+
+import type { TipoComponenteVisual } from "./componentesVisuais";
+import type { DirecaoBloco } from "./novoBloco";
 
 const STORAGE_RECOLHIDO = "lousa:navegador-editor-recolhido";
 
@@ -26,9 +34,16 @@ const lerRecolhido = () => {
   }
 };
 
-/** Chave que só muda quando muda o que o painel mostra (id, nome e y). */
+/** Chave que só muda quando muda o que o painel mostra (id, nome, posição ou ordem). */
 const chaveDasMolduras = (frames: readonly ExcalidrawFrameElement[]) =>
-  frames.map((f) => `${f.id}:${f.name ?? ""}:${Math.round(f.y)}`).join("|");
+  frames
+    .map(
+      (f) =>
+        `${f.id}:${f.name ?? ""}:${Math.round(f.x)}:${Math.round(f.y)}:${
+          f.customData?.ordem ?? ""
+        }`,
+    )
+    .join("|");
 
 /**
  * Painel de seções e passos no editor: o mesmo da apresentação, com ir até a
@@ -38,10 +53,12 @@ export const NavegadorEditor = ({
   excalidrawAPI,
   onNovoPasso,
   onNovaSecao,
+  onNovaSecaoDirecao,
 }: {
   excalidrawAPI: ExcalidrawImperativeAPI;
   onNovoPasso: () => void;
   onNovaSecao: () => void;
+  onNovaSecaoDirecao?: (direcao: DirecaoBloco) => void;
 }) => {
   const [frames, setFrames] = useState<ExcalidrawFrameElement[]>(() =>
     ordenarMolduras(excalidrawAPI.getSceneElements()),
@@ -181,9 +198,73 @@ export const NavegadorEditor = ({
     [excalidrawAPI],
   );
 
+  const reordenar = useCallback(
+    (frameIndex: number, delta: -1 | 1) => {
+      const frame = ordenarMolduras(excalidrawAPI.getSceneElements())[
+        frameIndex
+      ];
+      if (!frame) {
+        return;
+      }
+      const nextElements = reordenarMoldura(
+        excalidrawAPI.getSceneElementsIncludingDeleted(),
+        frame.id,
+        delta,
+      );
+      excalidrawAPI.updateScene({
+        elements: nextElements,
+        captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+      });
+    },
+    [excalidrawAPI],
+  );
+
   const apresentarDaqui = useCallback(() => {
     window.location.hash = `#presentation=${indiceAtual}`;
   }, [indiceAtual]);
+
+  const [pecasAbertas, setPecasAbertas] = useState(false);
+
+  const inserirPeca = useCallback(
+    (tipo: TipoComponenteVisual) => {
+      const elementos = excalidrawAPI.getSceneElements();
+      const appState = excalidrawAPI.getAppState();
+      const molduras = ordenarMolduras(elementos);
+      const centro = centroDaTela(appState);
+      const idx = indicePassoAtual(
+        molduras,
+        elementos,
+        appState.selectedElementIds,
+        centro,
+      );
+      const moldura = molduras[idx];
+      const dentro =
+        moldura &&
+        centro.x >= moldura.x &&
+        centro.x <= moldura.x + moldura.width &&
+        centro.y >= moldura.y &&
+        centro.y <= moldura.y + moldura.height;
+      const novos = criarComponenteVisual(tipo, {
+        centroX: dentro || !moldura ? centro.x : moldura.x + moldura.width / 2,
+        centroY: dentro || !moldura ? centro.y : moldura.y + moldura.height / 2,
+        frameId: moldura?.id ?? null,
+      });
+      // o grupo/tracejado fica atrás das demais peças; as outras entram no topo
+      const lista =
+        tipo === "grupo" ? [...novos, ...elementos] : [...elementos, ...novos];
+      excalidrawAPI.updateScene({
+        elements: lista,
+        appState: {
+          selectedElementIds: Object.fromEntries(
+            novos.map((e) => [e.id, true as const]),
+          ),
+          selectedGroupIds: { [novos[0].groupIds[0]]: true },
+        },
+        captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+      });
+    },
+    [excalidrawAPI],
+  );
 
   // Não cobre a biblioteca (nem outra barra lateral) do Excalidraw.
   if (bibliotecaAberta) {
@@ -199,6 +280,7 @@ export const NavegadorEditor = ({
       recolhido={recolhido}
       aoRecolher={alternarRecolhido}
       aoRenomear={renomear}
+      aoReordenar={reordenar}
       rodape={
         <>
           <button
@@ -217,6 +299,57 @@ export const NavegadorEditor = ({
           >
             + Seção
           </button>
+          <button
+            type="button"
+            className="lousa-steps__acao"
+            title="Inserir uma peça pronta no passo atual"
+            aria-expanded={pecasAbertas}
+            onClick={() => setPecasAbertas((v) => !v)}
+          >
+            + Peça
+          </button>
+          {pecasAbertas && (
+            <div className="lousa-steps__dir-row lousa-steps__pecas">
+              {COMPONENTES_VISUAIS.map((c) => (
+                <button
+                  key={c.tipo}
+                  type="button"
+                  className="lousa-steps__dir-btn"
+                  onClick={() => inserirPeca(c.tipo)}
+                >
+                  {c.rotulo}
+                </button>
+              ))}
+            </div>
+          )}
+          {onNovaSecaoDirecao && (
+            <div className="lousa-steps__dir-row">
+              <span>2D:</span>
+              {(
+                [
+                  { dir: "direita", icon: "→", label: "Nova seção à direita" },
+                  { dir: "baixo", icon: "↓", label: "Nova seção abaixo" },
+                  {
+                    dir: "esquerda",
+                    icon: "←",
+                    label: "Nova seção à esquerda",
+                  },
+                  { dir: "cima", icon: "↑", label: "Nova seção acima" },
+                ] as Array<{ dir: DirecaoBloco; icon: string; label: string }>
+              ).map((item) => (
+                <button
+                  key={item.dir}
+                  type="button"
+                  className="lousa-steps__dir-btn"
+                  title={item.label}
+                  aria-label={item.label}
+                  onClick={() => onNovaSecaoDirecao(item.dir)}
+                >
+                  {item.icon}
+                </button>
+              ))}
+            </div>
+          )}
           {frames.length > 0 && (
             <button
               type="button"

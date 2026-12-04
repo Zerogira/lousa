@@ -1,0 +1,531 @@
+{
+  "titulo": "HC Escritório: fluxos hospitalares ao vivo",
+  "subtitulo": "Centro Cirúrgico, PS ↔ CDI, Rastreio de Kits e Storage (Next.js + FastAPI + Oracle)",
+  "modo": "fluxograma",
+  "densidade": "compacto",
+  "tema": "lousa",
+  "giz": true,
+  "material": [
+    {
+      "titulo": "Documentação do roteiro da Lousa",
+      "url": "https://github.com/excalidraw/excalidraw"
+    }
+  ],
+  "secoes": [
+    {
+      "secao": "Arquitetura base",
+      "icone": "1",
+      "passos": [
+        {
+          "nome": "O ecossistema",
+          "animacao": {
+            "revelar": "auto",
+            "entrada": "surgir",
+            "intervalo": 140
+          },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "front",
+              "col": 1,
+              "linha": 1,
+              "titulo": "HC Escritório",
+              "subtitulo": "Next.js · painéis\ne TV em tela cheia",
+              "cor": "azul",
+              "icone": "1"
+            },
+            {
+              "tipo": "cartao",
+              "id": "api",
+              "col": 2.5,
+              "linha": 1,
+              "titulo": "API HCFMB",
+              "subtitulo": "FastAPI · regras,\nSLA e travas 409",
+              "cor": "verde",
+              "icone": "2"
+            },
+            {
+              "tipo": "cartao",
+              "id": "oracle",
+              "col": 2.5,
+              "linha": 2.3,
+              "titulo": "Oracle DB",
+              "subtitulo": "histórico, ciclos\ne auditoria",
+              "cor": "amarelo",
+              "icone": "3"
+            },
+            {
+              "tipo": "nota",
+              "id": "n-regra",
+              "col": 1,
+              "linha": 2.3,
+              "largura": 1.2,
+              "cor": "menta",
+              "rotulo": "PRINCÍPIO",
+              "texto": "Regra de negócio vive na API.\nA tela só bipa, exibe e avisa."
+            },
+            {
+              "tipo": "seta",
+              "id": "a-arq-1",
+              "de": "front",
+              "para": "api",
+              "cor": "verde",
+              "rotulo": "REST",
+              "fluxo": {
+                "cor": "verde",
+                "cadeia": "arq",
+                "velocidade": 220
+              }
+            },
+            {
+              "tipo": "seta",
+              "id": "a-arq-2",
+              "de": "api",
+              "para": "oracle",
+              "cor": "verde",
+              "rotulo": "SQL",
+              "fluxo": {
+                "cor": "verde",
+                "cadeia": "arq",
+                "velocidade": 220
+              }
+            }
+          ]
+        },
+        {
+          "nome": "Storage de documentos",
+          "ao_lado_de": "api",
+          "lado": "direita",
+          "animacao": {
+            "revelar": "auto",
+            "entrada": "surgir",
+            "intervalo": 180
+          },
+          "pecas": [
+            {
+              "tipo": "codigo",
+              "id": "cod-storage",
+              "col": 1,
+              "linha": 1,
+              "largura": 2,
+              "altura": 1.6,
+              "titulo": "core/storage.py",
+              "codigo": "def detectar_tipo(conteudo: bytes) -> str:\n    if conteudo.startswith(b'%PDF'): return 'pdf'\n    if conteudo.startswith(b'\\x89PNG'): return 'png'\n    if conteudo[:2] == b'\\xff\\xd8': return 'jpeg'\n    raise HTTPException(415)",
+              "tamanho": 17
+            },
+            {
+              "tipo": "nota",
+              "id": "n-storage",
+              "col": 1,
+              "linha": 2.7,
+              "largura": 2,
+              "cor": "amarelo",
+              "rotulo": "SEGURANÇA",
+              "aviso": true,
+              "texto": "Tipo pelo conteúdo (magic bytes),\nnão pela extensão. Sem DDL nova."
+            },
+            {
+              "tipo": "grupo",
+              "id": "g-stack",
+              "envolve": [
+                "front",
+                "api",
+                "oracle",
+                "cod-storage",
+                "n-storage"
+              ],
+              "titulo": "Stack do portal",
+              "cor": "suave"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Fluxo do paciente (CC)",
+      "icone": "2",
+      "passos": [
+        {
+          "nome": "Ciclo 24h e trava NIR",
+          "animacao": {
+            "revelar": "auto",
+            "entrada": "surgir",
+            "intervalo": 140
+          },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "cc-bipe",
+              "col": 1,
+              "linha": 1,
+              "titulo": "1º Bipe",
+              "subtitulo": "grava DH_EXPIRACAO\n(+24h fixo)",
+              "cor": "azul",
+              "icone": "1"
+            },
+            {
+              "tipo": "cartao",
+              "id": "cc-kanban",
+              "col": 2.3,
+              "linha": 1,
+              "titulo": "Kanban + TV",
+              "subtitulo": "selo de posição\ne carrossel 15s",
+              "cor": "verde",
+              "icone": "2"
+            },
+            {
+              "tipo": "cartao",
+              "id": "cc-encerra",
+              "col": 3.6,
+              "linha": 1,
+              "titulo": "Saída / 24h",
+              "subtitulo": "CONCLUÍDO ou\nEXPIRADO",
+              "cor": "amarelo",
+              "icone": "3"
+            },
+            {
+              "tipo": "cartao",
+              "id": "cc-trava",
+              "col": 3.6,
+              "linha": 2.3,
+              "titulo": "Somente leitura",
+              "subtitulo": "API 409 bloqueia\nedição e NIR",
+              "cor": "vermelho"
+            },
+            {
+              "tipo": "nota",
+              "id": "n-cc-nir",
+              "col": 1,
+              "linha": 2.3,
+              "largura": 2.2,
+              "cor": "rosa",
+              "rotulo": "INTEGRIDADE",
+              "texto": "Depois da saída ou de 24h,\nnem o NIR regula leito nesse ciclo."
+            },
+            {
+              "tipo": "seta",
+              "id": "a-cc-1",
+              "de": "cc-bipe",
+              "para": "cc-kanban",
+              "cor": "verde",
+              "rotulo": "painel"
+            },
+            {
+              "tipo": "seta",
+              "id": "a-cc-2",
+              "de": "cc-kanban",
+              "para": "cc-encerra",
+              "cor": "amarelo",
+              "rotulo": "24h"
+            },
+            {
+              "tipo": "seta",
+              "id": "a-cc-3",
+              "de": "cc-encerra",
+              "para": "cc-trava",
+              "cor": "vermelho",
+              "rotulo": "trava"
+            }
+          ]
+        },
+        {
+          "nome": "TV e Indicadores",
+          "animacao": {
+            "revelar": "auto",
+            "entrada": "surgir",
+            "intervalo": 180
+          },
+          "pecas": [
+            {
+              "tipo": "mockup",
+              "id": "mock-tv",
+              "col": 1,
+              "linha": 1,
+              "largura": 2,
+              "altura": 2,
+              "url": "https://hcescritorio/centro-cirurgico?modo=PAINEL",
+              "texto": "Carrossel TV em tela cheia:\n• 1 card a cada 15 segundos\n• Pausa do mouse expira em 60s\n• Faixa: 'Fim da lista · recomeça'",
+              "legenda": "ColunaCarrossel.tsx — pensado para TV sem mouse"
+            },
+            {
+              "tipo": "tabela",
+              "id": "tab-cc",
+              "col": 3.2,
+              "linha": 1,
+              "largura": 2,
+              "altura": 2,
+              "titulo": "Separação das abas",
+              "cor": "amarelo",
+              "colunas": [
+                "Aba",
+                "Foco",
+                "Filtro"
+              ],
+              "linhas": [
+                [
+                  "Operacional",
+                  "Kanban + Tabela",
+                  "Tempo real"
+                ],
+                [
+                  "Desempenho",
+                  "Métricas SLA",
+                  "Período"
+                ],
+                [
+                  "Histórico",
+                  "Rastreabilidade",
+                  "Status + etapa"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Fluxo PS ↔ CDI",
+      "icone": "3",
+      "passos": [
+        {
+          "nome": "6 etapas e checklist",
+          "animacao": {
+            "revelar": "auto",
+            "entrada": "surgir",
+            "intervalo": 140
+          },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "ps-sol",
+              "col": 1,
+              "linha": 1,
+              "titulo": "Solicitação PS",
+              "subtitulo": "paciente com leito\ne prioridade",
+              "cor": "azul",
+              "icone": "1"
+            },
+            {
+              "tipo": "cartao",
+              "id": "ps-check",
+              "col": 2.3,
+              "linha": 1,
+              "titulo": "Checklist",
+              "subtitulo": "Jejum · Acesso\nRelatório RNM",
+              "cor": "amarelo",
+              "icone": "2",
+              "clique_expande": true
+            },
+            {
+              "tipo": "cartao",
+              "id": "ps-cdi",
+              "col": 3.6,
+              "linha": 1,
+              "titulo": "Exame no CDI",
+              "subtitulo": "6 etapas medidas\n(SLA 120 min)",
+              "cor": "verde",
+              "icone": "3"
+            },
+            {
+              "tipo": "nota",
+              "id": "n-obs",
+              "col": 1,
+              "linha": 2.3,
+              "largura": 2.2,
+              "cor": "azul",
+              "rotulo": "ALERTA HÍBRIDO",
+              "texto": "Ícone de celular pulsa por 5 min\ne mantém bolinha âmbar fixa."
+            },
+            {
+              "tipo": "seta",
+              "id": "a-ps-1",
+              "de": "ps-sol",
+              "para": "ps-check",
+              "cor": "amarelo",
+              "rotulo": "exige"
+            },
+            {
+              "tipo": "seta",
+              "id": "a-ps-2",
+              "de": "ps-check",
+              "para": "ps-cdi",
+              "cor": "verde",
+              "rotulo": "libera"
+            }
+          ]
+        },
+        {
+          "nome": "Faixas de SLA e expiração",
+          "animacao": {
+            "revelar": "auto",
+            "entrada": "fade",
+            "intervalo": 180
+          },
+          "pecas": [
+            {
+              "tipo": "tabela",
+              "id": "tab-sla",
+              "col": 1,
+              "linha": 1,
+              "largura": 2,
+              "altura": 2,
+              "titulo": "Faixas de SLA por etapa",
+              "cor": "amarelo",
+              "colunas": [
+                "Tempo",
+                "Situação",
+                "No painel"
+              ],
+              "linhas": [
+                [
+                  "0 – 30 min",
+                  "Normal",
+                  "Verde"
+                ],
+                [
+                  "31 – 60 min",
+                  "Atenção",
+                  "Amarelo"
+                ],
+                [
+                  "61 – 120 min",
+                  "Crítico",
+                  "Laranja"
+                ],
+                [
+                  "> 120 min",
+                  "Estourou SLA",
+                  "Vermelho"
+                ],
+                [
+                  "> 24 horas",
+                  "EXPIRADO",
+                  "Sai do painel"
+                ]
+              ]
+            },
+            {
+              "tipo": "codigo",
+              "id": "cod-ps",
+              "col": 3.2,
+              "linha": 1,
+              "largura": 2,
+              "altura": 2,
+              "titulo": "fluxo_ps_cdi.py",
+              "codigo": "# Mais recentes no topo, estouros abaixo\nif parado_horas >= 24:\n    status = 'EXPIRADO'  # sai do painel\n    # aparece na consulta Estouro de SLA"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Rastreio de Kits",
+      "icone": "4",
+      "passos": [
+        {
+          "nome": "5 etapas da caixa",
+          "animacao": {
+            "revelar": "auto",
+            "entrada": "surgir",
+            "intervalo": 160
+          },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "kit-hub",
+              "col": 2,
+              "linha": 1,
+              "largura": 1.4,
+              "titulo": "Caixa de kit",
+              "subtitulo": "1 aviso cirúrgico",
+              "cor": "verde"
+            },
+            {
+              "tipo": "leque",
+              "id": "etapa",
+              "de": "kit-hub",
+              "cor": "verde",
+              "itens": [
+                {
+                  "titulo": "1 Montagem"
+                },
+                {
+                  "titulo": "2 Farmácia",
+                  "cor": "azul"
+                },
+                {
+                  "titulo": "3 Entrada sala"
+                },
+                {
+                  "titulo": "4 Saída sala"
+                },
+                {
+                  "titulo": "5 Devolução",
+                  "cor": "amarelo"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "nome": "Estação livre vs fixa",
+          "animacao": {
+            "revelar": "auto",
+            "entrada": "surgir",
+            "intervalo": 180
+          },
+          "pecas": [
+            {
+              "tipo": "tabela",
+              "id": "tab-kits",
+              "col": 1,
+              "linha": 1,
+              "largura": 2,
+              "altura": 1.6,
+              "titulo": "Terminal rápido (1 POST)",
+              "cor": "amarelo",
+              "colunas": [
+                "Modo",
+                "Comportamento",
+                "Uso"
+              ],
+              "linhas": [
+                [
+                  "Livre (padrão)",
+                  "Bipa qualquer etapa",
+                  "Celular / móvel"
+                ],
+                [
+                  "Fixo",
+                  "Exige ≥1 etapa salva",
+                  "Bancada fixa"
+                ]
+              ]
+            },
+            {
+              "tipo": "tese",
+              "id": "tese-final",
+              "col": 3.2,
+              "linha": 1,
+              "largura": 2,
+              "texto": "1 bipe, zero fricção",
+              "subtitulo": "rastreabilidade de ponta a ponta",
+              "cor": "verde",
+              "pulso": true
+            },
+            {
+              "tipo": "nota",
+              "id": "n-celular",
+              "col": 1,
+              "linha": 2.5,
+              "largura": 2,
+              "cor": "menta",
+              "rotulo": "NO CELULAR",
+              "texto": "Teclado só abre no 2º toque para o leitor\nBluetooth bipar sem tampar a tela."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

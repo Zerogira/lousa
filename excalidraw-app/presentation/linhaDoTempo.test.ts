@@ -7,6 +7,7 @@ import {
   calcularCaixaCameraPasso,
   criarLinhaDoTempo,
   estadoNoInstante,
+  ordenarEmCascataPorSetas,
   resolverVelocidade,
   sliceLinearPoints,
 } from "./linhaDoTempo";
@@ -26,6 +27,188 @@ const makeRect = (
     height: 100,
     customData: anim ? { name, anim } : { name },
   }) as ExcalidrawElement;
+
+const makeArrow = (
+  name: string,
+  de: ExcalidrawElement | null,
+  para: ExcalidrawElement | null,
+  y = 50,
+): ExcalidrawElement =>
+  ({
+    ...newLinearElement({
+      type: "arrow",
+      x: 200,
+      y,
+      points: [
+        [0, 0],
+        [100, 0],
+      ] as any,
+      customData: { name },
+    }),
+    startBinding: de ? { elementId: de.id, focus: 0, gap: 14 } : null,
+    endBinding: para ? { elementId: para.id, focus: 0, gap: 14 } : null,
+  } as ExcalidrawElement);
+
+const mapa = (...els: ExcalidrawElement[]) =>
+  new Map<string, ExcalidrawElement>(
+    els.map((el) => [`${el.type}-${el.customData?.name}`, el]),
+  );
+
+const inicioFim = (tl: ReturnType<typeof criarLinhaDoTempo>, chave: string) => {
+  const g = tl.groups.find((gr) => gr.chave === chave)!;
+  const atraso = Math.min(...g.items.map((i) => i.atraso));
+  return { inicio: g.startMs + atraso, fim: g.endMs };
+};
+
+describe("cascata pelas setas", () => {
+  const opts = {
+    entradaPadrao: "surgir" as const,
+    intervalo: 100,
+    duracao: 400,
+    reducedMotion: false,
+  };
+
+  it("cadeia longa (7 saltos) termina dentro do teto e mantém a ordem topológica", () => {
+    const nos = Array.from({ length: 5 }, (_, i) =>
+      makeRect(`n${i}`, `n${i}-box`, i * 400, 0),
+    );
+    const setas = nos.slice(1).map((n, i) => makeArrow(`s${i}`, nos[i], n));
+    const tl = criarLinhaDoTempo(new Map(), mapa(...nos, ...setas), opts);
+    const ordem = [
+      "card:n0",
+      "card:s0",
+      "card:n1",
+      "card:s1",
+      "card:n2",
+      "card:s2",
+      "card:n3",
+      "card:s3",
+      "card:n4",
+    ];
+    expect(tl.groups.map((g) => g.chave)).toEqual(ordem);
+    expect(tl.totalAutoDurationMs).toBeLessThanOrEqual(1600 + 1);
+    for (let i = 1; i < ordem.length; i++) {
+      expect(inicioFim(tl, ordem[i]).inicio).toBeGreaterThanOrEqual(
+        inicioFim(tl, ordem[i - 1]).fim,
+      );
+    }
+    // velocidade lenta (2x) dobra o teto
+    const lenta = criarLinhaDoTempo(new Map(), mapa(...nos, ...setas), {
+      ...opts,
+      velocidade: 2,
+    });
+    expect(lenta.totalAutoDurationMs).toBeLessThanOrEqual(3200 + 1);
+  });
+
+  it("cadeia curta não é comprimida", () => {
+    const a = makeRect("a", "a-box", 0, 0);
+    const b = makeRect("b", "b-box", 400, 0);
+    const ab = makeArrow("ab", a, b);
+    const tl = criarLinhaDoTempo(new Map(), mapa(a, ab, b), opts);
+    expect(tl.totalAutoDurationMs).toBe(1200);
+  });
+
+  it("cadeia A → B → C: cada seta só traça depois do nó e o nó só entra quando a seta chega", () => {
+    const a = makeRect("a", "a-box", 0, 0);
+    const b = makeRect("b", "b-box", 400, 0);
+    const c = makeRect("c", "c-box", 800, 0);
+    const ab = makeArrow("ab", a, b);
+    const bc = makeArrow("bc", b, c);
+    // ordem do arquivo propositalmente embaralhada
+    const tl = criarLinhaDoTempo(new Map(), mapa(c, bc, ab, b, a), opts);
+
+    expect(tl.groups.map((g) => g.chave)).toEqual([
+      "card:a",
+      "card:ab",
+      "card:b",
+      "card:bc",
+      "card:c",
+    ]);
+    const t = (k: string) => inicioFim(tl, k);
+    expect(t("card:a").inicio).toBe(0);
+    expect(t("card:ab").inicio).toBeGreaterThanOrEqual(t("card:a").fim);
+    expect(t("card:b").inicio).toBeGreaterThanOrEqual(t("card:ab").fim);
+    expect(t("card:bc").inicio).toBeGreaterThanOrEqual(t("card:b").fim);
+    expect(t("card:c").inicio).toBeGreaterThanOrEqual(t("card:bc").fim);
+    expect(tl.totalAutoDurationMs).toBe(t("card:c").fim);
+  });
+
+  it("leque A → {B, C, D}: setas escalonadas e cada filho entra quando sua seta chega", () => {
+    const a = makeRect("a", "a-box", 0, 0);
+    const filhos = ["b", "c", "d"].map((n, i) =>
+      makeRect(n, `${n}-box`, 400, i * 200),
+    );
+    const setas = filhos.map((f, i) =>
+      makeArrow(`a-${f.customData?.name}`, a, f, i * 200),
+    );
+    const tl = criarLinhaDoTempo(new Map(), mapa(a, ...setas, ...filhos), opts);
+    const inicios = ["a-b-box", "a-c-box", "a-d-box"].map(
+      (n) => inicioFim(tl, `card:${n.replace("-box", "")}`).inicio,
+    );
+    // setas saem escalonadas pelo intervalo (100 ms neste teste)
+    expect(inicios[1] - inicios[0]).toBeGreaterThanOrEqual(100);
+    expect(inicios[2] - inicios[1]).toBeGreaterThanOrEqual(100);
+    for (const n of ["b", "c", "d"]) {
+      expect(inicioFim(tl, `card:${n}`).inicio).toBeGreaterThanOrEqual(
+        inicioFim(tl, `card:a-${n}`).fim,
+      );
+    }
+  });
+
+  it("seta que parte de um nó já visível é traçada primeiro e o destino espera por ela", () => {
+    const antigo = makeRect("a-old", "a-box", 0, 0);
+    const novoB = makeRect("b", "b-box", 400, 0);
+    const seta = makeArrow("ab", antigo, novoB);
+    // o nó A já estava no passo anterior (mesma chave), com o mesmo id
+    const oldMap = mapa(antigo);
+    const tl = criarLinhaDoTempo(oldMap, mapa(antigo, novoB, seta), opts);
+    expect(tl.groups.map((g) => g.chave)).toEqual(["card:ab", "card:b"]);
+    expect(inicioFim(tl, "card:ab").inicio).toBe(tl.moveDurationMs);
+    expect(inicioFim(tl, "card:b").inicio).toBeGreaterThanOrEqual(
+      inicioFim(tl, "card:ab").fim,
+    );
+  });
+
+  it("ciclo A → B → A não trava e termina em tempo finito", () => {
+    const a = makeRect("a", "a-box", 0, 0);
+    const b = makeRect("b", "b-box", 400, 0);
+    const ab = makeArrow("ab", a, b);
+    const ba = makeArrow("ba", b, a, 80);
+    const casc = ordenarEmCascataPorSetas(mapa(a, b, ab, ba), new Map());
+    expect(casc.ordem).toHaveLength(4);
+    expect(new Set(casc.ordem).size).toBe(4);
+    const tl = criarLinhaDoTempo(new Map(), mapa(a, b, ab, ba), opts);
+    expect(Number.isFinite(tl.totalAutoDurationMs)).toBe(true);
+    expect(tl.totalAutoDurationMs).toBeLessThan(10_000);
+    // A é a primeira (peça mais antiga do ciclo) e B espera a seta A → B
+    expect(inicioFim(tl, "card:a").inicio).toBe(0);
+    expect(inicioFim(tl, "card:b").inicio).toBeGreaterThanOrEqual(
+      inicioFim(tl, "card:ab").fim,
+    );
+  });
+
+  it("anim.ordem explícita tem prioridade e fica fora da cascata", () => {
+    const a = makeRect("a", "a-box", 0, 0, { ordem: 2 });
+    const b = makeRect("b", "b-box", 400, 0, { ordem: 1 });
+    const ab = makeArrow("ab", a, b);
+    const casc = ordenarEmCascataPorSetas(mapa(a, b, ab), new Map());
+    expect(casc.ordem).toEqual(["card:ab"]);
+    const tl = criarLinhaDoTempo(new Map(), mapa(a, b, ab), opts);
+    expect(tl.groups.slice(0, 2).map((g) => g.ordem)).toEqual([1, 2]);
+  });
+
+  it("rótulo da seta entra junto com a seta", () => {
+    const a = makeRect("a", "a-box", 0, 0);
+    const b = makeRect("b", "b-box", 400, 0);
+    const ab = makeArrow("ab", a, b);
+    const rot = makeRect("rot", "ab-rot", 250, 20);
+    const tl = criarLinhaDoTempo(new Map(), mapa(a, ab, rot, b), opts);
+    const grupoSeta = tl.groups.find((g) => g.chave === "card:ab")!;
+    expect(
+      grupoSeta.items.map((i) => i.element.customData?.name).sort(),
+    ).toEqual(["ab", "ab-rot"]);
+  });
+});
 
 describe("linhaDoTempo", () => {
   it("entra em sequência no modo auto e agrupa peças do mesmo cartão", () => {

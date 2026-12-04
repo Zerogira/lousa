@@ -10,6 +10,10 @@ import {
   FRAME_GAP,
   FRAME_HEIGHT,
   getOrderedFrames,
+  proximaCelulaLivre,
+  reordenarMoldura,
+  STEP_X,
+  STEP_Y,
 } from "./novoBloco";
 import { buildSections } from "./sections";
 
@@ -160,5 +164,51 @@ describe("novoBloco", () => {
     expect(ordered).toHaveLength(3);
     expect(ordered[0].name).toBe("Início > Capa");
     expect(ordered[2].name).toBe("Encerramento > Fim");
+  });
+
+  it("cria seções nas 4 direções sem colisão e reordena sem mover x/y", () => {
+    const s1 = criarNovaSecao([], { titulo: "Centro" });
+    const sDir = criarNovaSecao(s1.elements, {
+      origemFrameId: s1.newFrame.id,
+      direcao: "direita",
+      titulo: "Dir",
+    });
+    expect(sDir.newFrame.x).toBe(STEP_X);
+    expect(sDir.newFrame.y).toBe(0);
+
+    // Pedindo outra para a direita a partir de s1, pula a ocupada por sDir -> 2*STEP_X
+    const livre = proximaCelulaLivre(
+      getOrderedFrames(sDir.elements),
+      s1.newFrame,
+      "direita",
+    );
+    expect(livre.x).toBe(STEP_X * 2);
+
+    const sBaixo = criarNovaSecao(sDir.elements, {
+      origemFrameId: sDir.newFrame.id,
+      direcao: "baixo",
+      titulo: "Baixo",
+    });
+    expect(sBaixo.newFrame.x).toBe(STEP_X);
+    expect(sBaixo.newFrame.y).toBe(STEP_Y);
+
+    const sCima = criarNovaSecao(sBaixo.elements, {
+      origemFrameId: s1.newFrame.id,
+      direcao: "cima",
+      titulo: "Cima",
+    });
+    expect(sCima.newFrame.y).toBe(-STEP_Y);
+    expect(getOrderedFrames(sCima.elements).map((f) => f.id)).toEqual([
+      s1.newFrame.id,
+      sDir.newFrame.id,
+      sBaixo.newFrame.id,
+      sCima.newFrame.id,
+    ]);
+
+    // Reordenar sCima para antes (-1) troca apenas customData.ordem, mantendo y = -STEP_Y
+    const reordenado = reordenarMoldura(sCima.elements, sCima.newFrame.id, -1);
+    const framesReord = getOrderedFrames(reordenado);
+    expect(framesReord[2].id).toBe(sCima.newFrame.id);
+    expect(framesReord[2].y).toBe(-STEP_Y);
   });
 });

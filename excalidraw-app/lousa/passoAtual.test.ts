@@ -3,6 +3,7 @@ import { newElement, newFrameElement } from "@excalidraw/element";
 import {
   centroDaTela,
   indicePassoAtual,
+  normalizarOrdens,
   ordenarMolduras,
   passoDoHash,
 } from "./passoAtual";
@@ -16,12 +17,59 @@ const dentroDeF2 = {
 };
 
 describe("lousa/passoAtual", () => {
-  it("ordena as molduras por y", () => {
+  it("ordena as molduras por y e x no fallback legado", () => {
     expect(ordenarMolduras([f3, dentroDeF2, f1, f2]).map((f) => f.id)).toEqual([
       f1.id,
       f2.id,
       f3.id,
     ]);
+    const dir = newFrameElement({ x: 2000, y: 0, width: 1600, height: 900 });
+    expect(ordenarMolduras([dir, f1]).map((f) => f.id)).toEqual([
+      f1.id,
+      dir.id,
+    ]);
+  });
+
+  it("prioriza customData.ordem em layout 2D (direita, baixo, esquerda, cima)", () => {
+    const a = newFrameElement({
+      x: 0,
+      y: 0,
+      width: 1600,
+      height: 900,
+      customData: { ordem: 1 },
+    });
+    const b = newFrameElement({
+      x: 2000,
+      y: 0,
+      width: 1600,
+      height: 900,
+      customData: { ordem: 2 },
+    });
+    const c = newFrameElement({
+      x: 2000,
+      y: 1300,
+      width: 1600,
+      height: 900,
+      customData: { ordem: 3 },
+    });
+    const d = newFrameElement({
+      x: 0,
+      y: -1300,
+      width: 1600,
+      height: 900,
+      customData: { ordem: 4 },
+    });
+
+    expect(ordenarMolduras([d, b, c, a]).map((f) => f.id)).toEqual([
+      a.id,
+      b.id,
+      c.id,
+      d.id,
+    ]);
+
+    const norm = normalizarOrdens([d, a]);
+    expect(norm.find((e) => e.id === a.id)?.customData?.ordem).toBe(1);
+    expect(norm.find((e) => e.id === d.id)?.customData?.ordem).toBe(2);
   });
 
   it("usa a moldura selecionada ou a do elemento selecionado", () => {

@@ -1,8 +1,10 @@
 import {
   CORES_CANETA,
+  caixaDoTexto,
   criarEfeitoCaneta,
   filtrarLasersExpirados,
   LASER_TTL_MS,
+  retanguloDoRisco,
   riscoAcertouPonto,
 } from "./caneta";
 
@@ -71,5 +73,61 @@ describe("efeitos/caneta", () => {
 
     items = [];
     expect(efeito.render(ctx, camera, 200)).toBe(false);
+  });
+
+  it("retângulo ao vivo: normaliza os cantos e a borracha acerta só a borda", () => {
+    const risco: RiscoCaneta = {
+      ...makeStroke("r1", "giz", 0, [
+        { x: 200, y: 150 },
+        { x: 100, y: 50 },
+      ]),
+      forma: "retangulo",
+    };
+    expect(retanguloDoRisco(risco)).toEqual({ x: 100, y: 50, w: 100, h: 100 });
+    expect(riscoAcertouPonto(risco, 150, 50, 10)).toBe(true); // borda de cima
+    expect(riscoAcertouPonto(risco, 200, 100, 10)).toBe(true); // borda direita
+    expect(riscoAcertouPonto(risco, 150, 100, 10)).toBe(false); // dentro, longe da borda
+  });
+
+  it("texto ao vivo: a borracha acerta dentro da caixa do texto", () => {
+    const risco: RiscoCaneta = {
+      ...makeStroke("t1", "giz", 0, [{ x: 50, y: 50 }]),
+      forma: "texto",
+      texto: "olá mundo",
+    };
+    const caixa = caixaDoTexto(risco)!;
+    expect(caixa.w).toBeGreaterThan(100);
+    expect(riscoAcertouPonto(risco, 60, 60, 5)).toBe(true);
+    expect(riscoAcertouPonto(risco, 60, 400, 5)).toBe(false);
+  });
+
+  it("desenha retângulo e texto na camada de efeitos", () => {
+    const itens: RiscoCaneta[] = [
+      {
+        ...makeStroke("r1", "giz", 0, [
+          { x: 0, y: 0 },
+          { x: 100, y: 60 },
+        ]),
+        forma: "retangulo",
+      },
+      {
+        ...makeStroke("t1", "giz", 0, [{ x: 10, y: 10 }]),
+        forma: "texto",
+        texto: "oi",
+      },
+    ];
+    const efeito = criarEfeitoCaneta(() =>
+      itens.map((risco) => ({ risco, offsetX: 0, offsetY: 0 })),
+    );
+    const ctx = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      strokeRect: vi.fn(),
+      fillText: vi.fn(),
+    } as any;
+    const desenhou = efeito.render(ctx, { scrollX: 0, scrollY: 0, zoom: 1 }, 0);
+    expect(desenhou).toBe(true);
+    expect(ctx.strokeRect).toHaveBeenCalledTimes(1);
+    expect(ctx.fillText).toHaveBeenCalledWith("oi", 10, 10);
   });
 });
