@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AjudaMenu } from "./AjudaMenu";
-import { BordaRabiscada } from "./BordaRabiscada";
 import { ConfigMenu } from "./ConfigMenu";
 import { fetchAulasList } from "./loadAula";
 import { linkDaAula } from "./material";
@@ -225,7 +224,6 @@ export const AulasMenu = ({
           <span className="lousa-aulas__caret" aria-hidden="true">
             ▾
           </span>
-          <BordaRabiscada raio={10} />
         </button>
         {config && onChangeConfig && (
           <ConfigMenu
@@ -241,7 +239,6 @@ export const AulasMenu = ({
 
       {open && (
         <div className="lousa-aulas__dropdown" aria-label="Aulas">
-          <BordaRabiscada />
           <div className="lousa-aulas__header">
             <div className="lousa-aulas__title">
               aulas

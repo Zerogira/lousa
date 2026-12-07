@@ -1,7 +1,7 @@
 .presentation-presentation {
   width: 100%;
   height: 100%;
-  background: var(--lousa-fundo, #121417);
+  background: var(--lousa-fundo, #04060a);
   display: grid;
   place-items: center;
   position: relative;
@@ -41,6 +41,9 @@
   transform: translateX(-50%);
   display: flex;
   align-items: center;
+  // sem isto, left: 50% limita a barra à metade da tela e quebra os rótulos
+  width: max-content;
+  max-width: calc(100% - 32px);
   gap: 20px;
   padding: 10px 6px;
   background: none;
@@ -109,7 +112,7 @@
   &.is-current {
     background: $lousa-accent;
     transform: scale(1.5);
-    box-shadow: 0 0 0 2px rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.28);
+    box-shadow: 0 0 0 2px rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.28);
   }
 }
 
@@ -149,12 +152,12 @@
   min-width: 160px;
   max-width: 60vw;
   padding: 2px 6px;
-  background: rgba(18, 20, 23, 0.7);
-  border: 1px dashed rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.6);
+  background: rgba(11, 15, 22, 0.7);
+  border: 1px dashed rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.6);
   border-radius: 4px;
   outline: none;
   resize: both;
-  font-family: "Excalifont", "Virgil", "Segoe Print", cursive;
+  font-family: $lousa-font;
   font-size: 28px;
   line-height: 1.25;
 }
@@ -181,7 +184,7 @@
     width: 32px;
     height: 32px;
     border-radius: 8px;
-    border: 1px solid transparent;
+    border: 1px solid $lousa-border;
     background: transparent;
     color: $lousa-chalk;
     font-size: 16px;
@@ -201,8 +204,8 @@
     &.is-active {
       opacity: 1;
       color: $lousa-accent;
-      border-color: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.45);
-      background: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.14);
+      border-color: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.45);
+      background: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.14);
     }
   }
 
@@ -216,7 +219,7 @@
     top: 0;
     min-width: 132px;
     padding: 4px;
-    background: rgba(18, 20, 23, 0.94);
+    background: rgba(11, 15, 22, 0.94);
     border: 1px solid $lousa-border;
     border-radius: 10px;
     backdrop-filter: blur(6px);
@@ -243,7 +246,7 @@
 
     &.is-active {
       color: $lousa-accent;
-      background: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.14);
+      background: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.14);
     }
   }
 
@@ -270,7 +273,7 @@
     &.is-active {
       border-color: #ffffff;
       transform: scale(1.15);
-      box-shadow: 0 0 0 2px rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.45);
+      box-shadow: 0 0 0 2px rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.45);
     }
   }
 }
@@ -351,7 +354,7 @@
     li.is-current button {
       opacity: 1;
       color: $lousa-accent;
-      background: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.12);
+      background: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.12);
     }
   }
 }
@@ -366,7 +369,7 @@
   position: fixed;
   inset: 0;
   z-index: 10000;
-  background: var(--lousa-fundo, #121417);
+  background: var(--lousa-fundo, #04060a);
 }
 
 .lousa-sair-btn {
@@ -379,7 +382,7 @@
   padding: 4px 12px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
-  background: rgba(18, 20, 23, 0.55);
+  background: rgba(11, 15, 22, 0.55);
   color: rgba(255, 255, 255, 0.7);
   font: inherit;
   font-size: 12px;
@@ -414,7 +417,7 @@
   border: 0;
   border-radius: 7px;
   background: $lousa-chalk;
-  color: #121417;
+  color: #04060a;
   font: inherit;
   font-size: 16px;
   cursor: pointer;
@@ -425,8 +428,8 @@
   }
 
   &.is-active {
-    background: var(--lousa-accent, #69db7c);
-    color: #121417;
+    background: var(--lousa-accent, #7ce8f2);
+    color: #04060a;
   }
 }
 
@@ -459,7 +462,7 @@
   &:hover,
   &:focus-visible {
     opacity: 1;
-    color: var(--lousa-accent, #69db7c);
+    color: var(--lousa-accent, #7ce8f2);
   }
 }
 
@@ -477,7 +480,7 @@
     text-decoration: none;
 
     &:hover {
-      color: var(--lousa-accent, #69db7c);
+      color: var(--lousa-accent, #7ce8f2);
     }
   }
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { FundoAguasVivas } from "./FundoAguasVivas";
 import { buscarEstadoLocal } from "./pastaAulas";
 
 import "./TelaInicial.scss";
@@ -72,6 +73,7 @@ export const TelaInicial = ({
 
   return (
     <div className="lousa-inicio">
+      <FundoAguasVivas />
       <div className="lousa-inicio__caixa">
         <h1 className="lousa-inicio__titulo">Lousa</h1>
         <p className="lousa-inicio__frase">

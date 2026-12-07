@@ -1,6 +1,5 @@
 import { useState } from "react";
 
-import { BordaRabiscada } from "./BordaRabiscada";
 import "./NavegadorPassos.scss";
 
 import type { ReactNode } from "react";
@@ -159,7 +158,6 @@ export const NavegadorPassos = ({
       className={`lousa-steps${className ? ` ${className}` : ""}`}
       aria-label="Passos"
     >
-      <BordaRabiscada />
       <div className="lousa-steps__header">
         <div className="lousa-steps__title">
           {isFlatMode ? "passos" : "seções"}

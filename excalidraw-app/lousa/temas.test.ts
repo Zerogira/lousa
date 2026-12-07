@@ -11,7 +11,7 @@ import {
 describe("lousa/temas", () => {
   it("tem os três temas com as cores combinadas", () => {
     expect(TEMAS.map((t) => t.id)).toEqual(["lousa", "estudio", "readme"]);
-    expect(obterTema("lousa").fundo).toBe("#090e0b");
+    expect(obterTema("lousa").fundo).toBe("#04060a");
     expect(obterTema("estudio").fundo).toBe("#0c0c0e");
     expect(obterTema("readme").fundo).toBe("#0d1117");
     expect(obterTema("readme").destaque).toBe("#58a6ff");

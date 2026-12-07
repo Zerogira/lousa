@@ -23,10 +23,10 @@ export const TEMAS: readonly TemaLousa[] = [
   {
     id: "lousa",
     nome: "Lousa",
-    fundo: "#090e0b",
-    ponto: "rgba(105, 219, 124, 0.12)",
-    destaque: "#69db7c",
-    destaqueRgb: "105, 219, 124",
+    fundo: "#04060a",
+    ponto: "rgba(124, 232, 242, 0.1)",
+    destaque: "#7ce8f2",
+    destaqueRgb: "124, 232, 242",
   },
   {
     id: "estudio",

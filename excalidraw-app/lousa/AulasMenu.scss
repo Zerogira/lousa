@@ -12,19 +12,19 @@
     top: 20px;
     left: 20px;
     z-index: 1001;
-    font-family: "Excalifont", "Virgil", "Segoe Print", "Comic Sans MS", cursive;
+    font-family: $lousa-font;
 
     .lousa-aulas__trigger {
       height: 32px;
       padding: 0 11px;
       font-size: 15px;
-      background: rgba(18, 20, 23, 0.82);
+      background: rgba(11, 15, 22, 0.82);
       backdrop-filter: blur(6px);
     }
 
     .lousa-aulas__dropdown,
     .lousa-config__panel {
-      background: rgba(18, 20, 23, 0.98);
+      background: rgba(11, 15, 22, 0.98);
       backdrop-filter: blur(6px);
     }
   }
@@ -43,9 +43,9 @@
     padding: 0 12px;
     position: relative;
     border-radius: 10px;
-    border: 1px solid transparent;
-    background: var(--island-bg-color, #1a1d22);
-    color: var(--text-primary-color, #e9ecef);
+    border: 1px solid $lousa-border;
+    background: var(--island-bg-color, #0a0e15);
+    color: var(--text-primary-color, #f1f4f8);
     font-family: inherit;
     font-size: 16px;
     font-weight: 400;
@@ -54,11 +54,8 @@
 
     &:hover,
     &[aria-expanded="true"] {
+      border-color: $lousa-accent;
       background: var(--button-hover-bg, rgba(233, 236, 239, 0.08));
-
-      .lousa-borda-rabiscada path {
-        stroke: $lousa-accent;
-      }
     }
   }
 
@@ -78,8 +75,8 @@
     z-index: 11;
     padding: 14px 10px 10px;
     border-radius: 12px;
-    border: 1px solid transparent;
-    background: rgba(18, 20, 23, 0.98);
+    border: 1px solid $lousa-border;
+    background: rgba(11, 15, 22, 0.98);
     backdrop-filter: blur(8px);
     color: $lousa-chalk;
     font-family: $lousa-font;
@@ -138,8 +135,8 @@
 
     &.is-active {
       color: $lousa-accent;
-      border-color: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.45);
-      background: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.12);
+      border-color: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.45);
+      background: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.12);
     }
 
     &--icone {
@@ -164,7 +161,7 @@
     }
 
     &:focus {
-      border-color: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.45);
+      border-color: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.45);
     }
   }
 
@@ -204,7 +201,7 @@
     &.is-active {
       opacity: 1;
       color: $lousa-accent;
-      background: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.12);
+      background: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.12);
     }
   }
 
@@ -230,7 +227,7 @@
   &__item.is-active &__badge {
     border-color: transparent;
     background: $lousa-accent;
-    color: #121417;
+    color: #04060a;
   }
 
   &__item-text {
@@ -301,8 +298,8 @@
 
     &--principal {
       color: $lousa-accent;
-      border-color: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.45);
-      background: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.12);
+      border-color: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.45);
+      background: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.12);
     }
   }
 }
@@ -333,14 +330,14 @@
     max-height: 75vh;
     padding: 12px 14px;
     border-radius: 12px;
-    border: 1px solid transparent;
-    background: var(--island-bg-color, #1a1d22);
+    border: 1px solid $lousa-border;
+    background: var(--island-bg-color, #0a0e15);
 
     // em telas baixas o painel rola (e a borda rola junto)
     @media (max-height: 720px) {
       overflow-y: auto;
     }
-    color: var(--text-primary-color, #e9ecef);
+    color: var(--text-primary-color, #f1f4f8);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     display: flex;
     flex-direction: column;
@@ -392,7 +389,7 @@
   }
 
   &__check {
-    accent-color: var(--lousa-accent, #69db7c);
+    accent-color: var(--lousa-accent, #7ce8f2);
     width: 15px;
     height: 15px;
     cursor: pointer;
@@ -421,9 +418,9 @@
     }
 
     &.is-active {
-      color: var(--lousa-accent, #69db7c);
-      border-color: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.5);
-      background: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.14);
+      color: var(--lousa-accent, #7ce8f2);
+      border-color: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.5);
+      background: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.14);
     }
   }
 }
@@ -444,9 +441,9 @@
     margin-top: 4px;
     height: 32px;
     border-radius: 8px;
-    border: 1px solid rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.45);
-    background: rgba(var(--lousa-accent-rgb, 105, 219, 124), 0.16);
-    color: var(--lousa-accent, #69db7c);
+    border: 1px solid rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.45);
+    background: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.16);
+    color: var(--lousa-accent, #7ce8f2);
     font: inherit;
     font-size: 13px;
     cursor: pointer;

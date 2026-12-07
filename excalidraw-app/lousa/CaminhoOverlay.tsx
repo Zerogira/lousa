@@ -63,7 +63,7 @@ export const desenharCaminhoNoCanvas = (
       continue;
     }
 
-    ctx.strokeStyle = "rgba(105, 219, 124, 0.55)";
+    ctx.strokeStyle = "rgba(124, 232, 242, 0.55)";
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 6]);
     ctx.beginPath();
@@ -75,7 +75,7 @@ export const desenharCaminhoNoCanvas = (
     const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
     const headLen = 9;
     ctx.setLineDash([]);
-    ctx.fillStyle = "rgba(105, 219, 124, 0.75)";
+    ctx.fillStyle = "rgba(124, 232, 242, 0.75)";
     ctx.beginPath();
     ctx.moveTo(p2.x, p2.y);
     ctx.lineTo(
@@ -92,15 +92,15 @@ export const desenharCaminhoNoCanvas = (
     // Etiqueta numérica no meio
     const mx = (p1.x + p2.x) / 2;
     const my = (p1.y + p2.y) / 2;
-    ctx.fillStyle = "rgba(18, 20, 23, 0.88)";
+    ctx.fillStyle = "rgba(11, 15, 22, 0.88)";
     ctx.beginPath();
     ctx.arc(mx, my, 10, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "rgba(105, 219, 124, 0.65)";
+    ctx.strokeStyle = "rgba(124, 232, 242, 0.65)";
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    ctx.fillStyle = "#69db7c";
+    ctx.fillStyle = "#7ce8f2";
     ctx.font = "600 11px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";

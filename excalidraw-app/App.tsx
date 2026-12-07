@@ -1129,7 +1129,7 @@ const ExcalidrawWrapper = () => {
     };
 
     const titleTimeout = setTimeout(
-      () => (document.title = APP_NAME),
+      () => (document.title = "Lousa"),
       TITLE_TIMEOUT,
     );
 

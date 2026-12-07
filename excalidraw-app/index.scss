@@ -162,3 +162,19 @@
     }
   }
 }
+
+// Tema moderno no cromo do editor (menus, barras, painéis).
+.excalidraw.theme--dark {
+  --color-primary: #7ce8f2;
+  --color-primary-darker: #9eeef5;
+  --color-primary-darkest: #bff6fb;
+  --color-primary-hover: #9eeef5;
+  --color-primary-light: #16303a;
+  --color-surface-primary-container: #1b2a3f;
+  --color-on-primary-container: #d7ccff;
+  --island-bg-color: #0b0f16;
+  --color-surface-low: #151b26;
+  --color-surface-lowest: #04060a;
+  --input-bg-color: #070a10;
+  --default-border-color: rgba(255, 255, 255, 0.09);
+}

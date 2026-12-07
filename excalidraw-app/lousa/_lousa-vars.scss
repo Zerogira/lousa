@@ -1,13 +1,9 @@
-// Cores e fonte da lousa (apresentação e editor)
-$lousa-chalk: #e9ecef;
-$lousa-muted: #868e96;
-$lousa-accent: var(--lousa-accent, #69db7c);
-$lousa-panel: rgba(18, 20, 23, 0.82);
-$lousa-border: rgba(233, 236, 239, 0.12);
-$lousa-font: "Excalifont", "Virgil", "Segoe Print", "Comic Sans MS", cursive;
+// Cores e fonte da lousa (apresentação e editor), tiradas do tema moderno.
+@import "./lousa-moderno";
 
-// Borda "desenhada à mão": componente BordaRabiscada (SVG vetorial com roughjs),
-// montado como primeiro filho do elemento que precisa de `position` (absolute/relative/fixed).
-.lousa-borda-rabiscada path {
-  transition: stroke 0.2s ease;
-}
+$lousa-chalk: $moderno-texto;
+$lousa-muted: $moderno-texto-2;
+$lousa-accent: var(--lousa-accent, #{$moderno-ciano});
+$lousa-panel: $moderno-vidro;
+$lousa-border: $moderno-borda;
+$lousa-font: $moderno-sans;

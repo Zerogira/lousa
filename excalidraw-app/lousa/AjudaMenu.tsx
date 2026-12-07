@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-import { BordaRabiscada } from "./BordaRabiscada";
-
 const AULA_TUTORIAL = {
   path: "tutorial-animacoes.excalidraw",
   title: "Como animar uma aula",
@@ -56,7 +54,6 @@ export const AjudaMenu = ({
         onClick={() => setOpen((v) => !v)}
       >
         ?
-        <BordaRabiscada raio={10} />
       </button>
       {open && (
         <div
@@ -64,7 +61,6 @@ export const AjudaMenu = ({
           role="dialog"
           aria-label="Ajuda da lousa"
         >
-          <BordaRabiscada />
           <div className="lousa-config__section-title">Passo, seção e peça</div>
           <p className="lousa-ajuda__p">
             Um <strong>passo</strong> é um quadro da aula (a moldura). Uma{" "}

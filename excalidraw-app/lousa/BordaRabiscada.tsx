@@ -45,9 +45,12 @@ export function BordaRabiscada({
     if (!pai) {
       return;
     }
-    const medir = () =>
-      setCaixa({ w: pai.offsetWidth, h: pai.offsetHeight });
+    const medir = () => setCaixa({ w: pai.offsetWidth, h: pai.offsetHeight });
     medir();
+    // jsdom (testes) não tem ResizeObserver
+    if (typeof ResizeObserver === "undefined") {
+      return;
+    }
     const observer = new ResizeObserver(medir);
     observer.observe(pai);
     return () => observer.disconnect();
