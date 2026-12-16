@@ -65,11 +65,7 @@ import { encontrarAlvoNavegacao } from "./navegadorSlide";
 import { calcularCameraQuadroInteiro } from "./quadroInteiro";
 import { ehChromeApresentacao } from "./chromeApresentacao";
 import { QrCode } from "./TelaControle";
-import {
-  linkDoControle,
-  partesDoNome,
-  passoDoDeslize,
-} from "./controleRemoto";
+import { linkDoControle, partesDoNome, passoDoDeslize } from "./controleRemoto";
 import { useControleRemoto } from "./useControleRemoto";
 
 import "./Presentation.scss";
