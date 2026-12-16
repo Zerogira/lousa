@@ -146,11 +146,13 @@ import { aplicarTemaNoDocumento, obterTema } from "./lousa/temas";
 import { AulasMenu } from "./lousa/AulasMenu";
 import { AnimacaoMenu } from "./lousa/AnimacaoPainel";
 import { TelaInicial } from "./lousa/TelaInicial";
+import { ConfirmacaoVinculo } from "./lousa/VinculoCelular";
+import { vinculo } from "./presentation/vinculoCelular";
 import { TelaControle } from "./presentation/TelaControle";
 import { NavegadorEditor } from "./lousa/NavegadorEditor";
 import { CaminhoOverlay } from "./lousa/CaminhoOverlay";
 
-import { loadAulaFromUrl } from "./lousa/loadAula";
+import { fetchAulasList, loadAulaFromUrl } from "./lousa/loadAula";
 import {
   escolherAulaNoSistema,
   MODO_PUBLICO,
@@ -516,6 +518,30 @@ const ExcalidrawWrapper = () => {
     }
   }, [excalidrawAPI, lousaConfig.bordaEditor]);
 
+  // Celular vinculado: lista de aulas e "abrir aula X" (apresenta direto)
+  const abrirPeloCelularRef = useRef<(aula: string) => void>(() => {});
+  useEffect(() => {
+    vinculo.definirAulas(async () =>
+      (await fetchAulasList()).map((a) => ({
+        path: a.path,
+        title: a.title,
+        passos: a.passos,
+      })),
+    );
+    const desfazer = vinculo.tratarComandos((cmd) => {
+      if (cmd.tipo === "abrir") {
+        abrirPeloCelularRef.current(cmd.aula);
+      }
+    });
+    const aoAbrir = (e: Event) =>
+      abrirPeloCelularRef.current(String((e as CustomEvent).detail));
+    window.addEventListener("lousa:abrir-aula", aoAbrir);
+    return () => {
+      desfazer();
+      window.removeEventListener("lousa:abrir-aula", aoAbrir);
+    };
+  }, []);
+
   const handleSelectAula = useCallback(
     async (aula: AulaInfo) => {
       if (!excalidrawAPI) {
@@ -564,6 +590,14 @@ const ExcalidrawWrapper = () => {
     },
     [excalidrawAPI],
   );
+  abrirPeloCelularRef.current = (caminho: string) => {
+    setMostrarInicio(false);
+    handleSelectAula({ path: caminho, title: caminho }).then(() => {
+      window.setTimeout(() => {
+        window.location.hash = "#presentation=0";
+      }, 300);
+    });
+  };
 
   // Põe na tela uma aula lida de arquivo (Abrir ou Abrir Aulas).
   const aplicarAulaDeArquivo = useCallback(
@@ -1516,6 +1550,7 @@ const ExcalidrawWrapper = () => {
           setMostrarInicio(true);
         }}
       />
+      <ConfirmacaoVinculo />
       {mostrarInicio && (
         <TelaInicial
           onAbrirAula={handleAbrirArquivo}

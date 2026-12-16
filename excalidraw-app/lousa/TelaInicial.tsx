@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { FundoAguasVivas } from "./FundoAguasVivas";
+import { QrDoVinculo } from "./VinculoCelular";
 import { fetchAulasList } from "./loadAula";
 import { MODO_PUBLICO, buscarEstadoLocal } from "./pastaAulas";
 
@@ -120,6 +121,7 @@ export const TelaInicial = ({
             Novo quadro em branco
           </button>
         </div>
+        <QrDoVinculo />
         {publicas.length > 0 && (
           <div className="lousa-inicio__recentes">
             <div className="lousa-inicio__recentes-titulo">Aulas</div>

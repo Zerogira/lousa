@@ -25,6 +25,12 @@ describe("controleRemoto", () => {
         pathname: "/lousa/",
       }),
     ).toBe("https://x.github.io/lousa/?controle=abc123");
+    expect(
+      linkDoControle("abc123", {
+        origin: "http://localhost:3737",
+        pathname: "/",
+      }),
+    ).toBe("https://zerogira.github.io/lousa/?controle=abc123");
   });
 
   it("aceita só comandos conhecidos", () => {
@@ -37,6 +43,14 @@ describe("controleRemoto", () => {
     expect(lerComando({ tipo: "ir", passo: "2" })).toBeNull();
     expect(lerComando({ tipo: "apagar" })).toBeNull();
     expect(lerComando("proximo")).toBeNull();
+    expect(lerComando({ tipo: "abrir", aula: "a/b.excalidraw" })).toEqual({
+      tipo: "abrir",
+      aula: "a/b.excalidraw",
+    });
+    expect(lerComando({ tipo: "abrir", aula: "../x.excalidraw" })).toBeNull();
+    expect(
+      lerComando({ tipo: "abrir", aula: "https://x/y.excalidraw" }),
+    ).toBeNull();
   });
 
   it("lê o estado enviado ao celular", () => {

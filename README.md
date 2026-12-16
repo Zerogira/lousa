@@ -9,7 +9,7 @@ Lousa de apresentações em modo escuro, com cara de quadro desenhado à mão. �
 ## Celular
 
 - **Assistir:** abra `https://zerogira.github.io/lousa/?aula=<arquivo>.excalidraw&apresentar`. Deslize para os lados para trocar de passo.
-- **Controlar a aula:** na apresentação do computador, toque no botão 📱 da barra de baixo e leia o QR code com a câmera do celular. O celular vira controle remoto (anterior, próximo, quadro inteiro, destaque e lista de passos). A conexão é direta entre os dois aparelhos (PeerJS/WebRTC) e funciona mesmo fora da mesma rede Wi-Fi; só um celular por vez.
+- **Vincular o celular:** a tela inicial mostra um QR code. Leia com a câmera; o computador pergunta se aceita (só na primeira vez de cada celular). Depois, o celular lista as aulas: **Apresentar no computador** abre a aula já em apresentação e vira controle (anterior, próximo, quadro inteiro, destaque, passos, trocar aula); **Ver aqui** abre a aula no próprio celular. O botão 📱 da apresentação mostra o mesmo QR. Conexão direta (PeerJS/WebRTC), funciona fora da mesma rede; um celular por vez; **Desvincular** gera um QR novo.
 
 ## Publicar
 

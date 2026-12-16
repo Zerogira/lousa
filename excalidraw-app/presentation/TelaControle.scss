@@ -51,7 +51,12 @@
       background: #69db7c;
     }
 
-    &.is-perdido {
+    &.is-esperando {
+      background: #ffd43b;
+    }
+
+    &.is-perdido,
+    &.is-recusado {
       background: #ff8787;
     }
   }
@@ -139,6 +144,55 @@
         display: block;
         color: #868e96;
         font-size: 12px;
+      }
+    }
+  }
+
+  &__aulas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    > li {
+      padding: 14px;
+      border-radius: 14px;
+      background: #171a1f;
+    }
+  }
+
+  &__aula-nome {
+    font-size: 17px;
+    font-weight: 600;
+
+    small {
+      display: block;
+      margin-top: 2px;
+      font-size: 13px;
+      font-weight: 400;
+      color: #868e96;
+    }
+  }
+
+  &__aula-acoes {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+
+    button {
+      padding: 12px 8px;
+      font-size: 14px;
+
+      &.is-principal {
+        background: #1f3a2a;
+        color: #69db7c;
+      }
+
+      &:disabled {
+        opacity: 0.5;
       }
     }
   }

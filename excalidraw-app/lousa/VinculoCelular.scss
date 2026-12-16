@@ -1,0 +1,89 @@
+.lousa-vinculo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  text-align: left;
+
+  .lousa-qr {
+    flex: none;
+    border-radius: 6px;
+  }
+
+  &__vazio {
+    width: 132px;
+    height: 132px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  &__texto {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #adb5bd;
+
+    strong {
+      color: #e9ecef;
+      font-size: 14px;
+    }
+
+    button {
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+    }
+  }
+}
+
+.lousa-vinculo-pedido {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: #15181c;
+  color: #e9ecef;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(105, 219, 124, 0.4);
+  font-size: 14px;
+
+  span {
+    color: #adb5bd;
+  }
+
+  div {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  button {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &.is-sim {
+      background: #2b8a3e;
+      border-color: #2b8a3e;
+    }
+  }
+}

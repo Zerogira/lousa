@@ -13,7 +13,9 @@ export type ComandoControle =
   | { tipo: "ir"; passo: number }
   | { tipo: "quadro" }
   | { tipo: "destaque" }
-  | { tipo: "fim" };
+  | { tipo: "fim" }
+  | { tipo: "abrir"; aula: string }
+  | { tipo: "sair" };
 
 export interface EstadoControle {
   tipo: "estado";
@@ -39,11 +41,20 @@ export const salaValida = (sala: unknown): sala is string =>
 
 export const idDoPeer = (sala: string) => `${PREFIXO_PEER}${sala}`;
 
-/** Link que o celular abre (mesmo endereço do app, com `?controle=`). */
+/** Site público: o celular não alcança `localhost`, então o QR aponta para cá. */
+export const SITE_PUBLICO = "https://zerogira.github.io/lousa/";
+
+const ehLocal = (origin: string) =>
+  /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin);
+
+/** Link que o celular abre (`?controle=`); em localhost usa o site público. */
 export const linkDoControle = (
   sala: string,
   local: Pick<Location, "origin" | "pathname"> = window.location,
-) => `${local.origin}${local.pathname}?controle=${sala}`;
+) =>
+  ehLocal(local.origin)
+    ? `${SITE_PUBLICO}?controle=${sala}`
+    : `${local.origin}${local.pathname}?controle=${sala}`;
 
 /** Aceita só comandos conhecidos; qualquer outra coisa é ignorada. */
 export const lerComando = (dado: unknown): ComandoControle | null => {
@@ -57,7 +68,18 @@ export const lerComando = (dado: unknown): ComandoControle | null => {
     case "quadro":
     case "destaque":
     case "fim":
+    case "sair":
       return { tipo };
+    case "abrir": {
+      const aula = (dado as Record<string, unknown>).aula;
+      // só caminho relativo de aula, nada de URL ou subir pasta
+      return typeof aula === "string" &&
+        /\.excalidraw(\.md)?$/.test(aula) &&
+        !aula.includes("..") &&
+        !/^[a-z]+:|^\//i.test(aula)
+        ? { tipo, aula }
+        : null;
+    }
     case "ir":
       return typeof passo === "number" && Number.isInteger(passo) && passo >= 0
         ? { tipo, passo }

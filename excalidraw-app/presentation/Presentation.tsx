@@ -66,7 +66,7 @@ import { calcularCameraQuadroInteiro } from "./quadroInteiro";
 import { ehChromeApresentacao } from "./chromeApresentacao";
 import { QrCode } from "./TelaControle";
 import { linkDoControle, partesDoNome, passoDoDeslize } from "./controleRemoto";
-import { useControleRemoto } from "./useControleRemoto";
+import { useVinculo, vinculo } from "./vinculoCelular";
 
 import "./Presentation.scss";
 import "./TelaControle.scss";
@@ -78,6 +78,7 @@ import type {
   RiscoCaneta,
 } from "./efeitos/caneta";
 import type { ChalkEffectController } from "./efeitos/chalkDraw";
+import type { ComandoControle } from "./controleRemoto";
 import type { LinhaDoTempo } from "./linhaDoTempo";
 
 import type { LousaConfig } from "../lousa/config";
@@ -1728,7 +1729,7 @@ export function PresentationScene(props: {
           ferramentaRef.current === "apontar" &&
           !showStyleMenuRef.current
         ) {
-          onExitRef.current(modoFluxograma ? 0 : frameIndexRef.current);
+          onExitRef.current?.(modoFluxograma ? 0 : frameIndexRef.current);
           return;
         }
         setFerramenta("apontar");
@@ -2069,8 +2070,29 @@ export function PresentationScene(props: {
     }),
     [frameIndex, frames.length, fullBoard, nomesDosPassos],
   );
-  const controle = useControleRemoto(estadoControle, (cmd) => {
+  const vinc = useVinculo();
+  useEffect(() => {
+    vinculo.publicar(estadoControle);
+  }, [estadoControle]);
+  useEffect(
+    () => () => {
+      vinculo.publicar({ tipo: "inicio" });
+    },
+    [],
+  );
+  const comandoRef = useRef<(cmd: ComandoControle) => void>(() => {});
+  useEffect(() => vinculo.tratarComandos((cmd) => comandoRef.current(cmd)), []);
+  comandoRef.current = (cmd) => {
     switch (cmd.tipo) {
+      case "sair":
+        onExitRef.current?.(modoFluxograma ? 0 : frameIndexRef.current);
+        break;
+      case "abrir":
+        onExitRef.current?.(modoFluxograma ? 0 : frameIndexRef.current);
+        window.dispatchEvent(
+          new CustomEvent("lousa:abrir-aula", { detail: cmd.aula }),
+        );
+        break;
       case "proximo":
         nextSlide();
         break;
@@ -2090,7 +2112,7 @@ export function PresentationScene(props: {
         irParaOFim();
         break;
     }
-  });
+  };
 
   // Render
   return (
@@ -2529,7 +2551,7 @@ export function PresentationScene(props: {
             title="Controlar pelo celular"
             onClick={() => {
               setMostrarCelular((v) => !v);
-              controle.ligar();
+              vinculo.ligar();
             }}
           >
             📱
@@ -2537,38 +2559,38 @@ export function PresentationScene(props: {
         </div>
       )}
 
-      {mostrarCelular && controle.sala && (
+      {mostrarCelular && vinc.sala && (
         <div
           className="lousa-celular"
           role="dialog"
           aria-label="Controle pelo celular"
         >
           <strong>Controlar pelo celular</strong>
-          <QrCode texto={linkDoControle(controle.sala)} tamanho={180} />
+          <QrCode texto={linkDoControle(vinc.sala)} tamanho={180} />
           <span>
-            {controle.status === "conectado"
+            {vinc.status === "conectado"
               ? "Celular conectado"
-              : controle.status === "erro"
+              : vinc.status === "erro"
               ? "Não foi possível abrir a sala"
-              : controle.status === "aguardando"
+              : vinc.status === "aguardando"
               ? "Leia o QR code com a câmera do celular"
               : "Abrindo a sala…"}
           </span>
           <a
-            href={linkDoControle(controle.sala)}
+            href={linkDoControle(vinc.sala)}
             target="_blank"
             rel="noopener noreferrer"
           >
-            {linkDoControle(controle.sala)}
+            {linkDoControle(vinc.sala)}
           </a>
           <button
             type="button"
             onClick={() => {
-              controle.desligar();
+              vinculo.novaSala();
               setMostrarCelular(false);
             }}
           >
-            Desconectar
+            Desvincular (QR novo)
           </button>
         </div>
       )}

@@ -1,7 +1,7 @@
 import qrcode from "qrcode-generator";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { idDoPeer, lerEstado, salaValida } from "./controleRemoto";
+import { criarSala, idDoPeer, lerEstado, salaValida } from "./controleRemoto";
 
 import "./TelaControle.scss";
 
@@ -58,7 +58,34 @@ export const QrCode = ({
   );
 };
 
-type Situacao = "conectando" | "conectado" | "perdido" | "invalido";
+type Situacao =
+  | "conectando"
+  | "esperando"
+  | "conectado"
+  | "recusado"
+  | "perdido"
+  | "invalido";
+
+interface AulaDoCelular {
+  path: string;
+  title: string;
+  passos?: number;
+}
+
+/** Id fixo deste celular: o computador lembra quem já aceitou. */
+const idDoCelular = (): string => {
+  try {
+    const guardado = localStorage.getItem("lousa-celular-id");
+    if (guardado) {
+      return guardado;
+    }
+    const novo = criarSala();
+    localStorage.setItem("lousa-celular-id", novo);
+    return novo;
+  } catch {
+    return criarSala();
+  }
+};
 
 /** Tela do celular: `?controle=<sala>`. */
 export const TelaControle = ({ sala }: { sala: string }) => {
@@ -66,10 +93,13 @@ export const TelaControle = ({ sala }: { sala: string }) => {
     salaValida(sala) ? "conectando" : "invalido",
   );
   const [estado, setEstado] = useState<EstadoControle | null>(null);
+  const [aulas, setAulas] = useState<AulaDoCelular[]>([]);
   const [verPassos, setVerPassos] = useState(false);
   const connRef = useRef<DataConnection | null>(null);
   const peerRef = useRef<Peer | null>(null);
   const [tentativa, setTentativa] = useState(0);
+  const situacaoRef = useRef(situacao);
+  situacaoRef.current = situacao;
 
   useEffect(() => {
     if (!salaValida(sala)) {
@@ -84,18 +114,53 @@ export const TelaControle = ({ sala }: { sala: string }) => {
       const peer = new Peer();
       peerRef.current = peer;
       peer.on("open", () => {
-        const conn = peer.connect(idDoPeer(sala), { reliable: true });
+        const conn = peer.connect(idDoPeer(sala), {
+          reliable: true,
+          metadata: { celular: idDoCelular() },
+        });
         connRef.current = conn;
-        conn.on("open", () => setSituacao("conectado"));
-        conn.on("data", (dado) => {
-          const e = lerEstado(dado);
-          if (e) {
-            setEstado(e);
+        conn.on("open", () => setSituacao("esperando"));
+        conn.on("data", (dado: any) => {
+          if (dado?.tipo === "aceito") {
+            setSituacao("conectado");
+          } else if (dado?.tipo === "recusado") {
+            setSituacao("recusado");
+          } else if (dado?.tipo === "inicio") {
+            setEstado(null);
+          } else if (dado?.tipo === "aulas" && Array.isArray(dado.lista)) {
+            setAulas(
+              dado.lista
+                .filter((a: any) => typeof a?.path === "string")
+                .map((a: any) => ({
+                  path: a.path,
+                  title: String(a.title || a.path),
+                  passos: typeof a.passos === "number" ? a.passos : undefined,
+                })),
+            );
+          } else {
+            const e = lerEstado(dado);
+            if (e) {
+              setEstado(e);
+            }
           }
         });
-        conn.on("close", () => setSituacao("perdido"));
+        conn.on("close", () => {
+          if (situacaoRef.current !== "recusado") {
+            setSituacao("perdido");
+            // tenta voltar sozinho (computador recarregou, Wi-Fi oscilou)
+            window.setTimeout(() => {
+              if (ativo) {
+                setTentativa((t) => t + 1);
+              }
+            }, 2500);
+          }
+        });
       });
-      peer.on("error", () => setSituacao("perdido"));
+      peer.on("error", () => {
+        if (situacaoRef.current !== "recusado") {
+          setSituacao("perdido");
+        }
+      });
     });
     return () => {
       ativo = false;
@@ -122,6 +187,12 @@ export const TelaControle = ({ sala }: { sala: string }) => {
     }
   };
 
+  const verAqui = (aula: AulaDoCelular) => {
+    window.location.href = `${
+      window.location.pathname
+    }?aula=${encodeURIComponent(aula.path)}&apresentar`;
+  };
+
   if (situacao === "invalido") {
     return (
       <div className="lousa-controle">
@@ -130,24 +201,81 @@ export const TelaControle = ({ sala }: { sala: string }) => {
     );
   }
 
+  const topo = (
+    <header className="lousa-controle__topo">
+      <span className={`lousa-controle__luz is-${situacao}`} />
+      <span>
+        {situacao === "conectado"
+          ? "Vinculado"
+          : situacao === "esperando"
+          ? "Aguardando o computador…"
+          : situacao === "recusado"
+          ? "O computador recusou"
+          : situacao === "conectando"
+          ? "Conectando…"
+          : "Reconectando…"}
+      </span>
+      {estado && (
+        <button type="button" onClick={() => enviar({ tipo: "sair" })}>
+          Trocar aula
+        </button>
+      )}
+    </header>
+  );
+
+  if (situacao === "esperando" || situacao === "recusado") {
+    return (
+      <div className="lousa-controle">
+        {topo}
+        <p className="lousa-controle__aviso">
+          {situacao === "esperando"
+            ? "Toque em Aceitar na tela do computador."
+            : "Peça para aceitar e leia o QR code de novo."}
+        </p>
+      </div>
+    );
+  }
+
+  if (!estado) {
+    return (
+      <div className="lousa-controle">
+        {topo}
+        <div className="lousa-controle__info">
+          <div className="lousa-controle__nome">Escolha a aula</div>
+        </div>
+        <ul className="lousa-controle__aulas">
+          {aulas.map((aula) => (
+            <li key={aula.path}>
+              <div className="lousa-controle__aula-nome">
+                {aula.title}
+                {aula.passos ? <small>{aula.passos} passos</small> : null}
+              </div>
+              <div className="lousa-controle__aula-acoes">
+                <button
+                  type="button"
+                  className="is-principal"
+                  disabled={situacao !== "conectado"}
+                  onClick={() => enviar({ tipo: "abrir", aula: aula.path })}
+                >
+                  Apresentar no computador
+                </button>
+                <button type="button" onClick={() => verAqui(aula)}>
+                  Ver aqui
+                </button>
+              </div>
+            </li>
+          ))}
+          {aulas.length === 0 && (
+            <li className="lousa-controle__aviso">Carregando a lista…</li>
+          )}
+        </ul>
+      </div>
+    );
+  }
+
   return (
     <div className="lousa-controle">
-      <header className="lousa-controle__topo">
-        <span className={`lousa-controle__luz is-${situacao}`} />
-        <span>
-          {situacao === "conectado"
-            ? "Conectado"
-            : situacao === "conectando"
-            ? "Conectando…"
-            : "Conexão perdida"}
-        </span>
-        {situacao === "perdido" && (
-          <button type="button" onClick={() => setTentativa((t) => t + 1)}>
-            Tentar de novo
-          </button>
-        )}
-      </header>
-
+      {topo}
       <div className="lousa-controle__info">
         {estado ? (
           <>
