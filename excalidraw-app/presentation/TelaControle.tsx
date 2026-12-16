@@ -98,6 +98,16 @@ export const TelaControle = ({ sala }: { sala: string }) => {
   const connRef = useRef<DataConnection | null>(null);
   const peerRef = useRef<Peer | null>(null);
   const [tentativa, setTentativa] = useState(0);
+  // sem conectar em 12 s: provavelmente redes diferentes bloqueando a conexão direta
+  const [demorou, setDemorou] = useState(false);
+  useEffect(() => {
+    if (situacao !== "conectando" && situacao !== "perdido") {
+      setDemorou(false);
+      return;
+    }
+    const id = window.setTimeout(() => setDemorou(true), 12000);
+    return () => window.clearTimeout(id);
+  }, [situacao]);
   const situacaoRef = useRef(situacao);
   situacaoRef.current = situacao;
 
@@ -222,6 +232,19 @@ export const TelaControle = ({ sala }: { sala: string }) => {
       )}
     </header>
   );
+
+  if (situacao === "conectando" || situacao === "perdido") {
+    return (
+      <div className="lousa-controle">
+        {topo}
+        <p className="lousa-controle__aviso">
+          {demorou
+            ? "Não consegui falar com o computador. Confira se a Lousa está aberta nele e, se possível, ligue o celular no mesmo Wi-Fi."
+            : "Conectando ao computador…"}
+        </p>
+      </div>
+    );
+  }
 
   if (situacao === "esperando" || situacao === "recusado") {
     return (
