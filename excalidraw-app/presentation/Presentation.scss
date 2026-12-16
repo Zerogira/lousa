@@ -592,3 +592,38 @@
     }
   }
 }
+
+// -----------------------------------------------------------------------------
+// Celular (assistir): só o essencial na tela; deslizar troca de passo
+// -----------------------------------------------------------------------------
+@media (max-width: 640px) {
+  .lousa-caneta-bar,
+  .lousa-bar__dots,
+  .lousa-bar__groups,
+  .lousa-bar__section,
+  .lousa-bar__fim,
+  .lousa-steps-abrir,
+  .lousa-steps {
+    display: none !important;
+  }
+
+  .lousa-bar {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    gap: 14px;
+  }
+
+  .lousa-material {
+    bottom: 64px;
+  }
+
+  .lousa-material__painel {
+    width: calc(100vw - 24px);
+    max-height: 70vh;
+  }
+
+  .lousa-celular {
+    right: 12px;
+    left: 12px;
+    max-width: none;
+  }
+}

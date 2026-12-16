@@ -4,6 +4,17 @@ Lousa de apresentações em modo escuro, com cara de quadro desenhado à mão. �
 
 ![Passo 7 da aula de exemplo](exemplos/hc-auditor-passo-7.png)
 
+**Ver online:** https://zerogira.github.io/lousa/ (só leitura; todas as aulas da pasta `aulas/`).
+
+## Celular
+
+- **Assistir:** abra `https://zerogira.github.io/lousa/?aula=<arquivo>.excalidraw&apresentar`. Deslize para os lados para trocar de passo.
+- **Controlar a aula:** na apresentação do computador, toque no botão 📱 da barra de baixo e leia o QR code com a câmera do celular. O celular vira controle remoto (anterior, próximo, quadro inteiro, destaque e lista de passos). A conexão é direta entre os dois aparelhos (PeerJS/WebRTC) e funciona mesmo fora da mesma rede Wi-Fi; só um celular por vez.
+
+## Publicar
+
+Cada push na `main` gera o site no GitHub Pages (`.github/workflows/deploy.yml`). O build publicado (`VITE_LOUSA_PUBLICO=true`) esconde salvar, escolher pasta e o que depende do servidor local.
+
 ## O que muda em relação ao Excalidraw
 
 - **Modo escuro de verdade.** O Excalidraw normal inverte as cores no modo escuro; aqui não. Cada elemento aparece com a cor gravada no arquivo (giz claro sobre fundo escuro).

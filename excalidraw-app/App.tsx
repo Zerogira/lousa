@@ -146,6 +146,7 @@ import { aplicarTemaNoDocumento, obterTema } from "./lousa/temas";
 import { AulasMenu } from "./lousa/AulasMenu";
 import { AnimacaoMenu } from "./lousa/AnimacaoPainel";
 import { TelaInicial } from "./lousa/TelaInicial";
+import { TelaControle } from "./presentation/TelaControle";
 import { NavegadorEditor } from "./lousa/NavegadorEditor";
 import { CaminhoOverlay } from "./lousa/CaminhoOverlay";
 
@@ -1920,6 +1921,13 @@ const ExcalidrawApp = () => {
   }, []);
   if (isCloudExportWindow) {
     return <ExcalidrawPlusIframeExport />;
+  }
+  // Celular como controle remoto da apresentação (?controle=<sala>)
+  const salaControle = new URLSearchParams(window.location.search).get(
+    "controle",
+  );
+  if (salaControle) {
+    return <TelaControle sala={salaControle} />;
   }
 
   return (

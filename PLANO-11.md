@@ -1,5 +1,7 @@
 # PLANO-11: Lousa pública e controle pelo celular
 
+**Status (2026-12-16): executado.** Tarefas 70–78 implementadas; 74 sem GIF nem `og:image` (falta a captura).
+
 Ponto de partida: commit `25ddb2a`. Tarefas numeradas depois do PLANO-10 (que foi até a 69).
 
 ## Decisões do dono antes de começar

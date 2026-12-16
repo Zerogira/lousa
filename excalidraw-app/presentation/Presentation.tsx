@@ -64,8 +64,16 @@ import {
 import { encontrarAlvoNavegacao } from "./navegadorSlide";
 import { calcularCameraQuadroInteiro } from "./quadroInteiro";
 import { ehChromeApresentacao } from "./chromeApresentacao";
+import { QrCode } from "./TelaControle";
+import {
+  linkDoControle,
+  partesDoNome,
+  passoDoDeslize,
+} from "./controleRemoto";
+import { useControleRemoto } from "./useControleRemoto";
 
 import "./Presentation.scss";
+import "./TelaControle.scss";
 
 import type {
   CanetaRenderEntry,
@@ -2044,6 +2052,50 @@ export function PresentationScene(props: {
     return () => raiz.removeEventListener("wheel", onWheel);
   }, [excalidrawAPI]);
 
+  // Celular: deslizar rápido para os lados troca de passo
+  const toqueRef = useRef<{ x: number; y: number; em: number } | null>(null);
+
+  // Controle pelo celular (PeerJS)
+  const [mostrarCelular, setMostrarCelular] = useState(false);
+  const nomesDosPassos = useMemo(
+    () => frames.map((f) => partesDoNome(f.name)),
+    [frames],
+  );
+  const estadoControle = useMemo(
+    () => ({
+      tipo: "estado" as const,
+      passo: frameIndex,
+      total: frames.length,
+      nome: nomesDosPassos[frameIndex]?.nome ?? "",
+      secao: nomesDosPassos[frameIndex]?.secao ?? "",
+      quadroInteiro: fullBoard,
+      passos: nomesDosPassos,
+    }),
+    [frameIndex, frames.length, fullBoard, nomesDosPassos],
+  );
+  const controle = useControleRemoto(estadoControle, (cmd) => {
+    switch (cmd.tipo) {
+      case "proximo":
+        nextSlide();
+        break;
+      case "anterior":
+        prevSlide();
+        break;
+      case "ir":
+        goToSlide(cmd.passo);
+        break;
+      case "quadro":
+        toggleFullBoard();
+        break;
+      case "destaque":
+        toggleFocus();
+        break;
+      case "fim":
+        irParaOFim();
+        break;
+    }
+  });
+
   // Render
   return (
     <div
@@ -2065,6 +2117,31 @@ export function PresentationScene(props: {
         }${isPanning ? " is-panning" : ""}`}
         onPointerDown={handleNavPointerDown}
         onPointerMove={handleNavPointerMove}
+        onTouchStart={(e) => {
+          const t0 = e.touches[0];
+          toqueRef.current =
+            e.touches.length === 1
+              ? { x: t0.clientX, y: t0.clientY, em: Date.now() }
+              : null;
+        }}
+        onTouchEnd={(e) => {
+          const ini = toqueRef.current;
+          toqueRef.current = null;
+          const t1 = e.changedTouches[0];
+          if (!ini || !t1 || fullBoard) {
+            return;
+          }
+          const passo = passoDoDeslize(
+            t1.clientX - ini.x,
+            t1.clientY - ini.y,
+            Date.now() - ini.em,
+          );
+          if (passo === 1) {
+            nextSlide();
+          } else if (passo === -1) {
+            prevSlide();
+          }
+        }}
         onPointerUp={handleNavPointerUp}
         onPointerCancel={handleNavPointerUp}
         onPointerLeave={() => {
@@ -2448,6 +2525,54 @@ export function PresentationScene(props: {
             onClick={toggleFullBoard}
           >
             quadro inteiro
+          </button>
+          <button
+            type="button"
+            className={`lousa-bar__full${mostrarCelular ? " is-active" : ""}`}
+            aria-pressed={mostrarCelular}
+            title="Controlar pelo celular"
+            onClick={() => {
+              setMostrarCelular((v) => !v);
+              controle.ligar();
+            }}
+          >
+            📱
+          </button>
+        </div>
+      )}
+
+      {mostrarCelular && controle.sala && (
+        <div
+          className="lousa-celular"
+          role="dialog"
+          aria-label="Controle pelo celular"
+        >
+          <strong>Controlar pelo celular</strong>
+          <QrCode texto={linkDoControle(controle.sala)} tamanho={180} />
+          <span>
+            {controle.status === "conectado"
+              ? "Celular conectado"
+              : controle.status === "erro"
+              ? "Não foi possível abrir a sala"
+              : controle.status === "aguardando"
+              ? "Leia o QR code com a câmera do celular"
+              : "Abrindo a sala…"}
+          </span>
+          <a
+            href={linkDoControle(controle.sala)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {linkDoControle(controle.sala)}
+          </a>
+          <button
+            type="button"
+            onClick={() => {
+              controle.desligar();
+              setMostrarCelular(false);
+            }}
+          >
+            Desconectar
           </button>
         </div>
       )}

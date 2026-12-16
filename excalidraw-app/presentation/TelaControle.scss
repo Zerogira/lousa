@@ -1,0 +1,187 @@
+// Tela do celular (?controle=) e painel do QR na apresentação.
+.lousa-controle {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: max(16px, env(safe-area-inset-top)) 16px
+    max(16px, env(safe-area-inset-bottom));
+  background: #0e1013;
+  color: #e9ecef;
+  font-family: "Assistant", system-ui, sans-serif;
+  overflow-y: auto;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+
+  button {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    border-radius: 14px;
+    background: #1c2026;
+    cursor: pointer;
+    touch-action: manipulation;
+
+    &:active {
+      transform: scale(0.97);
+    }
+  }
+
+  &__topo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: #adb5bd;
+
+    button {
+      margin-left: auto;
+      padding: 8px 12px;
+    }
+  }
+
+  &__luz {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #868e96;
+
+    &.is-conectado {
+      background: #69db7c;
+    }
+
+    &.is-perdido {
+      background: #ff8787;
+    }
+  }
+
+  &__info {
+    text-align: center;
+    padding: 12px 0;
+  }
+
+  &__secao {
+    font-size: 14px;
+    color: #adb5bd;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  &__nome {
+    margin-top: 6px;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  &__conta {
+    margin-top: 6px;
+    font-size: 15px;
+    color: #868e96;
+  }
+
+  &__setas {
+    flex: 1;
+    min-height: 220px;
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 12px;
+
+    button {
+      font-size: 56px;
+
+      &.is-principal {
+        background: #1f3a2a;
+        color: #69db7c;
+      }
+    }
+  }
+
+  &__extras {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+
+    button {
+      padding: 16px 8px;
+      font-size: 15px;
+
+      &[aria-pressed="true"] {
+        background: #1f3a2a;
+        color: #69db7c;
+      }
+    }
+  }
+
+  &__passos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    button {
+      width: 100%;
+      display: flex;
+      gap: 12px;
+      padding: 12px 14px;
+      text-align: left;
+      border-radius: 10px;
+
+      &.is-atual {
+        background: #1f3a2a;
+        color: #69db7c;
+      }
+
+      small {
+        display: block;
+        color: #868e96;
+        font-size: 12px;
+      }
+    }
+  }
+
+  &__aviso {
+    margin: auto;
+    text-align: center;
+  }
+}
+
+.lousa-celular {
+  position: fixed;
+  right: 18px;
+  bottom: 72px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  max-width: 260px;
+  border-radius: 14px;
+  background: var(--lousa-painel, #15181c);
+  color: #e9ecef;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+  text-align: center;
+
+  .lousa-qr {
+    border-radius: 8px;
+  }
+
+  a {
+    color: #a5d8ff;
+    word-break: break-all;
+  }
+
+  button {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+}
