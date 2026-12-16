@@ -4,7 +4,7 @@ Ponto de partida: commit `25ddb2a`. Tarefas numeradas depois do PLANO-10 (que fo
 
 ## Decisões do dono antes de começar
 
-1. **Quais aulas ficam públicas.** As aulas de HC Escritório citam tabelas, papéis e regras internas do hospital. Recomendação: publicar só aulas de vitrine (tutorial, tour, showcase, representações) e manter as internas fora do site. Se o repositório for ficar público, as internas também precisam sair do git (ou ir para um repositório privado).
+1. **Quais aulas ficam públicas: TODAS** (decidido pelo dono em 2026-12-16, ciente de que as de HC Escritório citam tabelas, papéis e regras internas). Na tarefa 70, publicar a pasta `aulas/` inteira; não é preciso lista de públicas.
 2. **Onde hospedar.** Recomendação: **Vercel**, que já tem `vercel.json` no repo, faz deploy a cada push e cria um link de prévia por branch. Alternativa sem conta nova: **GitHub Pages** com uma Action. Os dois servem o mesmo build estático.
 3. **Controle remoto:** aceitar uma dependência nova (PeerJS, WebRTC) ou não. Sem ela, o controle só funciona na mesma rede Wi-Fi.
 
