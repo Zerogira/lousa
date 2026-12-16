@@ -528,6 +528,8 @@ const ExcalidrawWrapper = () => {
         passos: a.passos,
       })),
     );
+    // escuta o celular desde o início (recarregar no meio da aula não desvincula)
+    vinculo.ligar();
     const desfazer = vinculo.tratarComandos((cmd) => {
       if (cmd.tipo === "abrir") {
         abrirPeloCelularRef.current(cmd.aula);

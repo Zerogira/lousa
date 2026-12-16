@@ -33,6 +33,7 @@
     "i18next-browser-languagedetector": "6.1.4",
     "idb-keyval": "6.0.3",
     "jotai": "2.11.0",
+    "mqtt": "^5",
     "peerjs": "^1.5.4",
     "qrcode-generator": "^1.4.4",
     "react": "19.0.0",

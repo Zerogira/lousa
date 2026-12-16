@@ -1,5 +1,12 @@
 import { useSyncExternalStore } from "react";
 
+import {
+  ConexaoReserva,
+  assinar,
+  publicar,
+  topicoDoCelular,
+  topicoDoPc,
+} from "./canalReserva";
 import { criarSala, idDoPeer, lerComando, salaValida } from "./controleRemoto";
 
 import type { ComandoControle } from "./controleRemoto";
@@ -40,6 +47,8 @@ type Manipulador = (cmd: ComandoControle) => void;
 let estado: Estado = { sala: null, status: "desligado", pedido: null };
 const ouvintes = new Set<Ouvinte>();
 let peer: Peer | null = null;
+let pararReserva: (() => void) | null = null;
+const viaReserva = new Map<string, ConexaoReserva>();
 let conexao: DataConnection | null = null;
 let manipulador: Manipulador | null = null;
 let ultimaMensagem: unknown = { tipo: "inicio" };
@@ -151,6 +160,27 @@ export const vinculo = {
     }
     const sala = salaGuardada();
     mudar({ sala, status: "abrindo" });
+    // reserva: celulares que não conseguem conexão direta falam pelo broker MQTT
+    pararReserva?.();
+    pararReserva = assinar(topicoDoPc(sala), ({ celular, dado }) => {
+      const tipo = (dado as any)?.tipo;
+      if (tipo === "ola") {
+        viaReserva.get(celular)?.emitir("close");
+        const conn = new ConexaoReserva(
+          celular,
+          (d) => publicar(topicoDoCelular(sala), { celular, dado: d }),
+          () => viaReserva.delete(celular),
+        );
+        viaReserva.set(celular, conn);
+        aoConectar(conn as unknown as DataConnection);
+        conn.emitir("open");
+      } else if (tipo === "tchau") {
+        viaReserva.get(celular)?.emitir("close");
+        viaReserva.delete(celular);
+      } else {
+        viaReserva.get(celular)?.emitir("data", dado);
+      }
+    });
     const { Peer } = await import("peerjs");
     const p = new Peer(idDoPeer(sala));
     peer = p;
@@ -176,6 +206,9 @@ export const vinculo = {
   novaSala() {
     conexao?.close();
     conexao = null;
+    pararReserva?.();
+    pararReserva = null;
+    viaReserva.clear();
     peer?.destroy();
     peer = null;
     try {

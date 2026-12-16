@@ -1,6 +1,14 @@
 import qrcode from "qrcode-generator";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import {
+  ConexaoReserva,
+  assinar,
+  pronto,
+  publicar,
+  topicoDoCelular,
+  topicoDoPc,
+} from "./canalReserva";
 import { criarSala, idDoPeer, lerEstado, salaValida } from "./controleRemoto";
 
 import "./TelaControle.scss";
@@ -116,66 +124,114 @@ export const TelaControle = ({ sala }: { sala: string }) => {
       return;
     }
     let ativo = true;
+    let pararReserva: (() => void) | null = null;
+    let usandoReserva = false;
     setSituacao("conectando");
+
+    // mesmas mensagens, venham pela conexão direta ou pela reserva
+    const ligarConexao = (conn: {
+      on: (ev: any, fn: (d?: any) => void) => unknown;
+    }) => {
+      conn.on("open", () => setSituacao("esperando"));
+      conn.on("data", (dado: any) => {
+        if (dado?.tipo === "aceito") {
+          setSituacao("conectado");
+        } else if (dado?.tipo === "recusado") {
+          setSituacao("recusado");
+        } else if (dado?.tipo === "inicio") {
+          setEstado(null);
+        } else if (dado?.tipo === "aulas" && Array.isArray(dado.lista)) {
+          setAulas(
+            dado.lista
+              .filter((a: any) => typeof a?.path === "string")
+              .map((a: any) => ({
+                path: a.path,
+                title: String(a.title || a.path),
+                passos: typeof a.passos === "number" ? a.passos : undefined,
+              })),
+          );
+        } else {
+          const e = lerEstado(dado);
+          if (e) {
+            setEstado(e);
+          }
+        }
+      });
+      conn.on("close", () => {
+        if (situacaoRef.current !== "recusado" && ativo) {
+          setSituacao("perdido");
+          // tenta voltar sozinho (computador recarregou, Wi-Fi oscilou)
+          window.setTimeout(() => {
+            if (ativo) {
+              setTentativa((t) => t + 1);
+            }
+          }, 2500);
+        }
+      });
+    };
+
+    // Reserva: redes diferentes costumam barrar a conexão direta
+    const usarReserva = () => {
+      if (usandoReserva || !ativo) {
+        return;
+      }
+      usandoReserva = true;
+      peerRef.current?.destroy();
+      const eu = idDoCelular();
+      const conn = new ConexaoReserva(eu, (dado) =>
+        publicar(topicoDoPc(sala), { celular: eu, dado }),
+      );
+      connRef.current = conn as unknown as DataConnection;
+      ligarConexao(conn);
+      pararReserva = assinar(topicoDoCelular(sala), (env) => {
+        if (env.celular !== eu) {
+          return;
+        }
+        if ((env.dado as any)?.tipo === "tchau") {
+          conn.emitir("close");
+        } else {
+          conn.emitir("data", env.dado);
+        }
+      });
+      conn.emitir("open");
+      // se apresenta quando o broker estiver conectado
+      pronto().then(() => conn.send({ tipo: "ola" }));
+    };
+    // `&via=reserva` força a reserva (teste ou rede que nunca abre direto)
+    if (new URLSearchParams(window.location.search).get("via") === "reserva") {
+      usarReserva();
+    }
+    const reserva = window.setTimeout(() => {
+      if (!connRef.current?.open) {
+        usarReserva();
+      }
+    }, 6000);
+
     import("peerjs").then(({ Peer }) => {
-      if (!ativo) {
+      if (!ativo || usandoReserva) {
         return;
       }
       const peer = new Peer();
       peerRef.current = peer;
       peer.on("open", () => {
+        if (usandoReserva) {
+          return;
+        }
         const conn = peer.connect(idDoPeer(sala), {
           reliable: true,
           metadata: { celular: idDoCelular() },
         });
         connRef.current = conn;
-        conn.on("open", () => setSituacao("esperando"));
-        conn.on("data", (dado: any) => {
-          if (dado?.tipo === "aceito") {
-            setSituacao("conectado");
-          } else if (dado?.tipo === "recusado") {
-            setSituacao("recusado");
-          } else if (dado?.tipo === "inicio") {
-            setEstado(null);
-          } else if (dado?.tipo === "aulas" && Array.isArray(dado.lista)) {
-            setAulas(
-              dado.lista
-                .filter((a: any) => typeof a?.path === "string")
-                .map((a: any) => ({
-                  path: a.path,
-                  title: String(a.title || a.path),
-                  passos: typeof a.passos === "number" ? a.passos : undefined,
-                })),
-            );
-          } else {
-            const e = lerEstado(dado);
-            if (e) {
-              setEstado(e);
-            }
-          }
-        });
-        conn.on("close", () => {
-          if (situacaoRef.current !== "recusado") {
-            setSituacao("perdido");
-            // tenta voltar sozinho (computador recarregou, Wi-Fi oscilou)
-            window.setTimeout(() => {
-              if (ativo) {
-                setTentativa((t) => t + 1);
-              }
-            }, 2500);
-          }
-        });
+        ligarConexao(conn);
       });
-      peer.on("error", () => {
-        if (situacaoRef.current !== "recusado") {
-          setSituacao("perdido");
-        }
-      });
+      peer.on("error", () => usarReserva());
     });
     return () => {
       ativo = false;
+      window.clearTimeout(reserva);
       connRef.current?.close();
       peerRef.current?.destroy();
+      pararReserva?.();
     };
   }, [sala, tentativa]);
 
