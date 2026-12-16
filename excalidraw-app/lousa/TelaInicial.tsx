@@ -88,6 +88,7 @@ export const TelaInicial = ({
   return (
     <div className="lousa-inicio">
       <FundoAguasVivas />
+      <QrDoVinculo />
       <div className="lousa-inicio__caixa">
         <h1 className="lousa-inicio__titulo">Lousa</h1>
         <p className="lousa-inicio__frase">
@@ -121,7 +122,6 @@ export const TelaInicial = ({
             Novo quadro em branco
           </button>
         </div>
-        <QrDoVinculo />
         {publicas.length > 0 && (
           <div className="lousa-inicio__recentes">
             <div className="lousa-inicio__recentes-titulo">Aulas</div>

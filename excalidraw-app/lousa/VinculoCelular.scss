@@ -1,12 +1,25 @@
+// Card próprio no canto inferior direito da tela inicial
 .lousa-vinculo {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-top: 18px;
-  padding: 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
+  max-width: 320px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(13, 16, 21, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
   text-align: left;
+
+  // tela estreita (o próprio celular): o QR não faz sentido
+  @media (max-width: 640px) {
+    display: none;
+  }
 
   .lousa-qr {
     flex: none;

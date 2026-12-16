@@ -141,6 +141,11 @@
       list-style: none;
       margin: 8px -10px 0;
       padding: 0;
+      // no máximo 6 linhas visíveis; o resto rola dentro da lista
+      max-height: calc(6 * var(--lousa-linha-aula, 31px));
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
     }
   }
 
