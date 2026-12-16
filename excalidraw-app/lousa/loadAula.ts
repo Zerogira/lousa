@@ -52,8 +52,12 @@ export interface AulaInfo {
 /**
  * Lista as aulas disponíveis na pasta `aulas/` via `/aulas/index.json`.
  */
+/** Endereço das aulas respeitando o `base` do Vite (ex.: `/lousa/` no Pages). */
+const urlAulas = (resto: string) =>
+  `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}aulas/${resto}`;
+
 export const fetchAulasList = async (): Promise<AulaInfo[]> => {
-  const response = await fetch("/aulas/index.json");
+  const response = await fetch(urlAulas("index.json"));
   if (!response.ok) {
     throw new Error(
       `Não foi possível listar as aulas (HTTP ${response.status}).`,
@@ -81,7 +85,7 @@ export const loadAulaFromUrl = async (aulaPath: string) => {
     .map((segment) => encodeURIComponent(segment))
     .join("/");
 
-  const response = await fetch(`/aulas/${encodedPath}`);
+  const response = await fetch(urlAulas(encodedPath));
   if (!response.ok) {
     throw new Error(
       `Não foi possível abrir a aula "${aulaPath}" (HTTP ${response.status}).`,

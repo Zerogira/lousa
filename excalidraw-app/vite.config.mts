@@ -372,11 +372,39 @@ ${erros.trim()}`,
   };
 };
 
+// Build publicado (GitHub Pages): copia as aulas e gera `aulas/index.json`
+// no mesmo formato do servidor de desenvolvimento.
+const lousaAulasEstaticasPlugin = (): Plugin => ({
+  name: "lousa-aulas-estaticas",
+  apply: "build",
+  generateBundle() {
+    const aulasDir = path.resolve(__dirname, "..", PASTA_PADRAO);
+    const lista = collectAulaFiles(aulasDir, aulasDir).map((relPath) => {
+      const content = fs.readFileSync(path.join(aulasDir, relPath), "utf8");
+      this.emitFile({
+        type: "asset",
+        fileName: `aulas/${relPath}`,
+        source: content,
+      });
+      const fallback = path
+        .basename(relPath)
+        .replace(/\.excalidraw(\.md)?$/, "");
+      return { path: relPath, ...extrairMetaAula(content, fallback) };
+    });
+    this.emitFile({
+      type: "asset",
+      fileName: "aulas/index.json",
+      source: JSON.stringify(lista),
+    });
+  },
+});
+
 export default defineConfig(({ mode }) => {
   // To load .env variables
   const envVars = loadEnv(mode, `../`);
   // https://vitejs.dev/config/
   return {
+    base: envVars.VITE_LOUSA_BASE || "/",
     server: {
       port: Number(envVars.VITE_APP_PORT || 3000),
       // open the browser
@@ -482,6 +510,7 @@ export default defineConfig(({ mode }) => {
         generateRobotsTxt: false,
       }),
       woff2BrowserPlugin(),
+      lousaAulasEstaticasPlugin(),
       react(),
       checker({
         typescript: true,

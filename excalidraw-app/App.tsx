@@ -152,6 +152,7 @@ import { CaminhoOverlay } from "./lousa/CaminhoOverlay";
 import { loadAulaFromUrl } from "./lousa/loadAula";
 import {
   escolherAulaNoSistema,
+  MODO_PUBLICO,
   registrarRecente,
   salvarAulaNoDisco,
   salvarPastaAulas,
@@ -1111,6 +1112,13 @@ const ExcalidrawWrapper = () => {
         } as any;
       }
       initialStatePromiseRef.current.promise.resolve(data.scene);
+      // ?aula=X&apresentar: abre direto na apresentação (link para o celular)
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("aula") && params.has("apresentar")) {
+        window.setTimeout(() => {
+          window.location.hash = "#presentation=0";
+        }, 300);
+      }
     });
 
     const onHashChange = async (event: HashChangeEvent) => {
@@ -1489,12 +1497,16 @@ const ExcalidrawWrapper = () => {
         currentAula={currentAula}
         onSelectAula={handleSelectAula}
         onApresentarOutraGuia={apresentarEmOutraGuia}
-        onSalvarComo={handleSalvarComo}
+        onSalvarComo={MODO_PUBLICO ? undefined : handleSalvarComo}
         pastaAulas={pastaAulas}
-        onChangePasta={(pasta) => {
-          setPastaAulas(pasta);
-          salvarPastaAulas(pasta);
-        }}
+        onChangePasta={
+          MODO_PUBLICO
+            ? undefined
+            : (pasta) => {
+                setPastaAulas(pasta);
+                salvarPastaAulas(pasta);
+              }
+        }
         config={lousaConfig}
         onChangeConfig={handleChangeConfig}
         onVoltarInicio={() => {

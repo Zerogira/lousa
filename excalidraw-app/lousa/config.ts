@@ -137,9 +137,11 @@ const gravarLocalStorage = (config: Partial<LousaConfig>) => {
 
 /** Endereço servido pelo vite (vite.config.mts), gravado em lousa-config.json. */
 export const LOUSA_CONFIG_URL = "/lousa-config";
+// Site publicado: não há servidor local para guardar a configuração.
+const SEM_SERVIDOR = import.meta.env?.VITE_LOUSA_PUBLICO === "true";
 
 const enviarConfigAoServidor = (config: Partial<LousaConfig>) => {
-  if (typeof fetch !== "function") {
+  if (typeof fetch !== "function" || SEM_SERVIDOR) {
     return;
   }
   fetch(LOUSA_CONFIG_URL, {
@@ -157,6 +159,9 @@ const enviarConfigAoServidor = (config: Partial<LousaConfig>) => {
  * sem isso, o que foi desmarcado voltava ao padrão. Devolve true se trouxe.
  */
 export const sincronizarConfigDoServidor = async (): Promise<boolean> => {
+  if (SEM_SERVIDOR) {
+    return false;
+  }
   try {
     const res = await fetch(LOUSA_CONFIG_URL, { cache: "no-store" });
     if (!res.ok) {

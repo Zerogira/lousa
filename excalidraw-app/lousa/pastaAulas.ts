@@ -106,10 +106,16 @@ export const caminhoDentro = (raiz: string, alvo: string): boolean => {
   return arquivo === base || arquivo.startsWith(`${base}/`);
 };
 
+/** Site publicado (GitHub Pages): sem servidor local, nada é gravado. */
+export const MODO_PUBLICO = import.meta.env?.VITE_LOUSA_PUBLICO === "true";
+
 export const buscarEstadoLocal = async (): Promise<{
   pastaAulas: string;
   recentes: AulaRecente[];
 }> => {
+  if (MODO_PUBLICO) {
+    return { pastaAulas: PASTA_PADRAO, recentes: [] };
+  }
   const res = await fetch("/lousa-config", { cache: "no-store" });
   if (!res.ok) {
     return { pastaAulas: PASTA_PADRAO, recentes: [] };
@@ -132,6 +138,9 @@ export const salvarPastaAulas = (pasta: string): void => {
 };
 
 export const registrarRecente = (caminho: string): void => {
+  if (MODO_PUBLICO) {
+    return;
+  }
   fetch("/lousa/recente", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 
 import { FundoAguasVivas } from "./FundoAguasVivas";
-import { buscarEstadoLocal } from "./pastaAulas";
+import { fetchAulasList } from "./loadAula";
+import { MODO_PUBLICO, buscarEstadoLocal } from "./pastaAulas";
 
 import "./TelaInicial.scss";
 
@@ -44,6 +45,18 @@ export const TelaInicial = ({
   onDispensar,
 }: TelaInicialProps) => {
   const [recentes, setRecentes] = useState<AulaRecente[]>([]);
+  const [publicas, setPublicas] = useState<AulaInfo[]>([]);
+
+  useEffect(() => {
+    if (!MODO_PUBLICO) {
+      return;
+    }
+    fetchAulasList()
+      .then(setPublicas)
+      .catch(() => {
+        // sem index.json, a lista fica vazia
+      });
+  }, []);
 
   useEffect(() => {
     let ativo = true;
@@ -88,14 +101,16 @@ export const TelaInicial = ({
           >
             Abrir arquivo…
           </button>
-          <button
-            type="button"
-            className="lousa-inicio__btn"
-            onClick={onAbrirPasta}
-            disabled={!pronta}
-          >
-            Escolher aula da pasta
-          </button>
+          {!MODO_PUBLICO && (
+            <button
+              type="button"
+              className="lousa-inicio__btn"
+              onClick={onAbrirPasta}
+              disabled={!pronta}
+            >
+              Escolher aula da pasta
+            </button>
+          )}
           <button
             type="button"
             className="lousa-inicio__btn"
@@ -105,6 +120,26 @@ export const TelaInicial = ({
             Novo quadro em branco
           </button>
         </div>
+        {publicas.length > 0 && (
+          <div className="lousa-inicio__recentes">
+            <div className="lousa-inicio__recentes-titulo">Aulas</div>
+            <ul>
+              {publicas.map((aula) => (
+                <li key={aula.path}>
+                  <button
+                    type="button"
+                    className="lousa-inicio__recente"
+                    disabled={!pronta}
+                    onClick={() => onAbrirRecente(aula)}
+                  >
+                    <span>{aula.title}</span>
+                    {aula.passos ? <time>{aula.passos} passos</time> : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {recentes.length > 0 && (
           <div className="lousa-inicio__recentes">
             <div className="lousa-inicio__recentes-titulo">Aulas recentes</div>
