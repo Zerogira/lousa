@@ -185,7 +185,7 @@
 
   &__meta {
     margin-top: 1px;
-    font-size: 10px;
+    font-size: 12px;
     color: $lousa-muted;
     white-space: nowrap;
   }
@@ -350,16 +350,17 @@
   top: 68px;
   right: 16px;
   z-index: 4;
-  padding: 4px 10px;
-  border: 1px solid $lousa-border;
+  padding: 6px 14px;
+  border: 1px solid rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.45);
   border-radius: 999px;
   background: $lousa-panel;
-  color: $lousa-muted;
+  color: $lousa-chalk;
   font-family: $lousa-font;
-  font-size: 13px;
+  font-size: 16px;
   cursor: pointer;
 
   &:hover {
-    color: $lousa-chalk;
+    color: $lousa-accent;
+    border-color: $lousa-accent;
   }
 }

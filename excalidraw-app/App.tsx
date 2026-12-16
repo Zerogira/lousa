@@ -894,13 +894,30 @@ const ExcalidrawWrapper = () => {
     return () => window.removeEventListener(EVENT.HASHCHANGE, onHashChange);
   }, [excalidrawAPI, centralizarNoPasso]);
 
-  const sairDaApresentacao = useCallback((passo: number) => {
-    ultimoPassoRef.current = passo;
-    if (passoDoHash(window.location.hash) !== null) {
-      // a entrada #presentation=N foi criada pelo botão Apresentar
-      window.history.back();
-    }
-  }, []);
+  const sairDaApresentacao = useCallback(
+    (passo: number) => {
+      ultimoPassoRef.current = passo;
+      if (passoDoHash(window.location.hash) === null) {
+        return;
+      }
+      // Sem history.back(): ele não volta nada quando a apresentação foi aberta
+      // por link direto (não há entrada anterior). Troca a URL e fecha aqui,
+      // porque replaceState não dispara o evento hashchange.
+      window.history.replaceState(
+        {},
+        APP_NAME,
+        window.location.pathname + window.location.search,
+      );
+      setApresentacao(null);
+      centralizarNoPasso(passo, document.fullscreenElement ? 300 : 0);
+      if (excalidrawAPI) {
+        setLousaConfig(
+          resolverLousaConfig(excalidrawAPI.getSceneElementsIncludingDeleted()),
+        );
+      }
+    },
+    [excalidrawAPI, centralizarNoPasso],
+  );
 
   const handleFrameChangeApresentacao = useCallback((passo: number) => {
     ultimoPassoRef.current = passo;
@@ -1209,13 +1226,14 @@ const ExcalidrawWrapper = () => {
     };
 
     window.addEventListener(EVENT.HASHCHANGE, onHashChange, false);
-    window.addEventListener(EVENT.UNLOAD, onUnload, false);
+    // pagehide substitui unload (o Chrome avisa que unload está obsoleto)
+    window.addEventListener("pagehide", onUnload, false);
     window.addEventListener(EVENT.BLUR, visibilityChange, false);
     document.addEventListener(EVENT.VISIBILITY_CHANGE, visibilityChange, false);
     window.addEventListener(EVENT.FOCUS, visibilityChange, false);
     return () => {
       window.removeEventListener(EVENT.HASHCHANGE, onHashChange, false);
-      window.removeEventListener(EVENT.UNLOAD, onUnload, false);
+      window.removeEventListener("pagehide", onUnload, false);
       window.removeEventListener(EVENT.BLUR, visibilityChange, false);
       window.removeEventListener(EVENT.FOCUS, visibilityChange, false);
       document.removeEventListener(
@@ -1470,12 +1488,6 @@ const ExcalidrawWrapper = () => {
       <AulasMenu
         currentAula={currentAula}
         onSelectAula={handleSelectAula}
-        onNovoPasso={handleNovoPasso}
-        onNovoPassoComFoco={handleNovoPassoComFoco}
-        onNovaSecao={handleNovaSecao}
-        onTelaInicial={handleTelaInicial}
-        onSlideFinal={handleSlideFinal}
-        onToggleFluxo={handleToggleFluxo}
         onApresentarOutraGuia={apresentarEmOutraGuia}
         onSalvarComo={handleSalvarComo}
         pastaAulas={pastaAulas}
@@ -1485,6 +1497,11 @@ const ExcalidrawWrapper = () => {
         }}
         config={lousaConfig}
         onChangeConfig={handleChangeConfig}
+        onVoltarInicio={() => {
+          // limpa ?aula= e #presentation, senão o F5 reabre a aula
+          window.history.replaceState({}, APP_NAME, window.location.pathname);
+          setMostrarInicio(true);
+        }}
       />
       {mostrarInicio && (
         <TelaInicial
@@ -1851,8 +1868,12 @@ const ExcalidrawWrapper = () => {
         <NavegadorEditor
           excalidrawAPI={excalidrawAPI}
           onNovoPasso={handleNovoPasso}
+          onNovoPassoComFoco={handleNovoPassoComFoco}
           onNovaSecao={() => handleNovaSecao("baixo")}
           onNovaSecaoDirecao={handleNovaSecao}
+          onTelaInicial={handleTelaInicial}
+          onSlideFinal={handleSlideFinal}
+          onToggleFluxo={handleToggleFluxo}
         />
       )}
       {apresentacao && excalidrawAPI && (

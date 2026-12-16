@@ -26,7 +26,7 @@ Critérios:
 - `"logo": "<arquivo>"` embute a imagem à esquerda do título. Use **somente** quando o cartão é uma empresa ou produto de marca conhecida (OpenAI, Gemini, NVIDIA, Oracle, Docker…) e a imagem **já está** em `exemplos/logos/` (png, svg, jpg ou webp).
 - Se a imagem não existe, **não invente nem baixe sozinho**: avise o usuário no resumo final ("faltam logos de X e Y em `exemplos/logos/`") e entregue sem o campo.
 - Um logo por cartão; use em cartões neutros (`branco`/`vazio`) para a marca aparecer limpa, em tamanho pequeno (a pill já ajusta).
-- Conceitos abstratos continuam com `icone` curto (número ou símbolo) ou sem ícone. Nunca logo em conceito.
+- **Ícones genéricos** (`ic-usuario`, `ic-filtro`, `ic-cadeado`, `ic-banco`.svg em `exemplos/logos/`) usam o mesmo campo `logo` para papéis concretos. Se faltar um, pode desenhar um SVG simples no mesmo estilo (traço, 48×48). Marcas continuam sem inventar.
 
 ## 3. Setas organizadas
 
@@ -36,10 +36,17 @@ Critérios:
 - No leque com hub colorido: `"cor": "branco", "preenchimento": "vazio", "cor_seta": "<cor do hub>"`.
 - No máximo 8 itens por leque; passando de 6, prefira dois passos (metade em cada).
 
-## 4. Checklist visual (antes de entregar)
+## 4. Hierarquia de leitura e peças novas (`completo`)
+
+- **Ordem de leitura:** título da seção → figura central da esquerda para a direita → detalhe abaixo do nó → uma frase do passo (`texto`, `"cor": "suave"`).
+- **`explicacao` e `tabela`:** exceção, só quando a comparação ou a regra é o próprio assunto.
+- **Peças de representação:** prefira `decisao` para desvios, `linha_do_tempo` para marcos cronológicos, `sequencia` para trocas entre participantes, `arvore` para hierarquias/mapas mentais e **`conclusao`** (banner retangular com faixa lateral, **nunca** `tese` oval) para a conclusão ou regra de bolso final.
+
+## 5. Checklist visual (antes de entregar)
 
 - [ ] No máximo 1–2 cartões coloridos com hachura por passo; o resto neutro.
 - [ ] Nenhuma borda colorida com fundo de outra cor.
 - [ ] Logos só em marca conhecida e com arquivo existente.
 - [ ] Vários destinos a partir de um nó usam `leque`.
-- [ ] `--strict` com `0 avisos geométricos`.
+- [ ] Uma figura central por seção; no máximo uma frase por passo.
+- [ ] `--strict` com `0 avisos geométricos` e `100%` dos essenciais cobertos.

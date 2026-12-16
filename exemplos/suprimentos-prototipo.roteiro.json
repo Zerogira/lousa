@@ -1,0 +1,212 @@
+{
+  "titulo": "Gestão de Estoques: o caminho de uma consulta",
+  "padrao": "palco",
+  "modo": "fluxograma",
+  "densidade": "compacto",
+  "tema": "lousa",
+  "giz": true,
+  "capa": false,
+  "encerramento": false,
+  "material_arquivo": "../materiais/suprimentos-completo.md",
+  "secoes": [
+    {
+      "secao": "O caminho de uma consulta",
+      "icone": "2",
+      "passos": [
+        {
+          "nome": "Filtrar antes de consultar",
+          "animacao": {
+            "revelar": "auto",
+            "entrada": "surgir",
+            "intervalo": 160
+          },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "gestor",
+              "col": 1,
+              "linha": 1,
+              "titulo": "Gestor",
+              "subtitulo": "menu 52",
+              "logo": "ic-usuario.svg",
+              "cor": "branco",
+              "preenchimento": "vazio"
+            },
+            {
+              "tipo": "cartao",
+              "id": "filtros",
+              "col": 2,
+              "linha": 1,
+              "titulo": "Filtros",
+              "subtitulo": "sem estoque, sem consulta",
+              "logo": "ic-filtro.svg",
+              "cor": "verde"
+            },
+            {
+              "tipo": "seta",
+              "id": "s1",
+              "de": "gestor",
+              "para": "filtros",
+              "rotulo": "escolhe"
+            },
+            {
+              "tipo": "leque",
+              "id": "lq",
+              "de": "filtros",
+              "cor": "branco",
+              "preenchimento": "vazio",
+              "cor_seta": "verde",
+              "itens": [
+                "Comitê",
+                "Zerados",
+                "Mês"
+              ]
+            },
+            {
+              "tipo": "texto",
+              "id": "f1",
+              "col": 1,
+              "linha": 3,
+              "largura": 2,
+              "tamanho": 24,
+              "cor": "suave",
+              "texto": "~80% dos vínculos têm saldo zero:\nfiltrar evita ruído e banco sobrecarregado."
+            }
+          ]
+        },
+        {
+          "nome": "Trava de acesso",
+          "animacao": {
+            "revelar": "auto",
+            "entrada": "surgir",
+            "intervalo": 160
+          },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "api",
+              "col": 1,
+              "linha": 1,
+              "titulo": "API",
+              "subtitulo": "exigir_acesso_estoque",
+              "logo": "ic-cadeado.svg",
+              "cor": "vermelho"
+            },
+            {
+              "tipo": "seta",
+              "id": "s2",
+              "de": "filtros",
+              "para": "api",
+              "rotulo": "pede",
+              "cor": "verde",
+              "fluxo": true
+            },
+            {
+              "tipo": "mockup",
+              "id": "m403",
+              "col": 1,
+              "linha": 2,
+              "url": "?cd_estoque=X",
+              "texto": "HTTP 403\nestoque não liberado",
+              "cor": "vermelho"
+            },
+            {
+              "tipo": "seta",
+              "id": "s3",
+              "de": "api",
+              "para": "m403",
+              "rotulo": "fora da lista",
+              "cor": "vermelho"
+            },
+            {
+              "tipo": "texto",
+              "id": "f2",
+              "col": 1,
+              "linha": 3,
+              "tamanho": 24,
+              "cor": "suave",
+              "texto": "Cada gestor só enxerga\nos estoques liberados para ele."
+            }
+          ],
+          "ao_lado_de": "filtros",
+          "lado": "direita"
+        },
+        {
+          "nome": "De onde vem o número",
+          "animacao": {
+            "revelar": "auto",
+            "entrada": "surgir",
+            "intervalo": 160
+          },
+          "pecas": [
+            {
+              "tipo": "decisao",
+              "id": "dec",
+              "col": 1,
+              "linha": 1,
+              "texto": "Mês já fechado?",
+              "cor": "amarelo"
+            },
+            {
+              "tipo": "seta",
+              "id": "s4",
+              "de": "api",
+              "para": "dec",
+              "rotulo": "liberado",
+              "fluxo": true
+            },
+            {
+              "tipo": "cartao",
+              "id": "conest",
+              "col": 2,
+              "linha": 1,
+              "titulo": "C_CONEST",
+              "subtitulo": "fechamento oficial",
+              "logo": "ic-banco.svg",
+              "cor": "azul"
+            },
+            {
+              "tipo": "cartao",
+              "id": "estpro",
+              "col": 1,
+              "linha": 2.2,
+              "titulo": "EST_PRO",
+              "subtitulo": "saldo atual",
+              "logo": "ic-banco.svg",
+              "cor": "branco",
+              "preenchimento": "vazio"
+            },
+            {
+              "tipo": "seta",
+              "id": "s5",
+              "de": "dec",
+              "para": "conest",
+              "rotulo": "sim",
+              "cor": "amarelo"
+            },
+            {
+              "tipo": "seta",
+              "id": "s6",
+              "de": "dec",
+              "para": "estpro",
+              "rotulo": "não",
+              "cor": "amarelo"
+            },
+            {
+              "tipo": "texto",
+              "id": "f3",
+              "col": 1,
+              "linha": 3.2,
+              "largura": 2,
+              "tamanho": 24,
+              "cor": "suave",
+              "texto": "Passado e presente nunca se misturam:\nem mês fechado, 6 cards ao vivo ficam bloqueados."
+            }
+          ],
+          "ao_lado_de": "api",
+          "lado": "direita"
+        }
+      ]
+    }
+  ]
+}

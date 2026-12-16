@@ -1,4 +1,9 @@
-import { extrairMetaAula, filtrarAulas, tempoRelativo } from "./metaAula";
+import {
+  extrairMetaAula,
+  filtrarAulas,
+  formatarDataAula,
+  tempoRelativo,
+} from "./metaAula";
 
 const cena = (elements: any[]) => JSON.stringify({ elements });
 
@@ -64,5 +69,12 @@ describe("lousa/metaAula", () => {
     expect(tempoRelativo("2026-12-03T10:00:00Z", agora)).toBe("ontem");
     expect(tempoRelativo("2026-12-01T12:00:00Z", agora)).toBe("há 3 dias");
     expect(tempoRelativo(undefined, agora)).toBe("");
+  });
+
+  it("formata data da aula como dd/mm/aaaa", () => {
+    expect(formatarDataAula("2026-12-11T15:30:00")).toBe("11/12/2026");
+    expect(formatarDataAula("2026-01-05T09:00:00")).toBe("05/01/2026");
+    expect(formatarDataAula(undefined)).toBe("");
+    expect(formatarDataAula("data-invalida")).toBe("");
   });
 });

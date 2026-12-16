@@ -55,7 +55,6 @@ import {
   TOUCH_CTX_MENU_TIMEOUT,
   VERTICAL_ALIGN,
   YOUTUBE_STATES,
-  ZOOM_STEP,
   POINTER_EVENTS,
   TOOL_TYPE,
   isIOS,
@@ -2704,7 +2703,8 @@ class App extends React.Component<AppProps, AppState> {
       }),
       addEventListener(document, EVENT.CUT, this.onCut, { passive: false }),
       addEventListener(window, EVENT.RESIZE, this.onResize, false),
-      addEventListener(window, EVENT.UNLOAD, this.onUnload, false),
+      // pagehide substitui unload (o Chrome avisa que unload está obsoleto)
+      addEventListener(window, "pagehide", this.onUnload, false),
       addEventListener(window, EVENT.BLUR, this.onBlur, false),
       addEventListener(
         this.excalidrawContainerRef.current,
@@ -10962,21 +10962,18 @@ class App extends React.Component<AppProps, AppState> {
       const { deltaX, deltaY } = event;
       // note that event.ctrlKey is necessary to handle pinch zooming
       if (event.metaKey || event.ctrlKey) {
-        const sign = Math.sign(deltaY);
-        const MAX_STEP = ZOOM_STEP * 100;
-        const absDelta = Math.abs(deltaY);
-        let delta = deltaY;
-        if (absDelta > MAX_STEP) {
-          delta = MAX_STEP * sign;
-        }
-
-        let newZoom = this.state.zoom.value - delta / 100;
-        // increase zoom steps the more zoomed-in we are (applies to >100% only)
-        newZoom +=
-          Math.log10(Math.max(1, this.state.zoom.value)) *
-          -sign *
-          // reduced amplification for small deltas (small movements on a trackpad)
-          Math.min(1, absDelta / 20);
+        // Zoom proporcional e multiplicativo: o mesmo gesto dá a mesma
+        // variação em qualquer nível. Firefox manda linhas em vez de pixels.
+        const PX_POR_LINHA = 33;
+        const LIMITE_POR_EVENTO = 120;
+        const SENSIBILIDADE = 0.0018; // ~16% por clique de roda
+        const pixels = event.deltaMode === 1 ? deltaY * PX_POR_LINHA : deltaY;
+        const passo = Math.max(
+          -LIMITE_POR_EVENTO,
+          Math.min(LIMITE_POR_EVENTO, pixels),
+        );
+        const newZoom =
+          this.state.zoom.value * Math.exp(-passo * SENSIBILIDADE);
 
         this.translateCanvas((state) => ({
           ...getStateForZoom(

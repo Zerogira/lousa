@@ -4,7 +4,7 @@ import { AjudaMenu } from "./AjudaMenu";
 import { ConfigMenu } from "./ConfigMenu";
 import { fetchAulasList } from "./loadAula";
 import { linkDaAula } from "./material";
-import { filtrarAulas, tempoRelativo } from "./metaAula";
+import { filtrarAulas, formatarDataAula } from "./metaAula";
 
 import "./AulasMenu.scss";
 
@@ -14,13 +14,9 @@ import type { AulaInfo } from "./loadAula";
 interface AulasMenuProps {
   currentAula?: string | null;
   compact?: boolean;
+  /** Mostra o botão para voltar à tela inicial (só no editor). */
+  onVoltarInicio?: () => void;
   onSelectAula: (aula: AulaInfo) => void | Promise<void>;
-  onNovoPasso?: () => void;
-  onNovoPassoComFoco?: () => void;
-  onNovaSecao?: () => void;
-  onTelaInicial?: () => void;
-  onSlideFinal?: () => void;
-  onToggleFluxo?: () => void;
   onApresentarOutraGuia?: () => void;
   onSalvarComo?: () => void;
   pastaAulas?: string;
@@ -53,13 +49,8 @@ const iniciais = (titulo: string) => {
 export const AulasMenu = ({
   currentAula,
   compact = false,
+  onVoltarInicio,
   onSelectAula,
-  onNovoPasso,
-  onNovoPassoComFoco,
-  onNovaSecao,
-  onTelaInicial,
-  onSlideFinal,
-  onToggleFluxo,
   onApresentarOutraGuia,
   onSalvarComo,
   pastaAulas,
@@ -95,9 +86,12 @@ export const AulasMenu = ({
       return;
     }
     const handleOutsidePointerDown = (e: PointerEvent) => {
+      // engrenagem e ajuda moram no mesmo container, mas contam como "fora"
+      const alvo = e.target as Element;
       if (
         containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
+        (!containerRef.current.contains(alvo) ||
+          alvo.closest(".lousa-config, .lousa-ajuda"))
       ) {
         setOpen(false);
       }
@@ -167,39 +161,6 @@ export const AulasMenu = ({
 
   const acoes: Acao[] = [
     onSalvarComo && { rotulo: "Salvar como", fazer: onSalvarComo },
-    onNovoPasso && {
-      rotulo: "+ Passo",
-      dica: "Novo passo",
-      atalho: "Alt+Shift+P",
-      fazer: onNovoPasso,
-      principal: true,
-    },
-    onNovoPassoComFoco && {
-      rotulo: "+ Passo com foco",
-      atalho: "Alt+Shift+D",
-      fazer: onNovoPassoComFoco,
-    },
-    onNovaSecao && {
-      rotulo: "+ Seção",
-      dica: "Nova seção",
-      atalho: "Alt+Shift+S",
-      fazer: onNovaSecao,
-    },
-    onTelaInicial && {
-      rotulo: "+ Capa",
-      dica: "Tela inicial",
-      fazer: onTelaInicial,
-    },
-    onSlideFinal && {
-      rotulo: "+ Final",
-      dica: "Slide final",
-      fazer: onSlideFinal,
-    },
-    onToggleFluxo && {
-      rotulo: "Fluxo na seta",
-      atalho: "Alt+Shift+F",
-      fazer: onToggleFluxo,
-    },
     onApresentarOutraGuia && {
       rotulo: "Apresentar em outra guia",
       dica: "Abre a apresentação numa guia separada (segunda tela)",
@@ -213,6 +174,17 @@ export const AulasMenu = ({
       className={compact ? "lousa-aulas lousa-aulas--compact" : "lousa-aulas"}
     >
       <div className="lousa-aulas__bar">
+        {!compact && onVoltarInicio && (
+          <button
+            type="button"
+            className="lousa-aulas__trigger"
+            title="Voltar à tela inicial"
+            onClick={onVoltarInicio}
+          >
+            <span aria-hidden="true">←</span>
+            <span>Tela inicial</span>
+          </button>
+        )}
         <button
           type="button"
           className="lousa-aulas__trigger"
@@ -316,13 +288,17 @@ export const AulasMenu = ({
             <ol className="lousa-aulas__list" role="listbox">
               {filtradas.map((aula, i) => {
                 const isActive = currentAula === aula.path;
+                const data = formatarDataAula(aula.modificadoEm);
                 const meta = [
                   aula.passos
                     ? `${aula.passos} ${aula.passos === 1 ? "passo" : "passos"}`
                     : "",
                   aula.fluxograma ? "mural" : "",
-                  tempoRelativo(aula.modificadoEm),
+                  data,
                 ]
+                  .filter(Boolean)
+                  .join(" · ");
+                const metaAtiva = ["aberta agora", data]
                   .filter(Boolean)
                   .join(" · ");
                 const classes = ["lousa-aulas__item"];
@@ -350,7 +326,7 @@ export const AulasMenu = ({
                           {aula.title}
                         </span>
                         <span className="lousa-aulas__item-meta">
-                          {isActive ? "aberta agora" : meta || aula.path}
+                          {isActive ? metaAtiva : meta || aula.path}
                         </span>
                       </span>
                     </button>

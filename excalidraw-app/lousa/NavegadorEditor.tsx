@@ -72,13 +72,21 @@ const chaveDasMolduras = (frames: readonly ExcalidrawFrameElement[]) =>
 export const NavegadorEditor = ({
   excalidrawAPI,
   onNovoPasso,
+  onNovoPassoComFoco,
   onNovaSecao,
   onNovaSecaoDirecao,
+  onTelaInicial,
+  onSlideFinal,
+  onToggleFluxo,
 }: {
   excalidrawAPI: ExcalidrawImperativeAPI;
   onNovoPasso: () => void;
+  onNovoPassoComFoco?: () => void;
   onNovaSecao: () => void;
   onNovaSecaoDirecao?: (direcao: DirecaoBloco) => void;
+  onTelaInicial?: () => void;
+  onSlideFinal?: () => void;
+  onToggleFluxo?: () => void;
 }) => {
   const [frames, setFrames] = useState<ExcalidrawFrameElement[]>(
     () => molduraDoPainel(excalidrawAPI.getSceneElements()).frames,
@@ -374,6 +382,46 @@ export const NavegadorEditor = ({
                 + Seção
               </button>
             </>
+          )}
+          {onNovoPassoComFoco && (
+            <button
+              type="button"
+              className="lousa-steps__acao"
+              title="Passo com destaque no quadro (Alt+Shift+D)"
+              onClick={onNovoPassoComFoco}
+            >
+              + Passo com foco
+            </button>
+          )}
+          {onTelaInicial && (
+            <button
+              type="button"
+              className="lousa-steps__acao"
+              title="Slide de capa da aula"
+              onClick={onTelaInicial}
+            >
+              + Capa
+            </button>
+          )}
+          {onSlideFinal && (
+            <button
+              type="button"
+              className="lousa-steps__acao"
+              title="Slide final da aula"
+              onClick={onSlideFinal}
+            >
+              + Final
+            </button>
+          )}
+          {onToggleFluxo && (
+            <button
+              type="button"
+              className="lousa-steps__acao"
+              title="Liga ou desliga o pulso nas setas (Alt+Shift+F)"
+              onClick={onToggleFluxo}
+            >
+              Fluxo na seta
+            </button>
           )}
           <button
             type="button"

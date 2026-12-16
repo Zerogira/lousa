@@ -126,7 +126,8 @@
       position: fixed;
       left: 16px;
       bottom: 68px;
-      z-index: 4;
+      // abaixo do menu principal, que abre por cima desta barra
+      z-index: 1;
     }
 
     .App-menu__left {

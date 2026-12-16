@@ -1,0 +1,111 @@
+{
+  "titulo": "Novas representações visuais da Lousa",
+  "subtitulo": "explicacao, decisao, linha_do_tempo, sequencia e arvore",
+  "modo": "fluxograma",
+  "densidade": "compacto",
+  "tema": "lousa",
+  "giz": true,
+  "secoes": [
+    {
+      "secao": "Explicação e Decisão",
+      "icone": "1",
+      "passos": [
+        {
+          "nome": "Texto corrido e desvio",
+          "pecas": [
+            {
+              "tipo": "explicacao",
+              "id": "exp-1",
+              "col": 1,
+              "linha": 1,
+              "largura": 2,
+              "titulo": "Por que existe a trava",
+              "texto": "O saldo fechado em C_CONEST não muda depois da competência encerrada.\n\nPor isso o sistema bloqueia indicadores ao vivo no passado.",
+              "itens": ["Evita misturar passado e presente", "Garante auditoria contábil fiel"],
+              "cor": "verde"
+            },
+            {
+              "tipo": "decisao",
+              "id": "dec-1",
+              "col": 3.4,
+              "linha": 1,
+              "texto": "Mês fechado?",
+              "cor": "amarelo"
+            },
+            {
+              "tipo": "seta",
+              "id": "s-exp-dec",
+              "de": "exp-1",
+              "para": "dec-1",
+              "cor": "verde",
+              "rotulo": "verifica"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Tempo, Sequência e Árvore",
+      "icone": "2",
+      "passos": [
+        {
+          "nome": "Linha do tempo e sequência",
+          "pecas": [
+            {
+              "tipo": "linha_do_tempo",
+              "id": "lt-1",
+              "col": 1,
+              "linha": 1,
+              "largura": 2,
+              "cor": "azul",
+              "itens": [
+                { "quando": "08:00", "titulo": "Abertura da contagem", "texto": "Congela saldo base do MV" },
+                { "quando": "12:00", "titulo": "Conferência da equipe", "texto": "Bipagem por usuário e setor" },
+                { "quando": "17:00", "titulo": "Auditoria ITC", "texto": "Valida se consolidado = coletado" }
+              ]
+            },
+            {
+              "tipo": "sequencia",
+              "id": "seq-1",
+              "col": 3.2,
+              "linha": 1,
+              "largura": 2.4,
+              "cor": "verde",
+              "participantes": ["Frontend", "API FastAPI", "Oracle MV"],
+              "mensagens": [
+                { "de": "Frontend", "para": "API FastAPI", "texto": "GET /consumo" },
+                { "de": "API FastAPI", "para": "Oracle MV", "texto": "SELECT View A" },
+                { "de": "Oracle MV", "para": "API FastAPI", "texto": "Linhas", "retorno": true },
+                { "de": "API FastAPI", "para": "Frontend", "texto": "JSON KPIs", "retorno": true }
+              ]
+            }
+          ]
+        },
+        {
+          "nome": "Árvore hierárquica",
+          "pecas": [
+            {
+              "tipo": "arvore",
+              "id": "arv-1",
+              "col": 1.5,
+              "linha": 1,
+              "largura": 2.5,
+              "cor": "verde",
+              "raiz": {
+                "titulo": "Suprimentos (HCFMB)",
+                "filhos": [
+                  {
+                    "titulo": "Gestão de Estoques (52)",
+                    "filhos": [{ "titulo": "Consumo e Cobertura" }, { "titulo": "Histórico Git Diff" }]
+                  },
+                  { "titulo": "Formulário de Auditoria (82)" },
+                  { "titulo": "Inventário (/inventario)" }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

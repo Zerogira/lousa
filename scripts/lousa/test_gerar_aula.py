@@ -1,4 +1,8 @@
-from gerar_aula import GAP, GAP_SECAO, H, generate_lesson, validar_geometria, y_das_molduras
+import json
+import os
+import tempfile
+from pathlib import Path
+from gerar_aula import GAP, GAP_SECAO, H, extrair_texto_visivel, generate_lesson, main as cli_main, validar_geometria, y_das_molduras
 
 
 def test_espaco_entre_secoes_e_menor_que_entre_passos():
@@ -44,7 +48,7 @@ def test_cartao_tem_hachura_escura_por_padrao():
     (caixa,) = _por_nome(cena, "a-box")
     assert caixa["fillStyle"] == "hachure"
     assert caixa["roughness"] == 1.8
-    assert caixa["backgroundColor"] == "#1f3a28"
+    assert caixa["backgroundColor"] == "#132419"
 
 
 def test_cartao_preenchimento_vazio_e_solido():
@@ -92,7 +96,7 @@ def test_seta_curva_ganha_pontos_intermediarios_e_rotulo():
     )
     (curva,) = _por_nome(cena, "s")
     (reta,) = _por_nome(cena, "r")
-    assert len(curva["points"]) == 4
+    assert len(curva["points"]) >= 4
     assert len(reta["points"]) == 2
     assert curva["roundness"] == {"type": 2}
     (rot,) = _por_nome(cena, "s-rot")
@@ -689,6 +693,147 @@ def test_validador_sobreposicao():
     assert "sobreposicao" in _classes(validar_geometria(cena))
 
 
+def test_validador_sobreposicao_com_peca_texto():
+    r = {
+        "titulo": "T",
+        "modo": "fluxograma",
+        "secoes": [
+            {
+                "secao": "S",
+                "passos": [
+                    {
+                        "nome": "um",
+                        "pecas": [
+                            {"tipo": "texto", "id": "tx", "col": 1, "linha": 1, "largura": 2, "texto": "Linha solta no quadro"},
+                            {"tipo": "cartao", "id": "c", "col": 1, "linha": 1, "titulo": "Em cima do texto"},
+                        ],
+                    }
+                ],
+            }
+        ],
+    }
+    cena = generate_lesson(r)
+    assert "sobreposicao" in _classes(validar_geometria(cena, r))
+
+
+def test_cartao_cresce_dinamicamente_e_subtitulo_legivel():
+    cena = _aula(
+        [
+            {
+                "tipo": "cartao",
+                "id": "c",
+                "col": 1,
+                "linha": 1,
+                "largura": 1,
+                "titulo": "LOG_IMPRESSAO_ETIQUETA_COMPLETO",
+                "subtitulo": "Grava usuario e impressora",
+            }
+        ]
+    )
+    box = _el(cena, "c-box")
+    tit = _el(cena, "c-t")
+    sub = _el(cena, "c-s")
+    assert box["width"] >= tit["width"] + 40
+    assert sub["strokeColor"] == "#dce3ec"
+
+
+def test_seta_curva_monotonica_sem_laco():
+    cena = _aula(
+        [
+            {"tipo": "cartao", "id": "a", "col": 1, "linha": 1, "titulo": "A"},
+            {"tipo": "cartao", "id": "b", "col": 3, "linha": 2, "titulo": "B"},
+            {"tipo": "seta", "id": "ab", "de": "a", "para": "b", "curva": "auto"},
+        ]
+    )
+    pts = _el(cena, "ab")["points"]
+    ys = [p[1] for p in pts]
+    assert ys == sorted(ys) and len(pts) >= 5
+
+
+def test_tabela_cabecalho_destacado_e_divisorias_verticais():
+    with tempfile.TemporaryDirectory() as d:
+        roteiro = _com_completo(
+            {
+                "titulo": "Tab",
+                "capa": False,
+                "encerramento": False,
+                "secoes": [
+                    {
+                        "secao": "Um",
+                        "passos": [
+                            {
+                                "nome": "Um",
+                                "pecas": [
+                                    {
+                                        "tipo": "tabela",
+                                        "id": "tb",
+                                        "col": 1,
+                                        "linha": 1,
+                                        "largura": 2,
+                                        "cor": "azul",
+                                        "titulo": "Comparativo",
+                                        "colunas": ["Coluna A", "Coluna B"],
+                                        "linhas": [["REMOTE_ADDRESS_LONGO", "OK"]],
+                                        "cobre": ["k1"],
+                                    }
+                                ],
+                            }
+                        ],
+                    }
+                ],
+            },
+            d,
+        )
+        cena = generate_lesson(roteiro)
+    assert _el(cena, "tb-cab-bg")["type"] == "rectangle"
+    assert _el(cena, "tb-v-1")["type"] == "line"
+    assert _el(cena, "tb-h-0")["strokeColor"] != _el(cena, "tb-c-0-0")["strokeColor"]
+
+
+def test_conclusao_banner_retangular_sem_oval():
+    cena = _aula(
+        [
+            {
+                "tipo": "conclusao",
+                "id": "fim",
+                "col": 1,
+                "linha": 1,
+                "largura": 3,
+                "cor": "verde",
+                "rotulo": "REGRA DE BOLSO",
+                "texto": "REMWEB = gráfico + IP",
+                "subtitulo": "DBAMV = térmico + usuário MV",
+            }
+        ]
+    )
+    assert _el(cena, "fim-box")["type"] == "rectangle"
+    assert _el(cena, "fim-faixa")["type"] == "rectangle"
+    assert _el(cena, "fim-faixa")["x"] > _el(cena, "fim-box")["x"]
+    assert _el(cena, "fim-tit")["text"] == "Conclusão"
+    assert _el(cena, "fim-tag")["text"] == "REGRA DE BOLSO"
+    assert _el(cena, "fim-s")["strokeColor"] == "#dce3ec"
+
+
+def test_capa_trilha_limpa_com_cores_unicas_e_subtitulo_abaixo():
+    r = {
+        "titulo": "Linha Um\nLinha Dois",
+        "subtitulo": "Subtítulo abaixo",
+        "capa": True,
+        "encerramento": False,
+        "secoes": [
+            {"secao": "Sec A", "icone": "1", "passos": [{"nome": "P1", "pecas": [{"tipo": "cartao", "id": "a", "col": 1, "linha": 1, "titulo": "A"}]}]},
+            {"secao": "Sec B", "icone": "2", "passos": [{"nome": "P2", "pecas": [{"tipo": "cartao", "id": "b", "col": 1, "linha": 1, "titulo": "B"}]}]},
+        ],
+    }
+    cena = generate_lesson(r)
+    tit = _el(cena, "capa-titulo")
+    sub = _el(cena, "capa-subtitulo")
+    assert sub["y"] > tit["y"] + tit["height"]
+    b1 = _el(cena, "capa-secao-1-badge")
+    b2 = _el(cena, "capa-secao-2-badge")
+    assert b1["backgroundColor"] != b2["backgroundColor"]
+
+
 def test_validador_rotulo_que_toca_cartao():
     cena = _aula(
         [
@@ -822,7 +967,7 @@ def test_cor_branco_neutro_e_fundo_colorido_em_hachura():
     assert n["strokeColor"] == "#e9ecef" and n["backgroundColor"] == "transparent"
     assert h["strokeColor"] == "#e9ecef"
     assert h["fillStyle"] == "hachure"
-    assert h["backgroundColor"] == "#1f3a28"  # tom escuro do verde, não o verde vivo
+    assert h["backgroundColor"] == "#132419"  # tom escuro e sutil do verde, não o verde vivo
 
 
 def test_logo_embute_imagem_no_cartao_e_em_files():
@@ -853,6 +998,356 @@ def test_logo_inexistente_da_erro_claro():
         assert "nao-existe.png" in str(e)
     else:
         raise AssertionError("deveria falhar")
+
+
+def _com_completo(roteiro_dict, tmpdir):
+    mapa_p = Path(tmpdir) / "m.mapa.json"
+    mat_p = Path(tmpdir) / "m.md"
+    mapa_p.write_text(
+        json.dumps(
+            {
+                "assunto": "Teste",
+                "pergunta_focal": "Como funciona?",
+                "objetivo": {"verbo": "entender", "texto": "Teste"},
+                "publico": "Devs",
+                "conhecimento_previo": [],
+                "fontes": [],
+                "itens": [{"id": "k1", "tipo": "conceito", "prioridade": "essencial", "texto": "Conceito 1"}],
+                "relacoes": [],
+                "regioes": [],
+                "checagem": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    mat_p.write_text("# Material\nTexto de apoio completo.", encoding="utf-8")
+    r = dict(roteiro_dict)
+    r.setdefault("modo", "fluxograma")
+    r.setdefault("densidade", "compacto")
+    r["padrao"] = "completo"
+    r["mapa"] = str(mapa_p)
+    r["material_arquivo"] = str(mat_p)
+    return r
+
+
+def test_quebra_automatica_em_padrao_completo():
+    longo = " ".join(["explicacao"] * 28)  # > 300 caracteres
+    assert len(longo) > 300
+    with tempfile.TemporaryDirectory() as d:
+        roteiro = _com_completo(
+            {
+                "titulo": "Teste",
+                "capa": False,
+                "encerramento": False,
+                "secoes": [
+                    {
+                        "secao": "Um",
+                        "passos": [
+                            {
+                                "nome": "Um",
+                                "pecas": [
+                                    {"tipo": "texto", "id": "tx", "col": 1, "linha": 1, "largura": 2, "texto": longo, "subtitulo": longo, "cobre": ["k1"]},
+                                    {"tipo": "nota", "id": "nt", "col": 3, "linha": 1, "largura": 1, "texto": longo},
+                                    {"tipo": "cartao", "id": "ct", "col": 4, "linha": 1, "largura": 1, "titulo": "Card", "subtitulo": longo},
+                                    {
+                                        "tipo": "tabela",
+                                        "id": "tb",
+                                        "col": 1,
+                                        "linha": 3,
+                                        "largura": 2,
+                                        "larguras": [1, 2],
+                                        "colunas": ["A", "Coluna bem longa de cabecalho"],
+                                        "linhas": [["Curto", longo], ["Outro", "Fim"]],
+                                    },
+                                ],
+                            }
+                        ],
+                    }
+                ],
+            },
+            d,
+        )
+        cena = generate_lesson(roteiro)
+    tx = _el(cena, "tx")
+    assert "\n" in tx["text"] and tx["width"] <= 680 + 1
+    nt_box, nt_txt = _el(cena, "nt-box"), _el(cena, "nt-txt")
+    assert nt_box["width"] == 300.0
+    assert "\n" in nt_txt["text"] and nt_txt["width"] <= 300.0 - 20
+    assert nt_box["height"] >= nt_txt["height"] + 40
+    ct_box, ct_s = _el(cena, "ct-box"), _el(cena, "ct-s")
+    assert "\n" in ct_s["text"] and ct_s["width"] <= 300.0 - 20
+    assert ct_box["height"] >= (ct_s["y"] - ct_box["y"]) + ct_s["height"]
+    c01, c11 = _el(cena, "tb-c-0-1"), _el(cena, "tb-c-1-1")
+    assert "\n" in c01["text"]
+    assert c11["y"] >= c01["y"] + c01["height"]
+
+
+def test_sem_padrao_nao_quebra_nota_e_valida_padrao_invalido():
+    longo = " ".join(["palavra"] * 25)
+    cena = _aula([{"tipo": "nota", "id": "nt", "col": 1, "linha": 1, "largura": 1, "texto": longo}])
+    nt_txt = _el(cena, "nt-txt")
+    assert "\n" not in nt_txt["text"]
+    try:
+        _aula([], padrao="invalido")
+    except ValueError as e:
+        assert "padrao" in str(e)
+    else:
+        raise AssertionError("deveria rejeitar padrao inválido")
+
+
+def test_refluxo_vertical_e_cinco_linhas_em_completo():
+    longo = " ".join(["detalhe"] * 35)
+    with tempfile.TemporaryDirectory() as d:
+        roteiro = _com_completo(
+            {
+                "titulo": "Refluxo",
+                "capa": False,
+                "encerramento": False,
+                "secoes": [
+                    {
+                        "secao": "Um",
+                        "passos": [
+                            {
+                                "nome": "Empurra baixo",
+                                "pecas": [
+                                    {"tipo": "nota", "id": "n1", "col": 1, "linha": 1, "largura": 1, "texto": longo, "cobre": ["k1"]},
+                                    {"tipo": "cartao", "id": "c1", "col": 1, "linha": 2, "largura": 1, "titulo": "Abaixo"},
+                                    {"tipo": "cartao", "id": "hub", "col": 2, "linha": 1, "titulo": "Hub"},
+                                    {"tipo": "leque", "id": "lq", "de": "hub", "itens": ["X", "Y"]},
+                                    {"tipo": "grupo", "id": "g1", "envolve": ["n1", "c1"], "titulo": "Grupo"},
+                                ],
+                            },
+                            {
+                                "nome": "Cinco linhas",
+                                "pecas": [
+                                    {"tipo": "cartao", "id": f"k{idx}", "largura": 4, "titulo": f"Item {idx}"}
+                                    for idx in range(5)
+                                ],
+                            },
+                        ],
+                    }
+                ],
+            },
+            d,
+        )
+        cena = generate_lesson(roteiro)
+        avisos = validar_geometria(cena, roteiro)
+    sobrep = [a for a in avisos if a["classe"] == "sobreposicao"]
+    assert sobrep == [], f"não devia sobrepor: {sobrep}"
+    n1, c1, g1 = _el(cena, "n1-box"), _el(cena, "c1-box"), _el(cena, "g1-box")
+    assert c1["y"] >= n1["y"] + n1["height"] + 39
+    assert g1["y"] + g1["height"] >= c1["y"] + c1["height"]
+
+
+def test_explicacao_e_novas_representacoes_sem_avisos():
+    with tempfile.TemporaryDirectory() as d:
+        roteiro = _com_completo(
+            {
+                "titulo": "Novas peças",
+                "capa": False,
+                "encerramento": False,
+                "secoes": [
+                    {
+                        "secao": "Todas",
+                        "passos": [
+                            {
+                                "nome": "Explicacao e decisao",
+                                "pecas": [
+                                    {
+                                        "tipo": "explicacao",
+                                        "id": "e1",
+                                        "col": 1,
+                                        "linha": 1,
+                                        "largura": 2,
+                                        "titulo": "Por que existe a trava",
+                                        "texto": "Parágrafo explicativo detalhado.\n\nSegundo parágrafo.",
+                                        "itens": ["ponto um", "ponto dois"],
+                                        "cor": "verde",
+                                        "cobre": ["k1"],
+                                    },
+                                    {"tipo": "decisao", "id": "d1", "col": 3.5, "linha": 1, "texto": "Saldo zerado?", "cor": "amarelo"},
+                                    {"tipo": "seta", "id": "s-ed", "de": "e1", "para": "d1", "rotulo": "sim"},
+                                ],
+                            },
+                            {
+                                "nome": "Tempo",
+                                "pecas": [
+                                    {
+                                        "tipo": "linha_do_tempo",
+                                        "id": "lt1",
+                                        "col": 1,
+                                        "linha": 1,
+                                        "largura": 2,
+                                        "itens": [
+                                            {"quando": "Dia 1", "titulo": "Abertura", "texto": "Inicia ciclo"},
+                                            {"quando": "Dia 2", "titulo": "Fechamento"},
+                                        ],
+                                    }
+                                ],
+                            },
+                            {
+                                "nome": "Sequencia",
+                                "pecas": [
+                                    {
+                                        "tipo": "sequencia",
+                                        "id": "sq1",
+                                        "col": 1,
+                                        "linha": 1,
+                                        "largura": 2.5,
+                                        "participantes": ["UI", "API", "Oracle"],
+                                        "mensagens": [
+                                            {"de": "UI", "para": "API", "texto": "GET /estoque"},
+                                            {"de": "API", "para": "Oracle", "texto": "SELECT"},
+                                            {"de": "Oracle", "para": "UI", "texto": "200 OK", "retorno": True},
+                                        ],
+                                    }
+                                ],
+                            },
+                            {
+                                "nome": "Arvore e leque dois niveis",
+                                "pecas": [
+                                    {
+                                        "tipo": "arvore",
+                                        "id": "av1",
+                                        "col": 1,
+                                        "linha": 1,
+                                        "largura": 2,
+                                        "raiz": {
+                                            "titulo": "Suprimentos",
+                                            "filhos": [
+                                                {"titulo": "Gestão", "filhos": [{"titulo": "Consumo"}]},
+                                                {"titulo": "Inventário"},
+                                            ],
+                                        },
+                                    },
+                                    {"tipo": "cartao", "id": "hb", "col": 3.5, "linha": 1, "titulo": "Hub"},
+                                    {"tipo": "leque", "id": "lq1", "de": "hb", "itens": ["A", "B"]},
+                                    {"tipo": "leque", "id": "lq2", "de": "lq1-2", "itens": ["B1", "B2"]},
+                                ],
+                            },
+                        ],
+                    }
+                ],
+            },
+            d,
+        )
+        cena = generate_lesson(roteiro)
+        avisos = validar_geometria(cena, roteiro)
+    assert avisos == [], f"avisos inesperados: {avisos}"
+    e1_box = _el(cena, "e1-box")
+    assert e1_box["strokeColor"] == "transparent"
+    assert _el(cena, "d1-box")["type"] == "diamond"
+    try:
+        _aula([{"tipo": "sequencia", "id": "sqx", "participantes": ["A", "B"], "mensagens": [{"de": "A", "para": "C", "texto": "x"}]}])
+    except ValueError as err:
+        assert "desconhecido" in str(err)
+    else:
+        raise AssertionError("deveria falhar com participante desconhecido")
+    try:
+        _aula([{"tipo": "arvore", "id": "avx", "raiz": {"titulo": "0", "filhos": [{"titulo": "1", "filhos": [{"titulo": "2", "filhos": [{"titulo": "3", "filhos": [{"titulo": "4"}]}]}]}]}}])
+    except ValueError as err:
+        assert "níveis" in str(err)
+    else:
+        raise AssertionError("deveria falhar com >4 níveis")
+
+
+def test_material_arquivo_e_cobertura_e_legibilidade_e_texto():
+    with tempfile.TemporaryDirectory() as d:
+        mat = Path(d) / "aula.md"
+        mat.write_text("# Segredo do Material\nConteúdo longo.", encoding="utf-8")
+        mapa = Path(d) / "aula.mapa.json"
+        mapa.write_text(
+            json.dumps(
+                {
+                    "assunto": "A",
+                    "pergunta_focal": "P?",
+                    "objetivo": {"verbo": "explicar", "texto": "O"},
+                    "publico": "Devs",
+                    "conhecimento_previo": [],
+                    "fontes": [],
+                    "itens": [
+                        {"id": "k1", "tipo": "conceito", "prioridade": "essencial", "texto": "Um"},
+                        {"id": "k2", "tipo": "mecanismo", "prioridade": "essencial", "texto": "Dois"},
+                    ],
+                    "relacoes": [{"id": "r1", "de": "k1", "verbo": "gera", "para": "k2", "prioridade": "essencial"}],
+                    "regioes": [],
+                    "checagem": [],
+                }
+            ),
+            encoding="utf-8",
+        )
+        rot_path = Path(d) / "r.roteiro.json"
+        out_path = Path(d) / "r.excalidraw"
+        # Caso com nao-coberto, id-desconhecido e cobre-sem-texto (seta sem rótulo)
+        rot_broken = {
+            "titulo": "Cov",
+            "padrao": "completo",
+            "modo": "fluxograma",
+            "densidade": "compacto",
+            "mapa": "aula.mapa.json",
+            "material_arquivo": "aula.md",
+            "capa": False,
+            "encerramento": False,
+            "secoes": [
+                {
+                    "secao": "S1",
+                    "passos": [
+                        {
+                            "nome": "P1",
+                            "pecas": [
+                                {"tipo": "cartao", "id": "c1", "col": 1, "linha": 1, "titulo": "Um", "cobre": ["k1", "inexistente"]},
+                                {"tipo": "cartao", "id": "c2", "col": 2.5, "linha": 1, "titulo": "Dois"},
+                                {"tipo": "seta", "id": "s1", "de": "c1", "para": "c2", "cobre": ["r1"]},
+                            ],
+                        }
+                    ],
+                }
+            ],
+        }
+        rot_path.write_text(json.dumps(rot_broken), encoding="utf-8")
+        assert cli_main(["g", str(rot_path), str(out_path), "--strict"]) == 1
+        cena_broken = json.loads(out_path.read_text(encoding="utf-8"))
+        assert "Segredo do Material" in cena_broken["elements"][0]["customData"]["lousa"]["materialTexto"]
+        classes = {a["classe"] for a in validar_geometria(cena_broken, rot_broken)}
+        assert {"nao-coberto", "id-desconhecido", "cobre-sem-texto"} <= classes
+
+        # Caso limpo + --texto
+        rot_ok = json.loads(json.dumps(rot_broken))
+        rot_ok["secoes"][0]["passos"][0]["pecas"][0]["cobre"] = ["k1"]
+        rot_ok["secoes"][0]["passos"][0]["pecas"][1]["cobre"] = ["k2"]
+        rot_ok["secoes"][0]["passos"][0]["pecas"][2]["rotulo"] = "gera"
+        rot_path.write_text(json.dumps(rot_ok), encoding="utf-8")
+        assert cli_main(["g", str(rot_path), str(out_path), "--strict"]) == 0
+        txt = extrair_texto_visivel(json.loads(out_path.read_text(encoding="utf-8")))
+        assert "gera" in txt and "Segredo do Material" not in txt
+
+        # Legibilidade: passo-grande e fonte-pequena
+        rot_leg = _com_completo(
+            {
+                "titulo": "Leg",
+                "capa": False,
+                "encerramento": False,
+                "secoes": [
+                    {
+                        "secao": "S",
+                        "passos": [
+                            {
+                                "nome": "Gigante",
+                                "pecas": [
+                                    {"tipo": "cartao", "id": "a", "col": 1, "linha": 1, "titulo": "A", "cobre": ["k1"]},
+                                    {"tipo": "cartao", "id": "b", "col": 5.5, "linha": 1, "titulo": "B"},
+                                    {"tipo": "texto", "id": "t", "col": 1, "linha": 2, "texto": "Pequeno", "tamanho": 12},
+                                ],
+                            }
+                        ],
+                    }
+                ],
+            },
+            d,
+        )
+        cena_leg = generate_lesson(rot_leg)
+        cls_leg = {a["classe"] for a in validar_geometria(cena_leg, rot_leg)}
+        assert "passo-grande" in cls_leg and "fonte-pequena" in cls_leg
 
 
 if __name__ == "__main__":

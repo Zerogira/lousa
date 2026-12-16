@@ -10364,8 +10364,8 @@
     "name": "fim-dica",
     "passo": 9
    },
-   "text": "← para voltar · Home para reiniciar",
-   "originalText": "← para voltar · Home para reiniciar",
+   "text": "Home para reiniciar",
+   "originalText": "Home para reiniciar",
    "fontSize": 18,
    "fontFamily": 5,
    "textAlign": "center",

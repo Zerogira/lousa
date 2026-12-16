@@ -1,0 +1,93 @@
+{
+  "assunto": "Arquitetura de etiquetas e impressões no Oracle (MV e Report Manager)",
+  "pergunta_focal": "Onde cada tabela salva layouts, vínculos e logs de etiquetas/relatórios no Oracle, e o que muda entre os fluxos?",
+  "objetivo": {
+    "verbo": "diagnosticar",
+    "texto": "mapear tabelas, relações (com e sem FK), diferenças entre etiquetas e relatórios personalizados, e armadilhas SQL no Oracle 11g"
+  },
+  "publico": "Devs, analistas Oracle/SoulMV e equipe HC Escritório",
+  "conhecimento_previo": [
+    "Noções básicas de SQL Oracle e relatórios/etiquetas do SoulMV"
+  ],
+  "fontes": [
+    "Base de Conhecimento/02 - Projetos/hcescritorio/Arquitetura de etiquetas e impressões no Oracle (MV e Report Manager).md",
+    "Base de Conhecimento/02 - Projetos/hcescritorio/Execuções/2026-12-10 1110 - hcescritorio - investigacao uso de etiquetas no Oracle.md"
+  ],
+  "itens": [
+    { "id": "k-schemas", "tipo": "definicao", "prioridade": "essencial", "texto": "O que é cada schema/ator: REMWEB (motor web de relatórios/etiquetas gráficas), DBAMV (banco operacional e etiquetas térmicas), DBASGU (usuários, menus e permissões) e GIW (fila de impressão em DBAMV.IMPRESSAO).", "fonte": "Arquitetura de etiquetas...md" },
+    { "id": "k-tipos-imp", "tipo": "definicao", "prioridade": "essencial", "texto": "3 tipos de impressão: relatório personalizado (REMWEB via menu), etiqueta gráfica/pulseira (REMWEB via botão de tela) e etiqueta térmica ZPL/PPL (DBAMV.ETIQUETA* ou GIW).", "fonte": "Arquitetura de etiquetas...md" },
+    { "id": "k-papel", "tipo": "erro-comum", "prioridade": "essencial", "texto": "DBACP é o schema do Portal MV: DBACP.PAPEL guarda só 11 perfis de acesso do portal (18 FKs de portal), não papel de impressora nem etiquetas.", "fonte": "Arquitetura de etiquetas...md" },
+    { "id": "k-dois-motores", "tipo": "contexto", "prioridade": "essencial", "texto": "Etiquetas vivem em 2 motores: REMWEB (gráfico por IP/URL, sem usuário MV) e DBAMV.ETIQUETA* + LOG/GIW (térmico ZPL/PPL com usuário MV e impressora).", "fonte": "Arquitetura de etiquetas...md" },
+    { "id": "k-remweb-rel", "tipo": "componente", "prioridade": "essencial", "texto": "REMWEB.FOLDER (26) -> FK -> REMWEB.REPORT (416; 54 etiquetas) -> URL string -> REMWEB.TRACE (4,8M linhas, sem usuário).", "fonte": "Arquitetura de etiquetas...md" },
+    { "id": "k-remweb-perm", "tipo": "mecanismo", "prioridade": "essencial", "texto": "MODULE_ID = CD_MODULO liga sem FK a DBAMV.REPO_ATE (12/54), PAPEL_MOD -> PAPEL e AUT_MOD; DBASGU.MENU tem 0 vínculos para etiquetas.", "fonte": "Arquitetura de etiquetas...md" },
+    { "id": "k-diff-fluxos", "tipo": "conceito", "prioridade": "essencial", "texto": "Diferença entre fluxos: relatórios vão em MENU/TRACE; etiquetas gráficas vão em REPO_ATE/TRACE (IP, excl. ID 48); térmicas e GIW gravam usuário MV + impressora.", "fonte": "Arquitetura de etiquetas...md" },
+    { "id": "k-etiq-layout", "tipo": "componente", "prioridade": "essencial", "texto": "DBAMV.ETIQUETA (28 layouts ZPL/PPL) liga por FK a ETIQUETA_ITEM (734), ESTOQUE, ETIQUETA_ESTOQUE (17) e CONFIGEST; só 7 têm vínculo operacional.", "fonte": "Arquitetura de etiquetas...md" },
+    { "id": "k-etiq-semfk", "tipo": "componente", "prioridade": "complementar", "texto": "Vínculos sem FK incluem IMPRESSAO_PALM e GRUPO_BARRA; módulos têm ETIQUETA_PSSD/CME/PARI e IDENTIFICADOR_ETIQUETA (135k).", "fonte": "Arquitetura de etiquetas...md" },
+    { "id": "k-log-farm", "tipo": "mecanismo", "prioridade": "essencial", "texto": "LOG_IMPRESSAO_ETIQUETA (224k linhas) grava CD_USUARIO, DS_IMPRESSORA='LPT2', CD_SOLSAI_PRO e o ZPL impresso (DS_CONTEUDO_ETIQUETA).", "fonte": "Arquitetura de etiquetas...md" },
+    { "id": "k-log-giw", "tipo": "mecanismo", "prioridade": "essencial", "texto": "GIW (DBAMV.IMPRESSAO, 67k etiquetas PSSD) grava NM_USUARIO, SOLICITANTE e DESTINO mapeado em IMP_REGISTRO_TERMINAL (149 terminais).", "fonte": "Arquitetura de etiquetas...md" },
+    { "id": "k-mortas", "tipo": "excecao", "prioridade": "essencial", "texto": "Tabelas que não servem hoje: REPORTS_MONITOR_REQUEST (2011-2012), TAB_RELATORIOS_EXECUTADOS (0 etiq) e MOD_LOG_ACESSO_MV2000 (2010-2012).", "fonte": "Arquitetura de etiquetas...md" },
+    { "id": "k-retrato", "tipo": "exemplo", "prioridade": "essencial", "texto": "54 etiquetas REMWEB: 42 usadas (top ETIQ PACIENTE PEQUENA 467k), 12 zeradas; (APAGAR)/(BACKUP) ainda têm até 107 usos em 30d.", "fonte": "Arquitetura de etiquetas...md" },
+    { "id": "k-query-cte", "tipo": "exemplo", "prioridade": "essencial", "texto": "Auditoria DBeaver usa CTEs usos_por_id + usos_por_name (UNION ALL) + LEFT JOIN com data dentro das CTEs.", "fonte": "Arquitetura de etiquetas...md" },
+    { "id": "k-armadilhas", "tipo": "erro-comum", "prioridade": "essencial", "texto": "4 armadilhas Oracle 11g: ROWNUM (sem FETCH FIRST), índice IND_TRACE_URL (hints + LIKE), data dentro da CTE e OWNER em dicionário multi-schema.", "fonte": "Arquitetura de etiquetas...md" },
+    { "id": "k-tese", "tipo": "aplicacao", "prioridade": "complementar", "texto": "REMWEB = gráfico + IP sem usuário; DBAMV.ETIQUETA*/LOG/IMPRESSAO = térmico/GIW + usuário e impressora.", "fonte": "Arquitetura de etiquetas...md" }
+  ],
+  "relacoes": [
+    { "id": "r-folder-rep", "de": "k-dois-motores", "verbo": "organiza REMWEB via", "para": "k-remweb-rel", "prioridade": "essencial" },
+    { "id": "r-rep-perm", "de": "k-remweb-rel", "verbo": "expõe no MV via", "para": "k-remweb-perm", "prioridade": "essencial" },
+    { "id": "r-etiq-logs", "de": "k-etiq-layout", "verbo": "audita impressão em", "para": "k-log-farm", "prioridade": "essencial" },
+    { "id": "r-giw-term", "de": "k-log-giw", "verbo": "complementa auditoria com", "para": "k-log-farm", "prioridade": "complementar" },
+    { "id": "r-retrato-cte", "de": "k-retrato", "verbo": "consultado via", "para": "k-query-cte", "prioridade": "essencial" }
+  ],
+  "regioes": [
+    {
+      "secao": "O que é cada peça no Oracle",
+      "pergunta": "O que são REMWEB, DBAMV, DBASGU, GIW, os 3 tipos de impressão e o que realmente é DBACP.PAPEL?",
+      "representacao": "arvore (4 schemas + 3 tipos) + nota de armadilha (DBACP.PAPEL)",
+      "itens": ["k-schemas", "k-tipos-imp", "k-papel", "k-dois-motores"],
+      "porque": "Apresenta cada schema, tipo de impressão e o real significado de DBACP.PAPEL antes de mostrar qualquer seta ou fluxo."
+    },
+    {
+      "secao": "Motor 1: Report Manager (REMWEB)",
+      "pergunta": "Como FOLDER, REPORT, TRACE e telas/permissões do MV se ligam?",
+      "representacao": "arquitetura (grupo + cartao + setas) + explicacao",
+      "itens": ["k-remweb-rel", "k-remweb-perm"],
+      "porque": "Mostra claramente quais relações têm FK formal e quais dependem de string (REQUEST_URL e MODULE_ID)."
+    },
+    {
+      "secao": "Fluxos: Etiqueta vs Relatório",
+      "pergunta": "O que muda no registro entre relatório personalizado, etiqueta gráfica, térmica e GIW?",
+      "representacao": "comparativo (tabela com larguras) + decisao",
+      "itens": ["k-diff-fluxos"],
+      "porque": "Responde direto ao foco central pedido pelo usuário (comparação lado a lado + escolha do fluxo)."
+    },
+    {
+      "secao": "Motor 2: Térmicas (DBAMV) e GIW",
+      "pergunta": "Como funcionam DBAMV.ETIQUETA*, LOG_IMPRESSAO_ETIQUETA e a fila GIW?",
+      "representacao": "arquitetura + sequencia (GIW)",
+      "itens": ["k-etiq-layout", "k-etiq-semfk", "k-log-farm", "k-log-giw"],
+      "porque": "Separa cadastros/vínculos térmicos dos logs reais que identificam usuário e terminal."
+    },
+    {
+      "secao": "Auditoria Real e Tabelas Mortas",
+      "pergunta": "Quais tabelas ignorar, o que está em uso e qual o perigo das marcadas (APAGAR)?",
+      "representacao": "comparativo (tabela) + explicacao",
+      "itens": ["k-mortas", "k-retrato"],
+      "porque": "Evita perda de tempo em tabelas de 2010-2012 e previne apagar etiqueta ainda ativa."
+    },
+    {
+      "secao": "DBeaver (11g) e 4 Armadilhas SQL",
+      "pergunta": "Como consultar REMWEB.TRACE em ~18s sem travar nem esconder etiquetas zeradas?",
+      "representacao": "codigo + revelar clique (armadilhas) + tese",
+      "itens": ["k-query-cte", "k-armadilhas", "k-tese"],
+      "porque": "Mostra a evidência SQL real, cria pausa cognitiva nas 4 armadilhas e fecha com regra de bolso."
+    }
+  ],
+  "checagem": [
+    { "pergunta": "O que são REMWEB, DBAMV, DBASGU, GIW e o que realmente guarda DBACP.PAPEL?", "itens": ["k-schemas", "k-tipos-imp", "k-papel", "k-dois-motores"] },
+    { "pergunta": "Como REMWEB.REPORT se liga a FOLDER, TRACE e às telas/permissões (REPO_ATE, PAPEL_MOD, AUT_MOD, MENU)?", "itens": ["k-remweb-rel", "k-remweb-perm"] },
+    { "pergunta": "Quais as diferenças práticas entre relatório personalizado no REMWEB, etiqueta gráfica no REMWEB, etiqueta térmica e GIW (onde salva e quem é logado)?", "itens": ["k-diff-fluxos"] },
+    { "pergunta": "Quais tabelas compõem DBAMV.ETIQUETA* e onde fica gravado o usuário MV e a impressora/terminal?", "itens": ["k-etiq-layout", "k-log-farm", "k-log-giw"] },
+    { "pergunta": "Quais tabelas legadas devem ser ignoradas e qual o risco encontrado nas etiquetas (APAGAR)/(BACKUP)?", "itens": ["k-mortas", "k-retrato"] },
+    { "pergunta": "Quais são as 4 armadilhas de SQL no Oracle 11g para auditar REMWEB.TRACE no DBeaver?", "itens": ["k-query-cte", "k-armadilhas"] }
+  ]
+}

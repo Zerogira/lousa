@@ -7,7 +7,7 @@ export interface MaterialLink {
   url: string;
 }
 
-const urlSegura = (bruta: string, base?: string): string | null => {
+export const urlSegura = (bruta: string, base?: string): string | null => {
   const texto = bruta.trim();
   if (!texto) {
     return null;
@@ -81,6 +81,18 @@ export const lerMaterialDaAula = (
   }
   const primeira = ordenarMolduras(elements)[0];
   return normalizarMaterial(primeira?.customData?.lousa?.material, base);
+};
+
+/** Texto do Material da Aula (`customData.lousa.materialTexto`), vazio se não houver. */
+export const lerTextoDoMaterial = (
+  elements?: readonly ExcalidrawElement[],
+): string => {
+  if (!elements || elements.length === 0) {
+    return "";
+  }
+  const primeira = ordenarMolduras(elements)[0];
+  const texto = primeira?.customData?.lousa?.materialTexto;
+  return typeof texto === "string" ? texto.trim() : "";
 };
 
 /** Endereço que abre esta aula direto no app (`?aula=<caminho>`). */

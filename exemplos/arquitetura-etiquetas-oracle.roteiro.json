@@ -1,0 +1,622 @@
+{
+  "titulo": "Arquitetura de Etiquetas e\nImpressões no Oracle",
+  "subtitulo": "SoulMV (DBAMV/DBASGU), Report Manager (REMWEB) e GIW\ntabelas, relações e fluxos",
+  "padrao": "completo",
+  "modo": "fluxograma",
+  "densidade": "compacto",
+  "tema": "lousa",
+  "giz": true,
+  "capa": true,
+  "encerramento": {
+    "titulo": "Fim da aula",
+    "mensagem": "Abra o botão Material para consultar todas as tabelas e as queries SQL do Oracle 11g."
+  },
+  "mapa": "../materiais/arquitetura-etiquetas-oracle.mapa.json",
+  "material_arquivo": "../materiais/arquitetura-etiquetas-oracle.md",
+  "secoes": [
+    {
+      "secao": "O que é cada peça no Oracle",
+      "icone": "1",
+      "passos": [
+        {
+          "nome": "Os 4 schemas e atores",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 160 },
+          "pecas": [
+            {
+              "tipo": "arvore",
+              "id": "arv-schemas",
+              "col": 1,
+              "linha": 1,
+              "largura": 2.9,
+              "cor": "azul",
+              "cobre": ["k-schemas"],
+              "raiz": {
+                "titulo": "Schemas e atores no Oracle",
+                "filhos": [
+                  { "titulo": "REMWEB — Report Manager Web (layouts gráficos e trace por URL)" },
+                  { "titulo": "DBAMV — banco do SoulMV (etiquetas térmicas ZPL/PPL e logs)" },
+                  { "titulo": "DBASGU — segurança (usuários, perfis, menus e permissões)" },
+                  { "titulo": "GIW — fila em DBAMV.IMPRESSAO (amostras PSSD -> terminais)" }
+                ]
+              }
+            },
+            {
+              "tipo": "texto",
+              "id": "tx-schemas",
+              "col": 1,
+              "linha": 3.4,
+              "largura": 2.9,
+              "cor": "suave",
+              "texto": "Antes de ligar tabelas: entenda o que é cada schema e quem participa da impressão."
+            }
+          ]
+        },
+        {
+          "nome": "Os 2 motores e 3 tipos de impressão",
+          "ao_lado_de": "arv-schemas",
+          "lado": "direita",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 160 },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "c-motores",
+              "col": 1,
+              "linha": 1,
+              "largura": 1.6,
+              "cor": "verde",
+              "logo": "ic-banco.svg",
+              "titulo": "2 Motores Reais",
+              "subtitulo": "Gráfico (REMWEB) · Térmico (DBAMV/GIW)",
+              "cobre": ["k-dois-motores"]
+            },
+            {
+              "tipo": "leque",
+              "id": "lq-tipos",
+              "de": "c-motores",
+              "cor": "branco",
+              "preenchimento": "vazio",
+              "cor_seta": "verde",
+              "cobre": ["k-tipos-imp"],
+              "itens": [
+                { "titulo": "Relatório Personalizado", "subtitulo": "REMWEB · via menu" },
+                { "titulo": "Etiqueta Gráfica / Pulseira", "subtitulo": "REMWEB · botão de tela" },
+                { "titulo": "Etiqueta Térmica (ZPL/PPL)", "subtitulo": "DBAMV.ETIQUETA* ou GIW" }
+              ]
+            }
+          ]
+        },
+        {
+          "nome": "E a tabela DBACP.PAPEL?",
+          "animacao": { "revelar": "clique", "entrada": "surgir", "intervalo": 160 },
+          "pecas": [
+            {
+              "tipo": "nota",
+              "id": "n-papel-mito",
+              "col": 1,
+              "linha": 1,
+              "largura": 1.5,
+              "cor": "rosa",
+              "rotulo": "ARMADILHA",
+              "aviso": true,
+              "ordem": 1,
+              "texto": "DBACP.PAPEL parece guardar formato de papel ou etiqueta..."
+            },
+            {
+              "tipo": "cartao",
+              "id": "c-papel-real",
+              "col": 2.8,
+              "linha": 1,
+              "largura": 2.1,
+              "cor": "vermelho",
+              "logo": "ic-cadeado.svg",
+              "titulo": "DBACP = Portal MV",
+              "subtitulo": "Só 11 perfis de acesso (Super Usuário, Financeiro, Clínico) + 18 FKs de portal. Zero impressão.",
+              "ordem": 2,
+              "cobre": ["k-papel"]
+            },
+            {
+              "tipo": "seta",
+              "id": "s-papel",
+              "de": "n-papel-mito",
+              "para": "c-papel-real",
+              "cor": "vermelho",
+              "rotulo": "na prática",
+              "ordem": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Motor 1: Report Manager (REMWEB)",
+      "icone": "2",
+      "passos": [
+        {
+          "nome": "Pastas, layouts e trace (URL)",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 160 },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "rw-folder",
+              "col": 1,
+              "linha": 1,
+              "largura": 1.2,
+              "cor": "branco",
+              "preenchimento": "vazio",
+              "titulo": "REMWEB.FOLDER",
+              "subtitulo": "26 pastas (PARI, PAEU, PSSD…)"
+            },
+            {
+              "tipo": "cartao",
+              "id": "rw-report",
+              "col": 2.4,
+              "linha": 1,
+              "largura": 1.4,
+              "cor": "verde",
+              "logo": "ic-banco.svg",
+              "titulo": "REMWEB.REPORT",
+              "subtitulo": "416 layouts (54 etiquetas) · CONTENT CLOB",
+              "cobre": ["k-remweb-rel"]
+            },
+            {
+              "tipo": "cartao",
+              "id": "rw-trace",
+              "col": 4.0,
+              "linha": 1,
+              "largura": 1.4,
+              "cor": "amarelo",
+              "titulo": "REMWEB.TRACE",
+              "subtitulo": "4,8M linhas · só IP (sem usuário MV)"
+            },
+            {
+              "tipo": "seta",
+              "id": "s-f-r",
+              "de": "rw-folder",
+              "para": "rw-report",
+              "cor": "branco",
+              "rotulo": "FK FOLDER_ID",
+              "cobre": ["r-folder-rep"]
+            },
+            {
+              "tipo": "seta",
+              "id": "s-r-t",
+              "de": "rw-report",
+              "para": "rw-trace",
+              "cor": "amarelo",
+              "estilo": "tracejado",
+              "rotulo": "sem FK: name= / id="
+            },
+            {
+              "tipo": "texto",
+              "id": "tx-rw-trace",
+              "col": 1,
+              "linha": 2.3,
+              "largura": 4.0,
+              "cor": "suave",
+              "texto": "REPORT liga a FOLDER por FK, mas liga a TRACE só por texto em REQUEST_URL (índice IND_TRACE_URL)."
+            }
+          ]
+        },
+        {
+          "nome": "Telas e permissões no SoulMV",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 160 },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "mv-mod",
+              "col": 1,
+              "linha": 1,
+              "largura": 1.6,
+              "cor": "azul",
+              "logo": "ic-cadeado.svg",
+              "titulo": "MODULE_ID = CD_MODULO",
+              "subtitulo": "ponte sem FK para o SoulMV",
+              "cobre": ["k-remweb-perm"]
+            },
+            {
+              "tipo": "leque",
+              "id": "lq-perm",
+              "de": "mv-mod",
+              "cor": "branco",
+              "preenchimento": "vazio",
+              "cor_seta": "azul",
+              "cobre": ["r-rep-perm"],
+              "itens": [
+                { "titulo": "DBAMV.REPO_ATE (12/54)" },
+                { "titulo": "DBASGU.PAPEL_MOD" },
+                { "titulo": "DBASGU.AUT_MOD" },
+                { "titulo": "DBASGU.MENU (0 etiq)" }
+              ]
+            },
+            {
+              "tipo": "texto",
+              "id": "tx-rw-perm",
+              "col": 1,
+              "linha": 3.4,
+              "largura": 3.6,
+              "cor": "suave",
+              "texto": "REPO_ATE expõe 12/54 etiquetas nas telas (IP/AE/TA); PAPEL_MOD e AUT_MOD liberam acesso; MENU tem 0 vínculos para etiquetas."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Fluxos: Etiqueta vs Relatório",
+      "icone": "3",
+      "passos": [
+        {
+          "nome": "Comparativo dos 4 fluxos",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 150 },
+          "pecas": [
+            {
+              "tipo": "tabela",
+              "id": "tab-fluxos",
+              "col": 1,
+              "linha": 1,
+              "largura": 4.0,
+              "larguras": [1.1, 1.3, 1.1, 1.2],
+              "cor": "azul",
+              "titulo": "Onde salva layout, exposição no MV e log em cada fluxo",
+              "cobre": ["k-diff-fluxos"],
+              "colunas": ["Fluxo", "Layout e Exposição", "Tabela de Log", "Identifica usuário?"],
+              "linhas": [
+                [
+                  "Relatório Personalizado (REMWEB)",
+                  "REMWEB.REPORT · DBASGU.MENU ou botão",
+                  "REMWEB.TRACE (por URL)",
+                  "Não — só IP (REMOTE_ADDRESS)"
+                ],
+                [
+                  "Etiqueta Gráfica (REMWEB)",
+                  "REMWEB.REPORT (54) · 0 MENU / 12 REPO_ATE",
+                  "REMWEB.TRACE (excl. ID 48)",
+                  "Não — só IP (REMOTE_ADDRESS)"
+                ],
+                [
+                  "Etiqueta Térmica (DBAMV)",
+                  "DBAMV.ETIQUETA + ETIQUETA_ESTOQUE / PALM",
+                  "LOG_IMPRESSAO_ETIQUETA",
+                  "Sim — CD_USUARIO + LPT2 + ZPL"
+                ],
+                [
+                  "GIW Amostras (PSSD)",
+                  "DBAMV.ETIQUETA_PSSD · PAPEL_ACOES_PSSD",
+                  "DBAMV.IMPRESSAO + IMP_TRACE",
+                  "Sim — NM_USUARIO + DESTINO (149)"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "nome": "Qual log investigar?",
+          "ao_lado_de": "tab-fluxos",
+          "lado": "abaixo",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 160 },
+          "pecas": [
+            {
+              "tipo": "decisao",
+              "id": "dec-fluxo",
+              "col": 1,
+              "linha": 1,
+              "largura": 1.3,
+              "cor": "amarelo",
+              "texto": "Precisa saber o usuário MV?"
+            },
+            {
+              "tipo": "cartao",
+              "id": "c-nao-usr",
+              "col": 2.7,
+              "linha": 0.7,
+              "largura": 1.8,
+              "cor": "branco",
+              "preenchimento": "vazio",
+              "titulo": "REMWEB.TRACE",
+              "subtitulo": "Só IP (REMOTE_ADDRESS) — cruze IP com setor/terminal"
+            },
+            {
+              "tipo": "cartao",
+              "id": "c-sim-usr",
+              "col": 2.7,
+              "linha": 2.0,
+              "largura": 1.8,
+              "cor": "verde",
+              "logo": "ic-usuario.svg",
+              "titulo": "LOG_IMPRESSAO ou GIW",
+              "subtitulo": "Gravam CD_USUARIO / NM_USUARIO + impressora"
+            },
+            {
+              "tipo": "seta",
+              "id": "s-dec-nao",
+              "de": "dec-fluxo",
+              "para": "c-nao-usr",
+              "cor": "amarelo",
+              "rotulo": "gráfica (REMWEB)"
+            },
+            {
+              "tipo": "seta",
+              "id": "s-dec-sim",
+              "de": "dec-fluxo",
+              "para": "c-sim-usr",
+              "cor": "verde",
+              "rotulo": "térmica / GIW"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Motor 2: Térmicas (DBAMV) e GIW",
+      "icone": "4",
+      "passos": [
+        {
+          "nome": "Cadastros e vínculos (DBAMV.ETIQUETA)",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 160 },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "c-etiq",
+              "col": 1,
+              "linha": 1,
+              "largura": 1.4,
+              "cor": "verde",
+              "logo": "ic-banco.svg",
+              "titulo": "DBAMV.ETIQUETA",
+              "subtitulo": "28 layouts ZPL/PPL · só 7 com vínculo ativo",
+              "cobre": ["k-etiq-layout"]
+            },
+            {
+              "tipo": "leque",
+              "id": "lq-etiq-fk",
+              "de": "c-etiq",
+              "cor": "branco",
+              "preenchimento": "vazio",
+              "cor_seta": "verde",
+              "itens": [
+                { "titulo": "ETIQUETA_ITEM (734 · FK)" },
+                { "titulo": "ETIQUETA_ESTOQUE (17 · FK)" },
+                { "titulo": "ESTOQUE (0) / CONFIGEST (1)" },
+                { "titulo": "PALM / GRUPO_BARRA" }
+              ]
+            },
+            {
+              "tipo": "texto",
+              "id": "tx-etiq-semfk",
+              "col": 1,
+              "linha": 3.4,
+              "largura": 3.4,
+              "cor": "suave",
+              "cobre": ["k-etiq-semfk"],
+              "texto": "Sem FK: IMPRESSAO_PALM (6), GRUPO_BARRA (12), ETIQUETA_BARRA (219) e IDENTIFICADOR_ETIQUETA (135.961 linhas)."
+            }
+          ]
+        },
+        {
+          "nome": "Log de Farmácia (LOG_IMPRESSAO_ETIQUETA)",
+          "ao_lado_de": "c-etiq",
+          "lado": "direita",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 160 },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "c-farm-sol",
+              "col": 1,
+              "linha": 1,
+              "largura": 1.5,
+              "cor": "branco",
+              "preenchimento": "vazio",
+              "titulo": "Solicitação / Farmácia",
+              "subtitulo": "CD_SOLSAI_PRO + etiqueta ZPL"
+            },
+            {
+              "tipo": "cartao",
+              "id": "c-log-farm",
+              "col": 2.8,
+              "linha": 1,
+              "largura": 2.1,
+              "cor": "verde",
+              "logo": "ic-usuario.svg",
+              "titulo": "LOG_IMPRESSAO_ETIQUETA",
+              "subtitulo": "224.697 linhas · CD_USUARIO (117), LPT2 e DS_CONTEUDO_ETIQUETA",
+              "cobre": ["k-log-farm"]
+            },
+            {
+              "tipo": "seta",
+              "id": "s-farm-log",
+              "de": "c-farm-sol",
+              "para": "c-log-farm",
+              "cor": "verde",
+              "rotulo": "audita em",
+              "cobre": ["r-etiq-logs"]
+            }
+          ]
+        },
+        {
+          "nome": "Fluxo GIW (Amostras PSSD)",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 160 },
+          "pecas": [
+            {
+              "tipo": "sequencia",
+              "id": "seq-giw",
+              "col": 1,
+              "linha": 1,
+              "largura": 3.4,
+              "cor": "azul",
+              "cobre": ["k-log-giw", "r-giw-term"],
+              "participantes": ["Usuário PSSD", "PKG_IMPRESSAO_PSSD", "DBAMV.IMPRESSAO", "IMP_REGISTRO_TERMINAL"],
+              "mensagens": [
+                { "de": "Usuário PSSD", "para": "PKG_IMPRESSAO_PSSD", "texto": "PRC_IMPRIME_ETIQUETA_AMOSTRA" },
+                { "de": "PKG_IMPRESSAO_PSSD", "para": "DBAMV.IMPRESSAO", "texto": "67.082 etiquetas (NM_USUARIO)" },
+                { "de": "DBAMV.IMPRESSAO", "para": "IMP_REGISTRO_TERMINAL", "texto": "DESTINO -> 149 terminais/porta" }
+              ]
+            },
+            {
+              "tipo": "texto",
+              "id": "tx-giw",
+              "col": 1,
+              "linha": 3.2,
+              "largura": 3.5,
+              "cor": "suave",
+              "texto": "GIW grava NM_USUARIO, SOLICITANTE e DESTINO mapeado a IP/porta. (PaperCut: CIMED.PC_LOGS_IMPRESSAO)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "Auditoria Real e Tabelas Mortas",
+      "icone": "5",
+      "passos": [
+        {
+          "nome": "Tabelas que NÃO servem hoje",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 150 },
+          "pecas": [
+            {
+              "tipo": "tabela",
+              "id": "tab-mortas",
+              "col": 1,
+              "linha": 1,
+              "largura": 4.0,
+              "larguras": [1.8, 0.9, 1.7],
+              "cor": "vermelho",
+              "titulo": "Tabelas legadas — não use para rastrear uso atual",
+              "cobre": ["k-mortas"],
+              "colunas": ["Tabela legada", "Volume", "Por que ignorar"],
+              "linhas": [
+                ["DBAMV.REPORTS_MONITOR_REQUEST", "321.603", "Congelada entre 2011-11 e 2012-08"],
+                ["DBAMV.TAB_RELATORIOS_EXECUTADOS", "409", "0 registros de etiquetas"],
+                ["DBASGU.MOD_LOG_ACESSO_MV2000", "54", "Só módulos antigos de 2010–2012"]
+              ]
+            }
+          ]
+        },
+        {
+          "nome": "Retrato 2026-12-10 e alerta (APAGAR)",
+          "ao_lado_de": "tab-mortas",
+          "lado": "direita",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 160 },
+          "pecas": [
+            {
+              "tipo": "cartao",
+              "id": "c-retrato",
+              "col": 1,
+              "linha": 1,
+              "largura": 2.0,
+              "cor": "azul",
+              "titulo": "54 Etiquetas REMWEB",
+              "subtitulo": "42 usadas (Top: ETIQ PACIENTE PEQUENA 467k) · 12 com 0 usos",
+              "cobre": ["k-retrato"]
+            },
+            {
+              "tipo": "nota",
+              "id": "n-apagar",
+              "col": 3.3,
+              "linha": 1,
+              "largura": 1.9,
+              "cor": "rosa",
+              "rotulo": "RISCO: (APAGAR) EM PRODUÇÃO",
+              "aviso": true,
+              "texto": "ID 600: 107 usos (35 IPs) em 30d\nID 597: 70 · ID 596: 30 · ID 602: 5\nSempre audite REMOTE_ADDRESS antes!"
+            },
+            {
+              "tipo": "seta",
+              "id": "s-ret-apg",
+              "de": "c-retrato",
+              "para": "n-apagar",
+              "cor": "vermelho",
+              "rotulo": "alerta real"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "secao": "DBeaver (11g) e 4 Armadilhas SQL",
+      "icone": "6",
+      "passos": [
+        {
+          "nome": "Consulta segura no DBeaver (~18s)",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 150 },
+          "pecas": [
+            {
+              "tipo": "codigo",
+              "id": "cod-cte",
+              "col": 1,
+              "linha": 1,
+              "largura": 4.2,
+              "tamanho": 16,
+              "titulo": "Auditoria REMWEB.TRACE (Oracle 11g)",
+              "cobre": ["k-query-cte", "r-retrato-cte"],
+              "codigo": "WITH usos_por_id AS (\n  SELECT /*+ LEADING(e p t) USE_NL(t) INDEX(t IND_TRACE_URL) */\n         e.report_id, t.dh_start, t.remote_address\n  FROM etiq e CROSS JOIN params p JOIN remweb.trace t\n    ON (t.request_url = 'id=' || TO_CHAR(e.report_id)\n     OR t.request_url LIKE 'id=' || TO_CHAR(e.report_id) || '&%')\n   AND t.dh_start BETWEEN p.dt_ini AND p.dt_fim -- dentro da CTE!\n) -- + UNION ALL usos_por_name + LEFT JOIN a partir de etiq"
+            }
+          ]
+        },
+        {
+          "nome": "As 4 armadilhas do Oracle 11g",
+          "ao_lado_de": "cod-cte",
+          "lado": "direita",
+          "animacao": { "revelar": "clique", "entrada": "surgir", "intervalo": 160 },
+          "pecas": [
+            {
+              "tipo": "nota",
+              "id": "n-perg-11g",
+              "col": 1,
+              "linha": 1,
+              "largura": 1.4,
+              "cor": "amarelo",
+              "rotulo": "PERGUNTA",
+              "ordem": 1,
+              "texto": "Por que essa query pode dar ORA-00933, travar 90s ou esconder zeradas?"
+            },
+            {
+              "tipo": "explicacao",
+              "id": "exp-11g",
+              "col": 2.6,
+              "linha": 1,
+              "largura": 2.4,
+              "cor": "vermelho",
+              "ordem": 2,
+              "cobre": ["k-armadilhas"],
+              "titulo": "4 Armadilhas do Oracle 11g",
+              "texto": "Evite estes 4 erros clássicos no DBeaver:",
+              "itens": [
+                "1. FETCH FIRST falha (ORA-00933) -> use WHERE ROWNUM <= N",
+                "2. REGEXP_LIKE / UPPER ignora IND_TRACE_URL (>90s) -> LIKE + hints (~18s)",
+                "3. Data no WHERE externo mata o LEFT JOIN -> filtre dentro da CTE",
+                "4. Multi-schema em ALL_TAB_* sem OWNER multiplica DBACP x DBASGU"
+              ]
+            },
+            {
+              "tipo": "seta",
+              "id": "s-perg-11g",
+              "de": "n-perg-11g",
+              "para": "exp-11g",
+              "cor": "amarelo",
+              "rotulo": "4 causas",
+              "ordem": 2
+            }
+          ]
+        },
+        {
+          "nome": "Conclusão",
+          "animacao": { "revelar": "auto", "entrada": "surgir", "intervalo": 160 },
+          "pecas": [
+            {
+              "tipo": "conclusao",
+              "id": "tese-final",
+              "col": 1.2,
+              "linha": 1,
+              "largura": 3.4,
+              "cor": "verde",
+              "titulo": "Conclusão",
+              "cobre": ["k-tese"],
+              "texto": "REMWEB = gráfico + IP (sem usuário MV)",
+              "subtitulo": "DBAMV.ETIQUETA* + LOG_IMPRESSAO / GIW = térmico ZPL/PPL + usuário MV e impressora"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

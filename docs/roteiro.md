@@ -220,13 +220,14 @@ Cria as pills `prov-1`, `prov-2`… centralizadas abaixo do `hub` (de 1 a 8 iten
 
 As setas saem **todas do mesmo ponto** do hub e abrem num leque suave (`"curva": "leque"`, padrão aqui), chegando na vertical em cada pill: nada de laços perto do cartão de origem. O `cor` do leque vale para as pills e para as setas; para pills neutras com setas coloridas use `"cor": "branco", "preenchimento": "vazio", "cor_seta": "verde"`.
 
-### Validador geométrico (`--strict`)
+### Validador geométrico e cobertura (`--strict`, `--texto`)
 
 ```bash
 python scripts/lousa/gerar_aula.py roteiro.json saida.excalidraw --strict
+python scripts/lousa/gerar_aula.py roteiro.json saida.excalidraw --texto
 ```
 
-Ao gerar, o script lista `N avisos geométricos` (ou `0 avisos geométricos`): peças sobrepostas, cabeçalho invadindo uma peça, rótulo de seta tocando um cartão, seta atravessando peça intermediária, seta ligando nós muito distantes (> 1500 px na horizontal) e texto que passa da caixa. `--strict` sai com código 1 se houver qualquer aviso; `--json-avisos` imprime os avisos em JSON.
+Ao gerar, o script lista `N avisos geométricos` (ou `0 avisos geométricos`): peças sobrepostas, cabeçalho invadindo uma peça, rótulo de seta tocando um cartão, seta atravessando peça intermediária, seta ligando nós muito distantes (> 1500 px na horizontal) e texto que passa da caixa. Em `"padrao": "completo"`, também verifica `passo-grande` (> 1600×1000), `fonte-pequena` (< 16 px), `nao-coberto`, `id-desconhecido` e `cobre-sem-texto`, além de imprimir `cobertura: E/E essenciais, c/C complementares`. `--strict` sai com código 1 se houver qualquer aviso; `--json-avisos` imprime os avisos em JSON; `--texto` imprime só o texto visível no quadro (sem Material).
 
 
 
@@ -236,12 +237,17 @@ Ao gerar, o script lista `N avisos geométricos` (ou `0 avisos geométricos`): p
 |---|---|
 | `codigo` | `codigo` (texto), `titulo` (nome do arquivo), `tamanho`, `cor`. Janela estilo Mac com fonte monoespaçada. |
 | `nota` / `postit` | `texto`, `cor` (`amarelo`, `menta`, `rosa`, `azul`…), `rotulo`, `aviso: true`. Cor pastel, texto `#121417`, levemente inclinada. |
-| `tabela` | `colunas` (lista de nomes), `linhas` (lista de listas), `titulo`, `cor`. |
+| `tabela` | `colunas` (lista de nomes), `linhas` (lista de listas), `larguras` (proporções opcionais, ex. `[1, 2, 2]`), `titulo`, `cor`. Em `completo`, células quebram linha e a altura de cada linha cresce. |
 | `grupo` | `envolve: ["id1", "id2"]` (contorno tracejado em volta de outras peças, declarado depois delas), `titulo`, `margem`, `preenchimento`. |
 | `tese` | `texto` (vira maiúsculas), `subtitulo`, `cor`, `tamanho`. Elipse com traço irregular. |
 | `mockup` / `navegador` | `url`, `imagem` ou `texto`, `legenda`. Janela de navegador. |
+| `explicacao` | `titulo`, `texto`, `itens` (lista com `•`), `cor`, `largura` (padrão 2). Bloco leve com barra vertical à esquerda e quebra automática sempre ativa. |
+| `decisao` | `texto`, `cor`, `col`, `linha`, `largura`, `altura`. Losango com texto centrado e quebrado. |
+| `linha_do_tempo` | `itens: [{quando, titulo, texto?}]`, `largura`, `cor`. Eixo vertical; cria âncoras `<id>-1`, `<id>-2`… |
+| `sequencia` | `participantes` (2 a 5), `mensagens: [{de, para, texto, retorno?}]`, `largura`, `cor`. Linhas de vida e setas numeradas. |
+| `arvore` | `raiz: {titulo, filhos: [...]}`, até 4 níveis, `largura`, `cor`. Árvore indentada com conectores. |
 
-Todas ocupam a malha (`col`, `linha`, `largura`, `altura`), aceitam `animacao`/`ordem`/`entrada` e servem de âncora para setas (`de`/`para`).
+Todas ocupam a malha (`col`, `linha`, `largura`, `altura`), aceitam `animacao`/`ordem`/`entrada`/`cobre` e servem de âncora para setas (`de`/`para`). No padrão `completo`, `leque` aceita mais de um nível apontando `de` para `<id>-2`.
 
 ## Modo fluxograma contínuo (`"modo": "fluxograma"`)
 
@@ -257,10 +263,14 @@ Na raiz do roteiro, `"modo": "fluxograma"` troca "um slide por moldura" por **um
 - Setas usam `curva: "auto"` por padrão.
 - Aulas clássicas (sem `modo`) continuam iguais.
 
-## Tema e material (`tema`, `material`)
+## Padrão da aula (`padrao`), Mapa e Material (`tema`, `material`, `material_arquivo`)
 
+- `"padrao": "completo" | "palco"` (ausente = `"palco"`):
+  - **`completo`**: aulas autossuficientes. Exige `"modo": "fluxograma"`, `"densidade": "compacto"`, `"mapa": "../materiais/<slug>.mapa.json"` e `"material_arquivo": "../materiais/<slug>.md"` (ou `"material_texto"`). Ativa quebra automática de linha em `texto`, `nota`, `tabela` e `subtitulo` de `cartao`, refluxo vertical automático dentro do passo (sem limite 4×3) e validação de cobertura (`cobre`) e legibilidade.
+  - **`palco`**: comportamento enxuto clássico para apresentação com apresentador ao vivo.
 - `"tema": "lousa" | "estudio" | "readme"`: fundo pontilhado e cor de destaque. Pode ser trocado na apresentação (botão ▧).
 - `"material": [{ "titulo": "...", "url": "https://..." }]`: links de apoio no botão 📖 da apresentação (só http/https).
+- `"material_arquivo": "../materiais/<slug>.md"`: carrega o Markdown do Material (UTF-8, relativo à pasta do roteiro) para o painel 📖 Material. Não combine com `"material_texto"`.
 
 ## Guia de direção de arte (para IAs)
 
@@ -307,7 +317,7 @@ em toda rota." } ] }
 
 - Evite seções em linha reta com 3+ passos para a direita; prefira espinha vertical + alas curtas.
 - Nunca ligue por seta dois passos em extremos opostos do quadro: ponha o passo ligado logo abaixo ou ao lado (`ao_lado_de`) da peça de origem. Setas de um passo para outra **seção** ficam longas; ligue só dentro da seção.
-- Texto: título de cartão ≤ 18 caracteres (ou `largura` 1.3+); rótulo de seta com 1–2 palavras; subtítulo em até 2 linhas.
+- Texto (regras específicas para o modo **`palco`**): título de cartão ≤ 18 caracteres (ou `largura` 1.3+); rótulo de seta com 1–2 palavras; subtítulo em até 2 linhas. No modo **`completo`**, o desenho é o protagonista: uma figura central por seção, título curto, no máximo uma frase por passo, e a profundidade no Material.
 - Um acento de cor por passo; vermelho só para erro/alerta.
 - Fluxo de qualidade: gere com `--strict` e corrija todos os avisos antes de considerar a aula pronta.
 - Checklist: ✔ `0 avisos geométricos` ✔ no máximo 4–5 peças novas por passo ✔ cada nota/código encostada na peça que explica ✔ aula abre no navegador sem peça fora do enquadramento.

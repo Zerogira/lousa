@@ -1,55 +1,44 @@
 # Modelo de Material da Aula (`materiais/<slug>.md`)
 
-Use esta estrutura na Etapa 1 do skill `criar-aula-lousa`, aplicando as regras de [guia-pedagogico.md](./guia-pedagogico.md). Mantenha o texto enxuto e direto — sem JSON nem coordenadas. Campos marcados com *(opcional)* só entram quando agregam clareza.
+Na Etapa 1, escreva para **o aluno que vai ler pelo botão Material**. Não inclua instruções de produção, cores de cartão, nomes de peças ou dicas de câmera.
 
 ```markdown
 # <Título da Aula>
 
-- **Slug:** `<slug-em-minusculas>` (o mesmo de `exemplos/<slug>.roteiro.json` e `aulas/<slug>.excalidraw`)
-- **Objetivo:** <o que quem assiste consegue explicar ou decidir ao final — verificável, com verbo de ação>
-- **Público:** <ex.: devs, equipe hospitalar, iniciantes>
-- **Porte estimado:** <Curta / Média / Completa> (~<N> seções, ~<M> passos)
-- **Fontes usadas:** <arquivos, notas ou links consultados>
+- **Objetivo:** Ao final, você será capaz de <verbo de Bloom + entrega concreta>.
+- **Público:** <para quem é>
+- **Pré-requisitos:** <o que ajuda saber antes>
 
 ---
 
-## Seção 1 — <Nome do capítulo>
-- **Padrão de mural:** `espinha + alas` | `leque de pills` | `faixas com grupo compartilhado`
-- **Acento de cor:** `verde` | `azul` | `amarelo`
-- **Cenário / dor de abertura:** <situação concreta que motiva a seção antes de qualquer definição formal>
+## 1. O que é cada peça (antes de ver como interagem)
 
-### Passo 1 — <Nome curto do passo>
-- **Ideia central:** <1 frase objetiva — apenas 1 conceito novo>
-- **Âncora no quadro + direção visual:** <rótulos curtos que aparecem nas peças (sem frases da fala) + composição, ex.: `front → api ↓ db` em `grupo` tracejado + `nota` menta com princípio>
-- **Peça de destaque:** <qual cartão leva cor + hachura neste passo (1 só); os demais ficam neutros. Marca conhecida? anote o logo, ex.: `logo: gemini.svg`>
-- **Fala / explicação:**
-  <2 a 4 linhas explicando o "porquê" como o apresentador falaria. Não repetir o texto literal dos cartões.>
+<Apresente brevemente cada sistema, tabela, módulo, conceito ou sigla central da aula — o que é e para que serve em 1–2 frases simples — assumindo que o aluno ainda não conhece os nomes.>
 
-### Passo 2 — <Nome curto do passo> *(ala lateral: `ao_lado_de: api`, lado `direita`)*
-- **Ideia central:** <1 frase objetiva>
-- **Pergunta-gancho *(obrigatória quando o passo usa `revelar: "clique"`)*:** <ex.: "O que impede alguém de subir um .exe renomeado para .pdf?"> — vai num cartão/nota visível antes do clique; a resposta entra no clique.
-- **Âncora no quadro + direção visual:** <ex.: janela `codigo` (`storage.py`) + `nota` amarela `aviso: true` + seta curva saindo de `api`>
-- **Armadilha / contraste *(pelo menos 1 na aula)*:** <ex.: "Parece: validar extensão do arquivo / Na prática: validar magic bytes do conteúdo">
-- **Fala / explicação:**
-  <2 a 4 linhas. Se usar analogia para conceito abstrato, incluir em 1 linha onde ela vale e onde quebra.>
+- **`<Peça / Sistema / Tabela A>`:** o que é e para que serve.
+- **`<Peça / Sistema / Tabela B>`:** o que é e para que serve.
 
 ---
 
-## Seção 2 — <Nome do capítulo>
-- **Padrão de mural:** `leque de pills`
-- **Acento de cor:** `azul`
+## 2. <Título do primeiro fluxo / interação>
 
-### Passo 3 — <Nome curto do passo>
-- **Ideia central:** <1 frase objetiva>
-- **Âncora no quadro + direção visual:** <ex.: cartão hub + `leque` de 5 pills (`revelar: "clique"`)>
-- **Fala / explicação:**
-  <2 a 4 linhas.>
+<Abertura com cenário concreto ou dor real que motiva este tema.>
+
+### <Subtema / ideia central>
+<Explicação completa em texto corrido: o que é, como funciona, por que existe e exemplos reais.>
+
+- **Parece vs. Na prática (quando houver erro comum):** Parece que X, mas na prática Y.
 
 ---
 
-## Fechamento / Síntese
-- **Regra de bolso (`tese` com `pulso: true`, ≤ ~40 caracteres):** <critério prático ou frase acionável, ex.: "Use X quando Y; evite quando Z">
-- **Checagem do objetivo *(opcional)*:** <1 pergunta que quem assistiu deve saber responder, ex.: "Onde mora a regra: na tela ou na API?">
-- **Links para o botão Material *(opcional)*:**
-  - <Título> — <URL https://...>
+## 3. <Próximo tema>
+...
+
+---
+
+## Síntese
+- **Regra de bolso:** <critério prático de decisão>
+
+## Fontes consultadas
+- `<caminho ou URL>`
 ```

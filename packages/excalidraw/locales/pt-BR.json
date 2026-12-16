@@ -139,7 +139,8 @@
     "removeAllElementsFromFrame": "Remover todos os elementos do quadro",
     "eyeDropper": "Escolher cor da tela",
     "textToDiagram": "",
-    "prompt": ""
+    "prompt": "",
+    "theme": "Tema"
   },
   "library": {
     "noItems": "Nenhum item adicionado ainda...",
@@ -522,5 +523,29 @@
     "description": "",
     "syntax": "",
     "preview": ""
+  },
+  "search": {
+    "title": "Buscar no quadro",
+    "noMatch": "Nada encontrado...",
+    "singleResult": "resultado",
+    "multipleResults": "resultados",
+    "placeholder": "Buscar texto no quadro...",
+    "frames": "Molduras",
+    "texts": "Textos"
+  },
+  "commandPalette": {
+    "title": "Paleta de comandos",
+    "shortcuts": {
+      "select": "Selecionar",
+      "confirm": "Confirmar",
+      "close": "Fechar"
+    },
+    "recents": "Usados recentemente",
+    "search": {
+      "placeholder": "Busque menus, comandos e recursos escondidos",
+      "noMatch": "Nenhum comando encontrado..."
+    },
+    "itemNotAvailable": "Comando indisponível...",
+    "shortcutHint": "Para a paleta de comandos, use {{shortcut}}"
   }
 }

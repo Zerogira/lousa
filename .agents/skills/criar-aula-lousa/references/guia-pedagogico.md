@@ -1,33 +1,38 @@
-# Guia Pedagógico para a Etapa 1 (Material da Aula)
+# Guia Pedagógico (Etapa 1 e Revisão)
 
-Leia este guia antes de escrever `materiais/<slug>.md`. O objetivo é garantir que a aula **ensine bem** antes mesmo de pensar em coordenadas.
+Estes princípios funcionam como **perguntas que orientam** o desenho da aula — nunca como formulário burocrático.
 
-## Diretrizes Pedagógicas
+## 1. Bloom: o objetivo decide o que é obrigatório
+O verbo do objetivo dita o nível de profundidade que o quadro precisa atingir:
+- **Lembrar / Entender:** definições claras, relações entre partes e exemplos concretos.
+- **Aplicar:** passo a passo executável e pelo menos um caso trabalhado de ponta a ponta.
+- **Analisar:** comparação lado a lado, relações de causa/efeito e falhas comuns.
+- **Avaliar / Criar:** critérios de decisão, alternativas/trade-offs e consequências de cada escolha.
 
-1. **Concreto antes do abstrato (Problema → Exemplo → Conceito):**
-   - Não abra uma seção com definição de dicionário (*"X é um padrão que..."*).
-   - Comece com um cenário real, uma dor prática ou um exemplo concreto; dê o nome técnico e a regra geral só depois.
+## 2. Andaimes (subir o conceito em camadas)
+Para cada conceito central, avance conforme o conhecimento prévio do público:
+1. Uma frase simples com a ideia central.
+2. Imagem do cotidiano *(somente quando o conceito for abstrato e ajudar; diga em 1 linha onde a analogia deixa de valer)*.
+3. Exemplo real concreto (do código, sistema ou situação do usuário).
+4. Como funciona por dentro, introduzindo **um termo novo por vez**.
+5. Definição precisa e casos-limite / exceções.
 
-2. **Lousa não é teleprompter (Dual Coding / Princípio da Redundância):**
-   - O quadro segura a **estrutura visual e as relações** (âncoras curtas de 1–4 palavras, setas, grupos).
-   - O **roteiro de fala** no `.md` segura a narrativa e o "porquê".
-   - Nunca copie frases inteiras da fala para dentro de cartões ou pills — isso divide a atenção do aluno e estoura as caixas na Etapa 2.
+## 3. Novak e Carga Cognitiva
+- Parta da **pergunta focal** da aula: toda relação importante deve ficar explícita no formato *"conceito — verbo — conceito"*.
+- Limite o que é **novo por passo** (~1 conceito novo, ~5 peças), nunca o tamanho total da aula. Assunto grande vira mais regiões ou partes.
+- Vá sempre do conhecido ao desconhecido.
 
-3. **Um conceito novo por passo (Carga Cognitiva):**
-   - Se um passo exige explicar duas ideias novas ao mesmo tempo, divida em dois passos curtos.
+## 4. Mayer no modo `completo` (sem narrador)
+- **Segmentar** por passos focados; **sinalizar** o foco com cor; **manter a frase explicativa encostada na figura**; **cortar enfeite**.
+- O quadro ensina a **estrutura** (relações com verbo, decisões, travas); a explicação longa fica no **📖 Material**. Parágrafo no quadro compete com o desenho.
 
-4. **Contraste de armadilhas (pelo menos 1 por aula):**
-   - Inclua pelo menos um bloco desmontando o modelo mental errado mais comum (*"Parece que é X / Na prática é Y"*), usando `tabela` ou `nota` (`aviso: true`).
-   - Não force armadilhas artificiais em toda seção: use onde o erro realmente acontece.
+## 5. Regras práticas de clareza
+- **O que é cada coisa antes de interagir (obrigatório):** antes de ligar peças com setas, comparar fluxos ou mostrar armadilhas, apresente brevemente **o que é e para que serve** cada sistema, tabela, módulo ou sigla central — nunca assuma que quem assiste já conhece aqueles nomes (ex.: antes de dizer que `DBACP.PAPEL` é uma armadilha, explique o que é o schema `DBACP` e o que essa tabela realmente representa).
+- **Concreto antes do abstrato:** abra toda seção com dor real, cenário ou exemplo antes da definição formal.
+- **Confusões comuns:** inclua contrastes verdadeiros (*"Parece X / Na prática Y"*) onde o erro realmente acontece.
+- **Revelação com propósito:** use `revelar: "clique"` ou `clique_expande` para perguntas-gancho (mostrar o problema/pergunta primeiro; revelar causa ou resposta no clique seguinte).
+- **Evidência real em aulas técnicas:** mostre trechos reais de código, payloads, nomes de tabelas, views ou rotas tirados das fontes — nunca inventados.
+- **Fechamento acionável (sem duplicar com o Encerramento):** toda conclusão final deve usar o componente `conclusao` (banner retangular com título `"Conclusão"` e faixa lateral embutida, nunca círculo oval `tese`) trazendo a regra de bolso prática; o `encerramento` da apresentação não deve repetir a mesma frase — use-o apenas como fechamento leve (ex.: `"Fim da aula"` + convite ao botão Material).
 
-5. **Revelação com propósito (`revelar: "clique"` / `clique_expande`):**
-   - Use o clique para criar **micro-pausas cognitivas**: mostre primeiro o cenário ou uma pergunta-gancho (*"O que acontece se X falhar?"*) e revele a causa, trava ou solução no clique seguinte.
-   - Dose: 2–4 passos com clique numa aula Média. Clique em todo passo vira burocracia; nenhum clique vira leitura passiva.
-   - `clique_expande` serve para abrir um detalhe opcional; não esconda nele algo essencial ao objetivo.
-
-6. **Analogia com fronteira explícita *(condicional)*:**
-   - Use analogia **somente** quando o conceito for abstrato e precisar de ponte intuitiva — não force metáfora em fluxos já concretos.
-   - Sempre que usar uma analogia, diga em 1 linha na fala **onde ela vale e onde deixa de valer**.
-
-7. **Fechamento acionável (regra de bolso):**
-   - Toda `tese` final deve ser uma heurística prática ou critério de decisão memorável (*"Regra na API, tela só bipa"*, *"Use X quando Y; evite quando Z"*), nunca um resumo genérico (*"Vimos que X é importante"*).
+## 6. Completude (quando pertinente ao assunto)
+Considere cobrir, conforme o tema pedir: contexto, definições, finalidade, componentes, funcionamento, relações, etapas e dependências, exemplos, casos de uso, exceções, erros comuns, consequências e aplicações. O que não se aplicar ao assunto não precisa entrar.

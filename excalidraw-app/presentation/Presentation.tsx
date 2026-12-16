@@ -29,7 +29,8 @@ import {
   proximoTema,
 } from "../lousa/temas";
 import { loadAulaFromUrl } from "../lousa/loadAula";
-import { lerMaterialDaAula } from "../lousa/material";
+import { MarkdownSimples } from "../lousa/markdownSimples";
+import { lerMaterialDaAula, lerTextoDoMaterial } from "../lousa/material";
 import { ordenarMolduras } from "../lousa/passoAtual";
 import { buildSections } from "../lousa/sections";
 import { NavegadorPassos } from "../lousa/NavegadorPassos";
@@ -227,7 +228,13 @@ export function PresentationScene(props: {
     resolverLousaConfig(elements),
   );
   const material = useMemo(() => lerMaterialDaAula(elements), [elements]);
+  const textoDoMaterial = useMemo(
+    () => lerTextoDoMaterial(elements),
+    [elements],
+  );
   const [mostrarMaterial, setMostrarMaterial] = useState(false);
+  const mostrarMaterialRef = useRef(mostrarMaterial);
+  mostrarMaterialRef.current = mostrarMaterial;
   const tema = obterTema(lousaConfig.tema);
   const pontilhadoRef = useRef<HTMLDivElement>(null);
   const temaRef = useRef(tema);
@@ -1074,16 +1081,19 @@ export function PresentationScene(props: {
       return;
     }
     const currentFrame = frames[frameIndex];
-    // Fluxograma: o quadro inteiro é o que já foi revelado até este passo
-    const reveladas = modoFluxograma
+    // Fluxograma: a câmera do passo é a mesma de antes, convertida para
+    // coordenadas do quadro. O quadro inteiro mostra sempre a aula toda.
+    // `elements` repete cada peça por passo (mesmo id); as cópias do último
+    // passo já são o mural completo, sem duplicatas.
+    const mural = modoFluxograma
       ? elements.filter(
           (el) =>
             !el.isDeleted &&
             el.type !== "frame" &&
-            el.frameId === currentFrame.id,
+            el.frameId === frames[frames.length - 1].id,
         )
       : null;
-    const stepCam = reveladas
+    const stepCam = modoFluxograma
       ? {
           zoom: stepCamera.zoom,
           scrollX: stepCamera.scrollX - currentFrame.x,
@@ -1100,11 +1110,11 @@ export function PresentationScene(props: {
           presentationHeight,
           0.92,
         );
-    const limitesQuadro = reveladas
-      ? computeBoardBounds([], reveladas)
+    const limitesQuadro = mural
+      ? computeBoardBounds([], mural)
       : computeBoardBounds(frames, elements);
     const boardCam = calcularCameraQuadroInteiro(
-      reveladas
+      mural
         ? {
             minX: limitesQuadro.minX - 60,
             minY: limitesQuadro.minY - 60,
@@ -1129,8 +1139,11 @@ export function PresentationScene(props: {
 
     setIsTransitioningBoard(true);
     setFullBoard(entering);
+    // remove efeitos de canvas durante a mudança de referencial (passo <-> quadro inteiro)
+    camadaRef.current?.remove("lousa-fluxo");
+    camadaRef.current?.remove("lousa-pulso");
 
-    const visibleElements = reveladas ?? elements.filter((el) => !el.isDeleted);
+    const visibleElements = mural ?? elements.filter((el) => !el.isDeleted);
     let startTime: number | null = null;
 
     const step = (ts: number) => {
@@ -1167,16 +1180,20 @@ export function PresentationScene(props: {
         setIsTransitioningBoard(false);
         if (!entering) {
           const doPasso = getPositionedElementsForFrame(currentFrame, elements);
+          const finais = modoFluxograma
+            ? aplicarFocoDoPasso(currentFrame, doPasso, focusEnabled)
+            : doPasso;
           excalidrawAPI.updateScene({
-            elements: modoFluxograma
-              ? aplicarFocoDoPasso(currentFrame, doPasso, focusEnabled)
-              : doPasso,
+            elements: finais,
             appState: {
               scrollX: stepCamera.scrollX,
               scrollY: stepCamera.scrollY,
               zoom: { value: stepCamera.zoom as NormalizedZoomValue },
             },
           });
+          syncFlowEffects(finais);
+        } else {
+          syncFlowEffects(visibleElements);
         }
       }
     };
@@ -1195,6 +1212,7 @@ export function PresentationScene(props: {
     modoFluxograma,
     presentationHeight,
     stepCamera,
+    syncFlowEffects,
   ]);
 
   useEffect(() => {
@@ -1290,7 +1308,11 @@ export function PresentationScene(props: {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (
         e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
+        e.target instanceof HTMLTextAreaElement ||
+        (e.target instanceof Element &&
+          e.target.closest(".lousa-material__painel")) ||
+        (document.activeElement instanceof Element &&
+          document.activeElement.closest(".lousa-material__painel"))
       ) {
         return;
       }
@@ -1689,6 +1711,12 @@ export function PresentationScene(props: {
         return;
       }
       if (e.key === "Escape") {
+        if (mostrarMaterialRef.current) {
+          e.preventDefault();
+          e.stopPropagation();
+          setMostrarMaterial(false);
+          return;
+        }
         // Com a caneta (ou o menu de estilos) ativa, o primeiro Esc volta a
         // apontar; o seguinte sai da apresentação.
         if (
@@ -1985,7 +2013,18 @@ export function PresentationScene(props: {
       }
       const st = excalidrawAPI.getAppState();
       const zoomAtual = st.zoom.value as number;
-      const fator = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018));
+      // normaliza deltaY (linhas -> px) e limita cada evento para evitar saltos longos
+      const rawDelta =
+        e.deltaMode === 1
+          ? e.deltaY * 32
+          : e.deltaMode === 2
+          ? e.deltaY * 120
+          : e.deltaY;
+      // pinch no trackpad dispara ctrlKey com deltaY pequeno (~2..15); rodinha dispara ~100..150
+      const ehPinch = e.ctrlKey && Math.abs(rawDelta) < 50;
+      const delta = Math.max(-100, Math.min(100, rawDelta));
+      const sensibilidade = ehPinch ? 0.006 : 0.00075;
+      const fator = Math.exp(-delta * sensibilidade);
       const novoZoom = Math.min(4, Math.max(0.1, zoomAtual * fator));
       const rect = raiz.getBoundingClientRect();
       const px = e.clientX - rect.left;
@@ -2413,38 +2452,76 @@ export function PresentationScene(props: {
         </div>
       )}
 
-      {material.length > 0 && (
+      {(material.length > 0 || textoDoMaterial) && (
         <div className="lousa-material">
-          {mostrarMaterial && material.length > 1 && (
-            <ul className="lousa-material__lista">
-              {material.map((m) => (
-                <li key={m.url}>
-                  <a href={m.url} target="_blank" rel="noopener noreferrer">
-                    {m.titulo}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-          {material.length === 1 ? (
-            <a
-              className="lousa-material__btn"
-              href={material[0].url}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={material[0].url}
-            >
-              📖 Material
-            </a>
+          {/* com texto, o botão abre o painel de leitura; sem texto, mantém os links */}
+          {textoDoMaterial ? (
+            <>
+              {mostrarMaterial && (
+                <div className="lousa-material__painel" tabIndex={-1}>
+                  <div className="lousa-material__texto">
+                    <MarkdownSimples texto={textoDoMaterial} />
+                  </div>
+                  {material.length > 0 && (
+                    <ul className="lousa-material__lista">
+                      {material.map((m) => (
+                        <li key={m.url}>
+                          <a
+                            href={m.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {m.titulo}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+              <button
+                type="button"
+                className="lousa-material__btn"
+                aria-expanded={mostrarMaterial}
+                onClick={() => setMostrarMaterial((v) => !v)}
+              >
+                📖 Material
+              </button>
+            </>
           ) : (
-            <button
-              type="button"
-              className="lousa-material__btn"
-              aria-expanded={mostrarMaterial}
-              onClick={() => setMostrarMaterial((v) => !v)}
-            >
-              📖 Material ({material.length})
-            </button>
+            <>
+              {mostrarMaterial && material.length > 1 && (
+                <ul className="lousa-material__lista">
+                  {material.map((m) => (
+                    <li key={m.url}>
+                      <a href={m.url} target="_blank" rel="noopener noreferrer">
+                        {m.titulo}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {material.length === 1 ? (
+                <a
+                  className="lousa-material__btn"
+                  href={material[0].url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={material[0].url}
+                >
+                  📖 Material
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  className="lousa-material__btn"
+                  aria-expanded={mostrarMaterial}
+                  onClick={() => setMostrarMaterial((v) => !v)}
+                >
+                  📖 Material ({material.length})
+                </button>
+              )}
+            </>
           )}
         </div>
       )}

@@ -659,7 +659,7 @@ export const criarSlideFinal = (
   const hintEl = newTextElement({
     x: x + FRAME_WIDTH / 2 - 180,
     y: y + 760,
-    text: "← para voltar · Home para reiniciar",
+    text: "Home para reiniciar",
     fontSize: 18,
     fontFamily: EXCALIFONT,
     textAlign: "center",

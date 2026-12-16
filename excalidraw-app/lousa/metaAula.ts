@@ -136,3 +136,17 @@ export const tempoRelativo = (iso: string | undefined, agora = Date.now()) => {
     data.getMonth() + 1,
   ).padStart(2, "0")}`;
 };
+
+/** "11/12/2026" para exibir a data discreta na segunda linha do menu Aulas. */
+export const formatarDataAula = (iso: string | undefined): string => {
+  if (!iso) {
+    return "";
+  }
+  const data = new Date(iso);
+  if (Number.isNaN(data.getTime())) {
+    return "";
+  }
+  return `${String(data.getDate()).padStart(2, "0")}/${String(
+    data.getMonth() + 1,
+  ).padStart(2, "0")}/${data.getFullYear()}`;
+};

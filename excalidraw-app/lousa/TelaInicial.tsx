@@ -86,7 +86,7 @@ export const TelaInicial = ({
             onClick={onAbrirAula}
             disabled={!pronta}
           >
-            Abrir
+            Abrir arquivo…
           </button>
           <button
             type="button"
@@ -94,7 +94,7 @@ export const TelaInicial = ({
             onClick={onAbrirPasta}
             disabled={!pronta}
           >
-            Abrir Aulas
+            Escolher aula da pasta
           </button>
           <button
             type="button"

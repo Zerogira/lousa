@@ -1,6 +1,11 @@
 import { newFrameElement } from "@excalidraw/element";
 
-import { linkDaAula, lerMaterialDaAula, normalizarMaterial } from "./material";
+import {
+  linkDaAula,
+  lerMaterialDaAula,
+  lerTextoDoMaterial,
+  normalizarMaterial,
+} from "./material";
 
 const BASE = "http://localhost:3737/";
 
@@ -52,6 +57,18 @@ describe("lousa/material", () => {
     });
     expect(lerMaterialDaAula([f], BASE)).toHaveLength(1);
     expect(lerMaterialDaAula([], BASE)).toEqual([]);
+  });
+
+  it("lê o texto do Material da primeira moldura", () => {
+    const f = newFrameElement({
+      x: 0,
+      y: 0,
+      width: 1600,
+      height: 900,
+      customData: { ordem: 1, lousa: { materialTexto: "  Resumo da aula  " } },
+    });
+    expect(lerTextoDoMaterial([f])).toBe("Resumo da aula");
+    expect(lerTextoDoMaterial([])).toBe("");
   });
 
   it("monta o link da aula", () => {

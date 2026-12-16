@@ -1,0 +1,85 @@
+{
+  "assunto": "Módulos de Suprimentos, Auditoria Presencial e Inventário do HC Escritório",
+  "pergunta_focal": "Como os 3 menus de Suprimentos se dividem, o que calculam e quais travas garantem dados confiáveis?",
+  "objetivo": {
+    "verbo": "diagnosticar",
+    "texto": "identificar o papel, os cálculos e as validações de Gestão de Estoques (52), Formulário de Auditoria (82) e Inventário (/inventario)"
+  },
+  "publico": "Devs, analistas de TI e gestores de Suprimentos HCFMB",
+  "conhecimento_previo": [
+    "Noções básicas de almoxarifado hospitalar e fechamento mensal no SoulMV"
+  ],
+  "fontes": [
+    "hcescritorio/docs/modules/gestao_estoque.md",
+    "hcescritorio/src/modules/gestao-estoque/pages/GestaoEstoquePage.tsx",
+    "hcescritorio/src/modules/formulario_de_auditoria/components/ModalPendencias.tsx",
+    "hcescritorio/src/modules/inventario/pages/InventarioPage.tsx"
+  ],
+  "itens": [
+    { "id": "k-visao", "tipo": "contexto", "prioridade": "essencial", "texto": "Suprimentos divide-se em Menu 52 (análise), Menu 82 (inspeção física) e /inventario (contagem ao vivo).", "fonte": "GestaoEstoquePage.tsx" },
+    { "id": "k-filtros", "tipo": "mecanismo", "prioridade": "essencial", "texto": "Barra global só consulta após escolher estoque; Comitê une 8 primários e oculta ~80% de saldos zerados de EST_PRO.", "fonte": "gestao_estoque.md" },
+    { "id": "k-metas", "tipo": "definicao", "prioridade": "essencial", "texto": "Meta de cobertura: Primário ('D') = 45 dias; Satélite ('S') = 10 dias.", "fonte": "gestao_estoque.md" },
+    { "id": "k-acesso", "tipo": "excecao", "prioridade": "essencial", "texto": "exigir_acesso_estoque devolve HTTP 403 fora da lista; papel 445 configura e impede remover o último acesso total.", "fonte": "gestao_estoque.md" },
+    { "id": "k-retro", "tipo": "mecanismo", "prioridade": "essencial", "texto": "Mês fechado lê DBAMV.C_CONEST e bloqueia os 6 cards exclusivamente ao vivo na Visão Geral.", "fonte": "gestao_estoque.md" },
+    { "id": "k-aba-vg-con", "tipo": "componente", "prioridade": "essencial", "texto": "Visão Geral simula Saldo Saudável (45–60d); Consumo calcula CMD e Dias de Cobertura com 5 diagnósticos.", "fonte": "EstoqueConsumoTab.tsx" },
+    { "id": "k-aba-abc", "tipo": "componente", "prioridade": "essencial", "texto": "Curva ABC aplica Pareto 80/20 (Saldo, Consumo R$, Volume UN) filtrando consumíveis.", "fonte": "CurvaAbcTab.tsx" },
+    { "id": "k-aba-mvto-hist", "tipo": "componente", "prioridade": "essencial", "texto": "Movimentações exige período (58M+ linhas, fator 1); Histórico traz Git Diff (7 degraus) e Balancete (23 naturezas MV).", "fonte": "gestao_estoque.md" },
+    { "id": "k-aba-aud-sol-lot", "tipo": "componente", "prioridade": "essencial", "texto": "Auditoria tem 5 radares (incl. Atas RP/SGMA); Solicitações tem heatmap SLA; Rastreio Lotes mostra grafo NF->destino.", "fonte": "AuditoriaTab.tsx" },
+    { "id": "k-armadilha", "tipo": "erro-comum", "prioridade": "essencial", "texto": "Menu 54 audita prontuário clínico; Aba 52 analisa estoque; Menu 82 é o checklist presencial no almoxarifado.", "fonte": "FormularioDeAuditoriaPage.tsx" },
+    { "id": "k-form-etapas", "tipo": "etapa", "prioridade": "essencial", "texto": "Menu 82 agenda auditores DBASGU na Gestão e executa 8 etapas presenciais até a inspeção física de 10 produtos.", "fonte": "AbaFormulario.tsx" },
+    { "id": "k-form-val", "tipo": "mecanismo", "prioridade": "essencial", "texto": "verificarPendenciasAuditoria exige validade (alvará/extintor), geladeira (°C), +6 perguntas de controlados e proíbe MV duplicado nos 10 produtos.", "fonte": "ModalPendencias.tsx" },
+    { "id": "k-inv-fluxo", "tipo": "componente", "prioridade": "essencial", "texto": "/inventario usa trava 435/445, modo Ao Vivo (30s) e 3 abas: Resumo (donut), Equipe e Divergências (14 filtros).", "fonte": "InventarioPage.tsx" },
+    { "id": "k-inv-itc", "tipo": "excecao", "prioridade": "essencial", "texto": "Alerta ITC dispara quando consolidado > coletado e filtra itens multiplicados_pendentes em 1 clique.", "fonte": "InventarioAoVivoTab.tsx" },
+    { "id": "k-tese", "tipo": "aplicacao", "prioridade": "complementar", "texto": "Regra de bolso: 52 analisa estoque, 82 inspeciona presencialmente, /inventario confere contagem.", "fonte": "suprimentos-completo.md" }
+  ],
+  "relacoes": [
+    { "id": "r-filtros-acesso", "de": "k-filtros", "verbo": "respeita", "para": "k-acesso", "prioridade": "essencial" },
+    { "id": "r-retro-decisao", "de": "k-retro", "verbo": "separa passado de", "para": "k-aba-vg-con", "prioridade": "complementar" },
+    { "id": "r-form-val", "de": "k-form-etapas", "verbo": "valida envio via", "para": "k-form-val", "prioridade": "essencial" },
+    { "id": "r-inv-itc", "de": "k-inv-fluxo", "verbo": "audita gravação em", "para": "k-inv-itc", "prioridade": "essencial" }
+  ],
+  "regioes": [
+    {
+      "secao": "Panorama de Suprimentos",
+      "pergunta": "Como os 3 menus se dividem no portal?",
+      "representacao": "hierarquia (arvore)",
+      "itens": ["k-visao"],
+      "porque": "Visão geral rápida antes de entrar nos detalhes de cada menu."
+    },
+    {
+      "secao": "Gestão de Estoques (52): Filtros e Travas",
+      "pergunta": "O que impede travar o Oracle, vazar acesso ou misturar meses?",
+      "representacao": "arquitetura + decisao + sequencia",
+      "itens": ["k-filtros", "k-metas", "k-acesso", "k-retro"],
+      "porque": "Decisão de mês fechado (C_CONEST) e sequência HTTP 403 mostram o comportamento real."
+    },
+    {
+      "secao": "As 8 Abas da Gestão de Estoques",
+      "pergunta": "Para que serve, o que calcula e o que valida cada uma das 8 abas?",
+      "representacao": "fluxograma + explicacao",
+      "itens": ["k-aba-vg-con", "k-aba-abc", "k-aba-mvto-hist", "k-aba-aud-sol-lot"],
+      "porque": "Divide as 8 abas em blocos claros com fórmulas e regras explícitas."
+    },
+    {
+      "secao": "Formulário de Auditoria (82)",
+      "pergunta": "Como funciona a inspeção presencial e o que bloqueia o envio?",
+      "representacao": "comparativo (tabela) + linha_do_tempo + clique",
+      "itens": ["k-armadilha", "k-form-etapas", "k-form-val"],
+      "porque": "Tabela desmonta a confusão 54 vs 52 vs 82; linha do tempo mostra as 8 etapas; clique revela validações."
+    },
+    {
+      "secao": "Inventário (/inventario) e Síntese",
+      "pergunta": "Como o inventário acompanha contagens ao vivo e pega erros de consolidação?",
+      "representacao": "fluxograma + alerta ITC + tese",
+      "itens": ["k-inv-fluxo", "k-inv-itc", "k-tese"],
+      "porque": "Fecha com fluxo operacional, alerta ITC e regra de bolso."
+    }
+  ],
+  "checagem": [
+    { "pergunta": "Por que a Gestão de Estoques oculta saldos zerados por padrão e quais são as metas de cobertura?", "itens": ["k-filtros", "k-metas"] },
+    { "pergunta": "O que o backend valida no acesso por estoque e o que muda ao selecionar um mês fechado?", "itens": ["k-acesso", "k-retro"] },
+    { "pergunta": "O que fazem as 8 abas da Gestão de Estoques (incluindo CMD, Curva ABC, 58M+ em Movimentações, Git Diff/23 naturezas no Histórico, 5 radares da Auditoria, Solicitações e Rastreio)?", "itens": ["k-aba-vg-con", "k-aba-abc", "k-aba-mvto-hist", "k-aba-aud-sol-lot"] },
+    { "pergunta": "Qual a diferença entre Menu 54, Aba 52 e Menu 82, e o que verificarPendenciasAuditoria exige?", "itens": ["k-armadilha", "k-form-etapas", "k-form-val"] },
+    { "pergunta": "Como funciona /inventario e o que dispara o Alerta ITC?", "itens": ["k-inv-fluxo", "k-inv-itc"] }
+  ]
+}
