@@ -9,7 +9,10 @@ Lousa de apresentações em modo escuro, com cara de quadro desenhado à mão. �
 ## Celular
 
 - **Assistir:** abra `https://zerogira.github.io/lousa/?aula=<arquivo>.excalidraw&apresentar`. Deslize para os lados para trocar de passo.
-- **Vincular o celular:** a tela inicial mostra um QR code. Leia com a câmera; o computador pergunta se aceita (só na primeira vez de cada celular). Depois, o celular lista as aulas: **Apresentar no computador** abre a aula já em apresentação e vira controle (anterior, próximo, quadro inteiro, destaque, passos, trocar aula); **Ver aqui** abre a aula no próprio celular. O botão 📱 da apresentação mostra o mesmo QR. Conexão direta (PeerJS/WebRTC), funciona fora da mesma rede; um celular por vez; **Desvincular** gera um QR novo.
+- **Vincular o celular:** a tela inicial mostra um QR code. Leia com a câmera; o computador pergunta se aceita (só na primeira vez de cada celular). O botão 📱 da apresentação mostra o mesmo QR. Depois, o celular lista as aulas (com busca): **Apresentar** abre a aula no computador já em apresentação; **Ver aqui** abre a aula no próprio celular. Um celular por vez; **Desvincular** gera um QR novo.
+- **Espelho:** enquanto controla, o celular ou tablet mostra a aula no mesmo passo e enquadramento do computador, inclusive o quadro inteiro. Embaixo (ou na lateral, deitado) ficam anterior, próximo, contador, caneta e o menu (quadro inteiro, destaque, passos, trocar aula). Deslizar para os lados troca de passo. O espelho funciona com as aulas do site; aula aberta de arquivo só no computador mostra apenas os controles.
+- **Rabisco:** com a caneta ligada, desenhe com o dedo ou a stylus e o traço aparece no computador. Ele some ao trocar de passo, não é salvo no arquivo, e **Apagar** limpa na hora.
+- **Conexão:** direta (PeerJS/WebRTC), inclusive fora da mesma rede; se não abrir, passa por um broker MQTT público (`&via=reserva` força).
 
 ## Publicar
 
