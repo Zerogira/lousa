@@ -5,6 +5,7 @@ import { CamadaRabisco } from "./CamadaRabisco";
 import { passoDoDeslize } from "./controleRemoto";
 import { CORES_CANETA } from "./efeitos/caneta";
 import { EspelhoAula } from "./EspelhoAula";
+import { Icone } from "./iconesControle";
 
 import type { Rabisco } from "./CamadaRabisco";
 import type { CameraTela } from "./EspelhoAula";
@@ -47,6 +48,7 @@ export const ModoAula = ({
       <div
         className="lousa-aula__palco"
         onPointerDown={(e) => {
+          setMenu(false);
           toqueRef.current = { x: e.clientX, y: e.clientY, em: Date.now() };
         }}
         onPointerUp={(e) => {
@@ -128,7 +130,7 @@ export const ModoAula = ({
           aria-label="Passo anterior"
           onClick={() => enviar({ tipo: "anterior" })}
         >
-          ←
+          <Icone nome="voltar" />
         </button>
         <span className="lousa-aula__conta">
           {estado.passo + 1} / {estado.total}
@@ -139,7 +141,7 @@ export const ModoAula = ({
           aria-label="Próximo passo"
           onClick={() => enviar({ tipo: "proximo" })}
         >
-          →
+          <Icone nome="avancar" />
         </button>
         <button
           type="button"
@@ -149,7 +151,7 @@ export const ModoAula = ({
           disabled={!aula}
           onClick={() => setCaneta((v) => !v)}
         >
-          ✎
+          <Icone nome="caneta" />
         </button>
         <button
           type="button"
@@ -157,7 +159,7 @@ export const ModoAula = ({
           aria-expanded={menu}
           onClick={() => setMenu((v) => !v)}
         >
-          ⋯
+          <Icone nome="mais" />
         </button>
       </nav>
 
@@ -168,6 +170,7 @@ export const ModoAula = ({
             aria-pressed={estado.quadroInteiro}
             onClick={() => escolher({ tipo: "quadro" })}
           >
+            <Icone nome="quadro" />
             Quadro inteiro
           </button>
           <button
@@ -175,6 +178,7 @@ export const ModoAula = ({
             aria-pressed={estado.destaque}
             onClick={() => escolher({ tipo: "destaque" })}
           >
+            <Icone nome="destaque" />
             Destaque
           </button>
           <button
@@ -184,9 +188,11 @@ export const ModoAula = ({
               setVerPassos(true);
             }}
           >
+            <Icone nome="passos" />
             Passos
           </button>
           <button type="button" onClick={() => escolher({ tipo: "sair" })}>
+            <Icone nome="trocar" />
             Trocar aula
           </button>
         </div>
@@ -195,6 +201,7 @@ export const ModoAula = ({
       {verPassos && (
         <div className="lousa-aula__passos">
           <button type="button" onClick={() => setVerPassos(false)}>
+            <Icone nome="fechar" />
             Fechar
           </button>
           <ol className="lousa-controle__passos">

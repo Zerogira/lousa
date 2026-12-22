@@ -10,11 +10,13 @@ import {
   topicoDoPc,
 } from "./canalReserva";
 import { criarSala, idDoPeer, lerEstado, salaValida } from "./controleRemoto";
+import { Icone } from "./iconesControle";
 import { ModoAula } from "./ModoAula";
 
 import "./TelaControle.scss";
 
 import type { ComandoControle, EstadoControle } from "./controleRemoto";
+import type { NomeIcone } from "./iconesControle";
 import type { DataConnection, Peer } from "peerjs";
 
 /** QR code em SVG desenhado em React (sem innerHTML). */
@@ -81,6 +83,39 @@ interface AulaDoCelular {
   passos?: number;
 }
 
+const semAcento = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+
+const Estado = ({
+  icone,
+  titulo,
+  texto,
+  pulsando,
+  acao,
+}: {
+  icone: NomeIcone;
+  titulo: string;
+  texto?: string;
+  pulsando?: boolean;
+  acao?: () => void;
+}) => (
+  <div className="lousa-controle__estado">
+    <div className={`lousa-controle__simbolo${pulsando ? " is-pulsando" : ""}`}>
+      <Icone nome={icone} />
+    </div>
+    <h1>{titulo}</h1>
+    {texto && <p>{texto}</p>}
+    {acao && (
+      <button type="button" onClick={acao}>
+        Tentar de novo
+      </button>
+    )}
+  </div>
+);
+
 /** Id fixo deste celular: o computador lembra quem já aceitou. */
 const idDoCelular = (): string => {
   try {
@@ -103,6 +138,7 @@ export const TelaControle = ({ sala }: { sala: string }) => {
   );
   const [estado, setEstado] = useState<EstadoControle | null>(null);
   const [aulas, setAulas] = useState<AulaDoCelular[]>([]);
+  const [busca, setBusca] = useState("");
   const connRef = useRef<DataConnection | null>(null);
   const peerRef = useRef<Peer | null>(null);
   const [tentativa, setTentativa] = useState(0);
@@ -264,37 +300,51 @@ export const TelaControle = ({ sala }: { sala: string }) => {
   if (situacao === "invalido") {
     return (
       <div className="lousa-controle">
-        <p className="lousa-controle__aviso">Link de controle inválido.</p>
+        <Estado
+          icone="recusado"
+          titulo="Link de controle inválido"
+          texto="Leia de novo o QR code da tela inicial do computador."
+        />
       </div>
     );
   }
 
   const topo = (
-    <header className="lousa-controle__topo">
+    <header className="lousa-controle__topo" role="status">
       <span className={`lousa-controle__luz is-${situacao}`} />
-      <span>
-        {situacao === "conectado"
-          ? "Vinculado"
-          : situacao === "esperando"
-          ? "Aguardando o computador…"
-          : situacao === "recusado"
-          ? "O computador recusou"
-          : situacao === "conectando"
-          ? "Conectando…"
-          : "Reconectando…"}
-      </span>
+      {situacao === "conectado"
+        ? "Vinculado"
+        : situacao === "esperando"
+        ? "Aguardando"
+        : situacao === "recusado"
+        ? "Recusado"
+        : situacao === "conectando"
+        ? "Conectando"
+        : "Reconectando"}
     </header>
   );
+
+  const tentarDeNovo = () => setTentativa((t) => t + 1);
 
   if (situacao === "conectando" || situacao === "perdido") {
     return (
       <div className="lousa-controle">
         {topo}
-        <p className="lousa-controle__aviso">
-          {demorou
-            ? "Não consegui falar com o computador. Confira se a Lousa está aberta nele e, se possível, ligue o celular no mesmo Wi-Fi."
-            : "Conectando ao computador…"}
-        </p>
+        <Estado
+          icone={demorou ? "semSinal" : "computador"}
+          pulsando={!demorou}
+          titulo={
+            demorou
+              ? "Não consegui falar com o computador"
+              : "Conectando ao computador…"
+          }
+          texto={
+            demorou
+              ? "Confira se a Lousa está aberta nele e, se possível, ligue o celular no mesmo Wi-Fi."
+              : undefined
+          }
+          acao={demorou ? tentarDeNovo : undefined}
+        />
       </div>
     );
   }
@@ -303,48 +353,73 @@ export const TelaControle = ({ sala }: { sala: string }) => {
     return (
       <div className="lousa-controle">
         {topo}
-        <p className="lousa-controle__aviso">
-          {situacao === "esperando"
-            ? "Toque em Aceitar na tela do computador."
-            : "Peça para aceitar e leia o QR code de novo."}
-        </p>
+        {situacao === "esperando" ? (
+          <Estado
+            icone="computador"
+            pulsando
+            titulo="Toque em Aceitar no computador"
+            texto="O pedido está aberto na tela dele."
+          />
+        ) : (
+          <Estado
+            icone="recusado"
+            titulo="O computador recusou"
+            texto="Se foi sem querer, peça de novo e aceite na tela dele."
+            acao={tentarDeNovo}
+          />
+        )}
       </div>
     );
   }
 
   if (!estado) {
+    const termo = semAcento(busca.trim());
+    const visiveis = aulas.filter((a) => semAcento(a.title).includes(termo));
     return (
       <div className="lousa-controle">
         {topo}
-        <div className="lousa-controle__info">
-          <div className="lousa-controle__nome">Escolha a aula</div>
-        </div>
-        <ul className="lousa-controle__aulas">
-          {aulas.map((aula) => (
-            <li key={aula.path}>
-              <div className="lousa-controle__aula-nome">
-                {aula.title}
-                {aula.passos ? <small>{aula.passos} passos</small> : null}
-              </div>
-              <div className="lousa-controle__aula-acoes">
-                <button
-                  type="button"
-                  className="is-principal"
-                  disabled={situacao !== "conectado"}
-                  onClick={() => enviar({ tipo: "abrir", aula: aula.path })}
-                >
-                  Apresentar no computador
-                </button>
-                <button type="button" onClick={() => verAqui(aula)}>
-                  Ver aqui
-                </button>
-              </div>
-            </li>
-          ))}
-          {aulas.length === 0 && (
-            <li className="lousa-controle__aviso">Carregando a lista…</li>
+        <div className="lousa-controle__lista">
+          <h1>Escolha a aula</h1>
+          {aulas.length > 6 && (
+            <label className="lousa-controle__busca">
+              <Icone nome="busca" />
+              <input
+                type="search"
+                placeholder="Buscar aula"
+                aria-label="Buscar aula"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+              />
+            </label>
           )}
-        </ul>
+          <ul className="lousa-controle__aulas">
+            {visiveis.map((aula) => (
+              <li key={aula.path}>
+                <h2>{aula.title}</h2>
+                {aula.passos ? <p>{aula.passos} passos</p> : null}
+                <div className="lousa-controle__aula-acoes">
+                  <button
+                    type="button"
+                    className="is-principal"
+                    onClick={() => enviar({ tipo: "abrir", aula: aula.path })}
+                  >
+                    Apresentar
+                  </button>
+                  <button type="button" onClick={() => verAqui(aula)}>
+                    Ver aqui
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {visiveis.length === 0 && (
+            <p className="lousa-controle__vazio">
+              {aulas.length
+                ? "Nenhuma aula com esse nome."
+                : "Carregando a lista…"}
+            </p>
+          )}
+        </div>
       </div>
     );
   }
