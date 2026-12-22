@@ -29,6 +29,8 @@ export interface RiscoCaneta {
   createdAt: number;
   forma?: FormaRisco;
   texto?: string;
+  /** espessura própria (rabisco do celular); senão vale a do estilo */
+  largura?: number;
 }
 
 /** Tamanho (na cena) do texto escrito ao vivo. */
@@ -195,7 +197,7 @@ const drawStrokePolygon = (
 ) => {
   const opts = STROKE_OPTIONS[risco.estilo];
   const outline = getStroke(screenPoints, {
-    size: Math.max(2, opts.size * camera.zoom),
+    size: Math.max(2, (risco.largura ?? opts.size) * camera.zoom),
     thinning: opts.thinning,
     smoothing: opts.smoothing,
     streamline: opts.streamline,

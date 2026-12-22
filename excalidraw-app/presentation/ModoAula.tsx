@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 
+import { CamadaRabisco } from "./CamadaRabisco";
+
 import { passoDoDeslize } from "./controleRemoto";
+import { CORES_CANETA } from "./efeitos/caneta";
 import { EspelhoAula } from "./EspelhoAula";
 
+import type { Rabisco } from "./CamadaRabisco";
+import type { CameraTela } from "./EspelhoAula";
+
 import type { ComandoControle, EstadoControle } from "./controleRemoto";
+
+const TINTAS = CORES_CANETA.filter((c) =>
+  ["Giz", "Amarelo", "Verde", "Vermelho"].includes(c.nome),
+);
 
 /** Celular controlando uma aula: espelho em cima, barra fina embaixo. */
 export const ModoAula = ({
@@ -19,6 +29,13 @@ export const ModoAula = ({
   const toqueRef = useRef<{ x: number; y: number; em: number } | null>(null);
   useEffect(() => setFalhou(false), [estado.aula]);
   const aula = falhou ? null : estado.aula;
+  const [caneta, setCaneta] = useState(false);
+  const [cor, setCor] = useState(CORES_CANETA[0].hex);
+  const [riscos, setRiscos] = useState<Rabisco[]>([]);
+  const [camera, setCamera] = useState<CameraTela | null>(null);
+  // como a caneta do computador: o rabisco é do passo
+  useEffect(() => setRiscos([]), [estado.passo, estado.aula]);
+  const desenhando = caneta && !!aula;
 
   const escolher = (cmd: ComandoControle) => {
     setMenu(false);
@@ -35,7 +52,7 @@ export const ModoAula = ({
         onPointerUp={(e) => {
           const ini = toqueRef.current;
           toqueRef.current = null;
-          if (!ini || estado.quadroInteiro) {
+          if (!ini || desenhando) {
             return;
           }
           const passo = passoDoDeslize(
@@ -49,11 +66,23 @@ export const ModoAula = ({
         }}
       >
         {aula ? (
-          <EspelhoAula
-            estado={{ ...estado, aula }}
-            aoMoverCamera={() => {}}
-            aoFalhar={() => setFalhou(true)}
-          />
+          <>
+            <EspelhoAula
+              estado={{ ...estado, aula }}
+              aoMoverCamera={setCamera}
+              aoFalhar={() => setFalhou(true)}
+            />
+            <CamadaRabisco
+              ativa={desenhando}
+              cor={cor}
+              camera={camera}
+              riscos={riscos}
+              aoTerminar={(risco, mensagens) => {
+                setRiscos((r) => [...r, risco]);
+                mensagens.forEach(enviar);
+              }}
+            />
+          </>
         ) : (
           <div className="lousa-aula__sem-espelho">
             {estado.secao && <small>{estado.secao}</small>}
@@ -62,6 +91,33 @@ export const ModoAula = ({
               Esta aula está só no computador; o espelho funciona com as aulas
               do site.
             </p>
+          </div>
+        )}
+        {desenhando && (
+          <div
+            className="lousa-aula__tintas"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            {TINTAS.map((t) => (
+              <button
+                key={t.hex}
+                type="button"
+                aria-label={`Cor ${t.nome}`}
+                aria-pressed={cor === t.hex}
+                style={{ "--tinta": t.hex } as React.CSSProperties}
+                onClick={() => setCor(t.hex)}
+              />
+            ))}
+            <button
+              type="button"
+              className="lousa-aula__apagar"
+              onClick={() => {
+                setRiscos([]);
+                enviar({ tipo: "apagar-tracos" });
+              }}
+            >
+              Apagar
+            </button>
           </div>
         )}
       </div>
@@ -84,6 +140,16 @@ export const ModoAula = ({
           onClick={() => enviar({ tipo: "proximo" })}
         >
           →
+        </button>
+        <button
+          type="button"
+          className="lousa-aula__caneta"
+          aria-label="Caneta"
+          aria-pressed={desenhando}
+          disabled={!aula}
+          onClick={() => setCaneta((v) => !v)}
+        >
+          ✎
         </button>
         <button
           type="button"

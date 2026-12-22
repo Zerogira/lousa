@@ -249,7 +249,9 @@ export const TelaControle = ({ sala }: { sala: string }) => {
   const enviar = (cmd: ComandoControle) => {
     if (connRef.current?.open) {
       connRef.current.send(cmd);
-      navigator.vibrate?.(15);
+      if (cmd.tipo !== "traco") {
+        navigator.vibrate?.(15);
+      }
     }
   };
 

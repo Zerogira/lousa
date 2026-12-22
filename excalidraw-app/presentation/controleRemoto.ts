@@ -3,6 +3,7 @@
  * puras: sala, link, mensagens e validação. A conexão mora em
  * `useControleRemoto.ts` e a tela do celular em `TelaControle.tsx`.
  */
+import { CORES_CANETA, distanciaPontoSegmento } from "./efeitos/caneta";
 
 /** Prefixo dos ids no broker público do PeerJS (evita colidir com outros apps). */
 export const PREFIXO_PEER = "lousa-ctrl-";
@@ -15,7 +16,23 @@ export type ComandoControle =
   | { tipo: "destaque" }
   | { tipo: "fim" }
   | { tipo: "abrir"; aula: string }
-  | { tipo: "sair" };
+  | { tipo: "sair" }
+  | TracoCelular
+  | { tipo: "apagar-tracos" };
+
+/** Rabisco do celular: pontos `[x0,y0,x1,y1,…]` em coordenadas da cena. */
+export interface TracoCelular {
+  tipo: "traco";
+  id: string;
+  cor: string;
+  largura: number;
+  pontos: number[];
+  /** traço grande demais vai em várias mensagens com o mesmo `id` */
+  parte?: number;
+}
+
+/** Máximo de números por mensagem (a reserva só aceita mensagens pequenas). */
+export const MAX_PONTOS_TRACO = 2000;
 
 export interface EstadoControle {
   tipo: "estado";
@@ -128,7 +145,35 @@ export const lerComando = (dado: unknown): ComandoControle | null => {
     case "destaque":
     case "fim":
     case "sair":
+    case "apagar-tracos":
       return { tipo };
+    case "traco": {
+      const { id, cor, largura, pontos, parte } = dado as Record<
+        string,
+        unknown
+      >;
+      return typeof id === "string" &&
+        /^[a-z0-9-]{1,40}$/.test(id) &&
+        CORES_CANETA.some((c) => c.hex === cor) &&
+        typeof largura === "number" &&
+        largura >= 1 &&
+        largura <= 12 &&
+        Array.isArray(pontos) &&
+        pontos.length >= 2 &&
+        pontos.length <= MAX_PONTOS_TRACO &&
+        pontos.length % 2 === 0 &&
+        pontos.every((n) => Number.isFinite(n)) &&
+        (parte === undefined || Number.isInteger(parte))
+        ? {
+            tipo,
+            id,
+            cor: cor as string,
+            largura,
+            pontos: pontos as number[],
+            ...(parte === undefined ? {} : { parte: parte as number }),
+          }
+        : null;
+    }
     case "abrir": {
       const aula = aulaDoSite((dado as Record<string, unknown>).aula);
       return aula ? { tipo, aula } : null;
@@ -195,4 +240,58 @@ export const passoDoDeslize = (dx: number, dy: number, ms: number): number => {
     return 0;
   }
   return dx < 0 ? 1 : -1;
+};
+
+/** Ramer–Douglas–Peucker: tira os pontos que quase não mudam a linha. */
+export const simplificar = (
+  pontos: [number, number][],
+  tolerancia: number,
+): [number, number][] => {
+  if (pontos.length < 3) {
+    return pontos;
+  }
+  const manter = new Set([0, pontos.length - 1]);
+  const pilha: [number, number][] = [[0, pontos.length - 1]];
+  while (pilha.length) {
+    const [ini, fim] = pilha.pop()!;
+    let longe = 0;
+    let indice = 0;
+    for (let i = ini + 1; i < fim; i++) {
+      const d = distanciaPontoSegmento(
+        ...pontos[i],
+        ...pontos[ini],
+        ...pontos[fim],
+      );
+      if (d > longe) {
+        longe = d;
+        indice = i;
+      }
+    }
+    if (longe > tolerancia) {
+      manter.add(indice);
+      pilha.push([ini, indice], [indice, fim]);
+    }
+  }
+  return pontos.filter((_, i) => manter.has(i));
+};
+
+/** Um traço (já na cena) → uma ou mais mensagens pequenas. */
+export const mensagensDoTraco = (
+  traco: { id: string; cor: string; largura: number },
+  pontos: [number, number][],
+): TracoCelular[] => {
+  const porParte = MAX_PONTOS_TRACO / 2;
+  const partes: TracoCelular[] = [];
+  // cada parte repete o último ponto da anterior, para a linha não partir
+  for (let i = 0; i === 0 || i < pontos.length - 1; i += porParte - 1) {
+    partes.push({
+      tipo: "traco",
+      ...traco,
+      parte: partes.length,
+      pontos: pontos
+        .slice(i, i + porParte)
+        .flatMap(([x, y]) => [arredondar(x), arredondar(y)]),
+    });
+  }
+  return partes;
 };

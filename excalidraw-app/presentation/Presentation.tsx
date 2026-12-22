@@ -80,7 +80,11 @@ import type {
   RiscoCaneta,
 } from "./efeitos/caneta";
 import type { ChalkEffectController } from "./efeitos/chalkDraw";
-import type { CameraEspelho, ComandoControle } from "./controleRemoto";
+import type {
+  CameraEspelho,
+  ComandoControle,
+  TracoCelular,
+} from "./controleRemoto";
 import type { LinhaDoTempo } from "./linhaDoTempo";
 
 import type { LousaConfig } from "../lousa/config";
@@ -2027,7 +2031,8 @@ export function PresentationScene(props: {
     null,
   );
   useEffect(() => {
-    if (!excalidrawAPI) {
+    // antes de a tela ser medida (altura 1) a câmera não vale nada
+    if (!excalidrawAPI || presentationHeight <= 1) {
       return;
     }
     let timer = 0;
@@ -2108,6 +2113,48 @@ export function PresentationScene(props: {
     },
     [],
   );
+  // rabisco do celular: entra na mesma camada da caneta (não vai para o arquivo)
+  const tracosRecebidosRef = useRef(new Set<string>());
+  const receberTraco = (cmd: TracoCelular) => {
+    const id = `cel-${cmd.id}-${cmd.parte ?? 0}`;
+    // a reserva pode entregar a mesma mensagem duas vezes
+    if (tracosRecebidosRef.current.has(id)) {
+      return;
+    }
+    tracosRecebidosRef.current.add(id);
+    const stepIdx = frameIndexRef.current;
+    // no quadro inteiro o celular manda coordenadas do quadro, e o risco é
+    // guardado relativo à moldura do passo (como a caneta do computador)
+    const moldura = fullBoardRef.current ? frames[stepIdx] : null;
+    const ox = moldura?.x ?? 0;
+    const oy = moldura?.y ?? 0;
+    const pontos = [];
+    for (let i = 0; i < cmd.pontos.length; i += 2) {
+      pontos.push({ x: cmd.pontos[i] - ox, y: cmd.pontos[i + 1] - oy });
+    }
+    strokesByStepRef.current.set(stepIdx, [
+      ...(strokesByStepRef.current.get(stepIdx) ?? []),
+      {
+        id,
+        pontos,
+        cor: cmd.cor,
+        largura: cmd.largura,
+        estilo: "giz",
+        createdAt: performance.now(),
+        forma: "livre",
+      },
+    ]);
+    ensureCanetaEffect();
+  };
+  const apagarTracosDoCelular = () => {
+    for (const [passo, lista] of strokesByStepRef.current) {
+      strokesByStepRef.current.set(
+        passo,
+        lista.filter((r) => !r.id.startsWith("cel-")),
+      );
+    }
+    ensureCanetaEffect();
+  };
   const comandoRef = useRef<(cmd: ComandoControle) => void>(() => {});
   useEffect(() => vinculo.tratarComandos((cmd) => comandoRef.current(cmd)), []);
   comandoRef.current = (cmd) => {
@@ -2138,6 +2185,12 @@ export function PresentationScene(props: {
         break;
       case "fim":
         irParaOFim();
+        break;
+      case "traco":
+        receberTraco(cmd);
+        break;
+      case "apagar-tracos":
+        apagarTracosDoCelular();
         break;
     }
   };

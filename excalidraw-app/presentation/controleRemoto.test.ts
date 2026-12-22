@@ -6,9 +6,11 @@ import {
   lerComando,
   lerEstado,
   linkDoControle,
+  mensagensDoTraco,
   partesDoNome,
   passoDoDeslize,
   salaValida,
+  simplificar,
 } from "./controleRemoto";
 
 describe("controleRemoto", () => {
@@ -125,5 +127,60 @@ describe("controleRemoto", () => {
     expect(cel.zoom).toBe(1);
     expect(500 / (2 * cel.zoom) - cel.scrollX).toBe(240);
     expect(600 / (2 * cel.zoom) - cel.scrollY).toBe(130);
+  });
+
+  it("aceita só traço bem formado", () => {
+    const traco = {
+      tipo: "traco",
+      id: "a-1",
+      cor: "#ffd43b",
+      largura: 7,
+      pontos: [1, 2, 3, 4],
+    };
+    expect(lerComando(traco)).toEqual(traco);
+    expect(lerComando({ tipo: "apagar-tracos" })).toEqual({
+      tipo: "apagar-tracos",
+    });
+    for (const ruim of [
+      { cor: "red" },
+      { largura: 40 },
+      { pontos: [1, 2, 3] },
+      { pontos: [1, NaN] },
+      { pontos: Array(2002).fill(1) },
+      { id: 5 },
+      { parte: 0.5 },
+    ]) {
+      expect(lerComando({ ...traco, ...ruim })).toBeNull();
+    }
+  });
+
+  it("simplifica a linha reta e divide o traço comprido", () => {
+    expect(
+      simplificar(
+        [
+          [0, 0],
+          [5, 0.1],
+          [10, 0],
+          [10, 10],
+        ],
+        1,
+      ),
+    ).toEqual([
+      [0, 0],
+      [10, 0],
+      [10, 10],
+    ]);
+    const longo = Array.from({ length: 1500 }, (_, i): [number, number] => [
+      i,
+      i % 2,
+    ]);
+    const partes = mensagensDoTraco(
+      { id: "a", cor: "#ffd43b", largura: 7 },
+      longo,
+    );
+    expect(partes).toHaveLength(2);
+    expect(partes.every((p) => lerComando(p))).toBe(true);
+    expect(partes[1].pontos.slice(0, 2)).toEqual(partes[0].pontos.slice(-2));
+    expect(partes[1].pontos.slice(-2)).toEqual([1499, 1]);
   });
 });
