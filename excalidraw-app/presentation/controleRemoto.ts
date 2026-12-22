@@ -25,7 +25,66 @@ export interface EstadoControle {
   secao: string;
   quadroInteiro: boolean;
   passos: { nome: string; secao: string }[];
+  /** caminho da aula no site (`aulas/`), ou `null` se não estiver lá */
+  aula: string | null;
+  camera: CameraEspelho | null;
+  destaque: boolean;
+  /** peças do passo ainda não reveladas (modo "revelar por clique") */
+  ocultos: string[];
 }
+
+/** Centro da vista (na cena), zoom e tamanho da tela do computador. */
+export interface CameraEspelho {
+  x: number;
+  y: number;
+  zoom: number;
+  w: number;
+  h: number;
+}
+
+/** Só caminho relativo de aula: nada de URL nem subir pasta. */
+export const aulaDoSite = (aula: unknown): string | null =>
+  typeof aula === "string" &&
+  /\.excalidraw(\.md)?$/.test(aula) &&
+  !aula.includes("..") &&
+  !/^[a-z]+:|^\//i.test(aula)
+    ? aula
+    : null;
+
+const arredondar = (v: number, casas = 1) =>
+  Math.round(v * 10 ** casas) / 10 ** casas;
+
+export const centroDaCamera = (
+  cam: { scrollX: number; scrollY: number; zoom: number },
+  w: number,
+  h: number,
+): CameraEspelho => ({
+  x: arredondar(w / (2 * cam.zoom) - cam.scrollX),
+  y: arredondar(h / (2 * cam.zoom) - cam.scrollY),
+  zoom: arredondar(cam.zoom, 4),
+  w: Math.round(w),
+  h: Math.round(h),
+});
+
+/** Câmera do celular que mostra pelo menos o que o computador mostra. */
+export const cameraDoEspelho = (cam: CameraEspelho, w: number, h: number) => {
+  const zoom = cam.zoom * Math.min(w / cam.w, h / cam.h);
+  return {
+    zoom,
+    scrollX: w / (2 * zoom) - cam.x,
+    scrollY: h / (2 * zoom) - cam.y,
+  };
+};
+
+const lerCamera = (dado: unknown): CameraEspelho | null => {
+  const c = (dado ?? {}) as Record<string, unknown>;
+  const numeros = [c.x, c.y, c.zoom, c.w, c.h];
+  if (!numeros.every((n) => Number.isFinite(n))) {
+    return null;
+  }
+  const [x, y, zoom, w, h] = numeros as number[];
+  return zoom > 0 && w > 0 && h > 0 ? { x, y, zoom, w, h } : null;
+};
 
 const ALFABETO = "abcdefghjkmnpqrstuvwxyz23456789";
 
@@ -71,14 +130,8 @@ export const lerComando = (dado: unknown): ComandoControle | null => {
     case "sair":
       return { tipo };
     case "abrir": {
-      const aula = (dado as Record<string, unknown>).aula;
-      // só caminho relativo de aula, nada de URL ou subir pasta
-      return typeof aula === "string" &&
-        /\.excalidraw(\.md)?$/.test(aula) &&
-        !aula.includes("..") &&
-        !/^[a-z]+:|^\//i.test(aula)
-        ? { tipo, aula }
-        : null;
+      const aula = aulaDoSite((dado as Record<string, unknown>).aula);
+      return aula ? { tipo, aula } : null;
     }
     case "ir":
       return typeof passo === "number" && Number.isInteger(passo) && passo >= 0
@@ -113,6 +166,12 @@ export const lerEstado = (dado: unknown): EstadoControle | null => {
       nome: String(p?.nome ?? ""),
       secao: String(p?.secao ?? ""),
     })),
+    aula: aulaDoSite(d.aula),
+    camera: lerCamera(d.camera),
+    destaque: !!d.destaque,
+    ocultos: Array.isArray(d.ocultos)
+      ? d.ocultos.filter((x): x is string => typeof x === "string")
+      : [],
   };
 };
 

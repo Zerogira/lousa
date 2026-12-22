@@ -1,4 +1,6 @@
 import {
+  cameraDoEspelho,
+  centroDaCamera,
   criarSala,
   idDoPeer,
   lerComando,
@@ -82,5 +84,46 @@ describe("controleRemoto", () => {
     expect(passoDoDeslize(-120, 10, 900)).toBe(0);
     expect(passoDoDeslize(-40, 0, 100)).toBe(0);
     expect(passoDoDeslize(-100, 120, 100)).toBe(0);
+  });
+
+  it("lê aula, câmera e peças ocultas, recusando o que não presta", () => {
+    const base = { tipo: "estado", passo: 0, total: 1, passos: [] };
+    const camera = { x: 1, y: 2, zoom: 0.5, w: 100, h: 50 };
+    expect(
+      lerEstado({
+        ...base,
+        aula: "a/b.excalidraw",
+        camera,
+        destaque: true,
+        ocultos: ["x", 3],
+      }),
+    ).toMatchObject({
+      aula: "a/b.excalidraw",
+      camera,
+      destaque: true,
+      ocultos: ["x"],
+    });
+    expect(lerEstado(base)).toMatchObject({
+      aula: null,
+      camera: null,
+      ocultos: [],
+    });
+    expect(
+      lerEstado({
+        ...base,
+        aula: "https://x/y.excalidraw",
+        camera: { ...camera, zoom: 0 },
+      }),
+    ).toMatchObject({ aula: null, camera: null });
+    expect(lerEstado({ ...base, aula: "../y.excalidraw" })?.aula).toBeNull();
+  });
+
+  it("o celular enquadra o mesmo centro do computador", () => {
+    const pc = centroDaCamera({ scrollX: 10, scrollY: 20, zoom: 2 }, 1000, 600);
+    expect(pc).toEqual({ x: 240, y: 130, zoom: 2, w: 1000, h: 600 });
+    const cel = cameraDoEspelho(pc, 500, 600);
+    expect(cel.zoom).toBe(1);
+    expect(500 / (2 * cel.zoom) - cel.scrollX).toBe(240);
+    expect(600 / (2 * cel.zoom) - cel.scrollY).toBe(130);
   });
 });

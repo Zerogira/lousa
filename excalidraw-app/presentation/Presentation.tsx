@@ -67,6 +67,8 @@ import { ehChromeApresentacao } from "./chromeApresentacao";
 import { QrCode } from "./TelaControle";
 import { linkDoControle, partesDoNome, passoDoDeslize } from "./controleRemoto";
 import { useVinculo, vinculo } from "./vinculoCelular";
+import { aulaDoSite, centroDaCamera } from "./controleRemoto";
+import { buildElementMap, getPositionedElementsForFrame } from "./visibilidade";
 
 import "./Presentation.scss";
 import "./TelaControle.scss";
@@ -78,7 +80,7 @@ import type {
   RiscoCaneta,
 } from "./efeitos/caneta";
 import type { ChalkEffectController } from "./efeitos/chalkDraw";
-import type { ComandoControle } from "./controleRemoto";
+import type { CameraEspelho, ComandoControle } from "./controleRemoto";
 import type { LinhaDoTempo } from "./linhaDoTempo";
 
 import type { LousaConfig } from "../lousa/config";
@@ -147,44 +149,6 @@ export const getFrameIndexFromLink = (link: string) => {
     throw new Error("Invalid match");
   }
   return parseInt(match[1]);
-};
-
-const getPositionedElementsForFrame = (
-  frame: ExcalidrawFrameElement,
-  allElements: ExcalidrawElement[],
-) =>
-  allElements
-    .filter((e) => e.frameId === frame.id)
-    .map((e) => ({
-      ...e,
-      x: e.x - frame.x,
-      y: e.y - frame.y,
-    }));
-
-const getBaseKey = (e: ExcalidrawElement) =>
-  `${e.type}-${e.customData?.name ?? e.id}`;
-
-// Build map of element name to element, if element name is repeated within the same frame
-// give it a _N suffix where N starts from 1
-const buildElementMap = (
-  frameElements: ExcalidrawElement[],
-): Map<string, ExcalidrawElement> => {
-  const map = new Map<string, ExcalidrawElement>();
-  const counts = new Map<string, number>();
-  for (const element of frameElements) {
-    const baseKey = getBaseKey(element);
-    let key = baseKey;
-    // If this key is already used, append a suffix.
-    if (map.has(key)) {
-      const count = (counts.get(baseKey) ?? 0) + 1;
-      counts.set(baseKey, count);
-      key = `${baseKey}-${count}`;
-    } else {
-      counts.set(baseKey, 0);
-    }
-    map.set(key, element);
-  }
-  return map;
 };
 
 export function PresentationScene(props: {
@@ -2058,6 +2022,57 @@ export function PresentationScene(props: {
     () => frames.map((f) => partesDoNome(f.name)),
     [frames],
   );
+  // câmera para o espelho do celular: só depois que para de mexer
+  const [cameraEspelho, setCameraEspelho] = useState<CameraEspelho | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!excalidrawAPI) {
+      return;
+    }
+    let timer = 0;
+    const medir = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const st = excalidrawAPI.getAppState();
+        const nova = centroDaCamera(
+          {
+            scrollX: st.scrollX,
+            scrollY: st.scrollY,
+            zoom: st.zoom.value,
+          },
+          canvasViewportWidth,
+          presentationHeight,
+        );
+        setCameraEspelho((antes) =>
+          JSON.stringify(antes) === JSON.stringify(nova) ? antes : nova,
+        );
+      }, 200);
+    };
+    medir();
+    const parar = excalidrawAPI.onScrollChange(medir);
+    return () => {
+      window.clearTimeout(timer);
+      parar();
+    };
+  }, [excalidrawAPI, canvasViewportWidth, presentationHeight]);
+  // revelar por clique: peças do passo que ainda não apareceram
+  const ocultos = useMemo(() => {
+    const tl = timelineRef.current;
+    if (!subStep.total || tl?.revelar !== "clique") {
+      return [];
+    }
+    const visiveis = new Set(
+      estadoNoInstante(
+        tl,
+        tl.totalAutoDurationMs + 10_000,
+        subStep.current,
+      ).elements.map((e) => e.id),
+    );
+    return getPositionedElementsForFrame(frames[frameIndex], elements)
+      .filter((e) => !visiveis.has(e.id))
+      .map((e) => e.id);
+  }, [elements, frameIndex, frames, subStep]);
   const estadoControle = useMemo(
     () => ({
       tipo: "estado" as const,
@@ -2067,8 +2082,21 @@ export function PresentationScene(props: {
       secao: nomesDosPassos[frameIndex]?.secao ?? "",
       quadroInteiro: fullBoard,
       passos: nomesDosPassos,
+      aula: aulaDoSite(currentAula),
+      camera: cameraEspelho,
+      destaque: focusEnabled,
+      ocultos,
     }),
-    [frameIndex, frames.length, fullBoard, nomesDosPassos],
+    [
+      cameraEspelho,
+      currentAula,
+      focusEnabled,
+      frameIndex,
+      frames.length,
+      fullBoard,
+      nomesDosPassos,
+      ocultos,
+    ],
   );
   const vinc = useVinculo();
   useEffect(() => {

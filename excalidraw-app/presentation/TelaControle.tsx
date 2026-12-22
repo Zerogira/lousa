@@ -10,6 +10,7 @@ import {
   topicoDoPc,
 } from "./canalReserva";
 import { criarSala, idDoPeer, lerEstado, salaValida } from "./controleRemoto";
+import { ModoAula } from "./ModoAula";
 
 import "./TelaControle.scss";
 
@@ -102,7 +103,6 @@ export const TelaControle = ({ sala }: { sala: string }) => {
   );
   const [estado, setEstado] = useState<EstadoControle | null>(null);
   const [aulas, setAulas] = useState<AulaDoCelular[]>([]);
-  const [verPassos, setVerPassos] = useState(false);
   const connRef = useRef<DataConnection | null>(null);
   const peerRef = useRef<Peer | null>(null);
   const [tentativa, setTentativa] = useState(0);
@@ -281,11 +281,6 @@ export const TelaControle = ({ sala }: { sala: string }) => {
           ? "Conectando…"
           : "Reconectando…"}
       </span>
-      {estado && (
-        <button type="button" onClick={() => enviar({ tipo: "sair" })}>
-          Trocar aula
-        </button>
-      )}
     </header>
   );
 
@@ -353,78 +348,9 @@ export const TelaControle = ({ sala }: { sala: string }) => {
   }
 
   return (
-    <div className="lousa-controle">
+    <div className="lousa-controle is-aula">
       {topo}
-      <div className="lousa-controle__info">
-        {estado ? (
-          <>
-            <div className="lousa-controle__secao">{estado.secao}</div>
-            <div className="lousa-controle__nome">{estado.nome}</div>
-            <div className="lousa-controle__conta">
-              {estado.passo + 1} / {estado.total}
-            </div>
-          </>
-        ) : (
-          <div className="lousa-controle__nome">Aguardando a apresentação…</div>
-        )}
-      </div>
-
-      <div className="lousa-controle__setas">
-        <button
-          type="button"
-          aria-label="Passo anterior"
-          onClick={() => enviar({ tipo: "anterior" })}
-        >
-          ←
-        </button>
-        <button
-          type="button"
-          className="is-principal"
-          aria-label="Próximo passo"
-          onClick={() => enviar({ tipo: "proximo" })}
-        >
-          →
-        </button>
-      </div>
-
-      <div className="lousa-controle__extras">
-        <button
-          type="button"
-          aria-pressed={estado?.quadroInteiro}
-          onClick={() => enviar({ tipo: "quadro" })}
-        >
-          Quadro inteiro
-        </button>
-        <button type="button" onClick={() => enviar({ tipo: "destaque" })}>
-          Destaque
-        </button>
-        <button type="button" onClick={() => setVerPassos((v) => !v)}>
-          Passos
-        </button>
-      </div>
-
-      {verPassos && estado && (
-        <ol className="lousa-controle__passos">
-          {estado.passos.map((p, i) => (
-            <li key={i}>
-              <button
-                type="button"
-                className={i === estado.passo ? "is-atual" : ""}
-                onClick={() => {
-                  enviar({ tipo: "ir", passo: i });
-                  setVerPassos(false);
-                }}
-              >
-                <span>{i + 1}</span>
-                <span>
-                  {p.nome}
-                  {p.secao && <small>{p.secao}</small>}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      )}
+      <ModoAula estado={estado} enviar={enviar} />
     </div>
   );
 };
