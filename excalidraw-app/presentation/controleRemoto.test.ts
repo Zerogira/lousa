@@ -1,4 +1,6 @@
 import {
+  estadoAtrasado,
+  preverEstado,
   cameraDoEspelho,
   centroDaCamera,
   criarSala,
@@ -182,5 +184,49 @@ describe("controleRemoto", () => {
     expect(partes.every((p) => lerComando(p))).toBe(true);
     expect(partes[1].pontos.slice(0, 2)).toEqual(partes[0].pontos.slice(-2));
     expect(partes[1].pontos.slice(-2)).toEqual([1499, 1]);
+  });
+});
+
+describe("interface otimista", () => {
+  const base = {
+    tipo: "estado",
+    passo: 1,
+    total: 3,
+    nome: "B",
+    secao: "S1",
+    quadroInteiro: false,
+    passos: [
+      { nome: "A", secao: "S1" },
+      { nome: "B", secao: "S1" },
+      { nome: "C", secao: "S2" },
+    ],
+    camera: { x: 1, y: 1, zoom: 1, w: 10, h: 10 },
+    ocultos: [],
+  } as any;
+
+  it("prevê o passo e o nome, sem câmera", () => {
+    const p = preverEstado(base, { tipo: "proximo" })!;
+    expect([p.passo, p.nome, p.secao, p.camera]).toEqual([2, "C", "S2", null]);
+    expect(preverEstado(base, { tipo: "anterior" })!.passo).toBe(0);
+    expect(preverEstado(base, { tipo: "ir", passo: 0 })!.passo).toBe(0);
+  });
+
+  it("não prevê quando não sabe", () => {
+    expect(preverEstado({ ...base, passo: 2 }, { tipo: "proximo" })).toBeNull();
+    expect(
+      preverEstado({ ...base, ocultos: ["x"] }, { tipo: "proximo" }),
+    ).toBeNull();
+    expect(
+      preverEstado({ ...base, quadroInteiro: true }, { tipo: "proximo" }),
+    ).toBeNull();
+    expect(preverEstado(base, { tipo: "quadro" })).toBeNull();
+  });
+
+  it("ignora o estado velho que chega logo depois", () => {
+    const prev = { de: 1, para: 2, ate: 2000 };
+    expect(estadoAtrasado(prev, { ...base, passo: 1 }, 1000)).toBe(true);
+    expect(estadoAtrasado(prev, { ...base, passo: 2 }, 1000)).toBe(false);
+    expect(estadoAtrasado(prev, { ...base, passo: 1 }, 3000)).toBe(false);
+    expect(estadoAtrasado(null, base, 1000)).toBe(false);
   });
 });

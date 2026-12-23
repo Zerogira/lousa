@@ -295,3 +295,57 @@ export const mensagensDoTraco = (
   }
   return partes;
 };
+
+/**
+ * Interface otimista: o passo que o computador vai mostrar depois do comando,
+ * para o celular trocar o espelho no toque. `null` quando não dá para prever
+ * (passo com itens ainda escondidos: o "próximo" revela em vez de avançar;
+ * quadro inteiro; fora dos limites).
+ */
+export const preverEstado = (
+  atual: EstadoControle,
+  cmd: ComandoControle,
+): EstadoControle | null => {
+  if (atual.quadroInteiro) {
+    return null;
+  }
+  let passo: number;
+  if (cmd.tipo === "proximo") {
+    if (atual.ocultos.length) {
+      return null;
+    }
+    passo = atual.passo + 1;
+  } else if (cmd.tipo === "anterior") {
+    passo = atual.passo - 1;
+  } else if (cmd.tipo === "ir") {
+    passo = cmd.passo;
+  } else {
+    return null;
+  }
+  if (passo === atual.passo || passo < 0 || passo >= atual.total) {
+    return null;
+  }
+  const info = atual.passos[passo];
+  return {
+    ...atual,
+    passo,
+    nome: info?.nome ?? atual.nome,
+    secao: info?.secao ?? atual.secao,
+    // sem câmera: o espelho enquadra o passo inteiro até a do computador chegar
+    camera: null,
+    ocultos: [],
+  };
+};
+
+export interface Previsao {
+  de: number;
+  para: number;
+  ate: number;
+}
+
+/** Estado velho (ainda do passo de antes) que chegou depois da previsão. */
+export const estadoAtrasado = (
+  previsao: Previsao | null,
+  chegou: EstadoControle,
+  agora = Date.now(),
+) => !!previsao && agora < previsao.ate && chegou.passo === previsao.de;

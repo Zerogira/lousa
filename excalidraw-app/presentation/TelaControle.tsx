@@ -9,7 +9,15 @@ import {
   topicoDoCelular,
   topicoDoPc,
 } from "./canalReserva";
-import { criarSala, idDoPeer, lerEstado, salaValida } from "./controleRemoto";
+import {
+  type Previsao,
+  criarSala,
+  estadoAtrasado,
+  idDoPeer,
+  lerEstado,
+  preverEstado,
+  salaValida,
+} from "./controleRemoto";
 import { Icone } from "./iconesControle";
 import { ModoAula } from "./ModoAula";
 
@@ -137,6 +145,7 @@ export const TelaControle = ({ sala }: { sala: string }) => {
     salaValida(sala) ? "conectando" : "invalido",
   );
   const [estado, setEstado] = useState<EstadoControle | null>(null);
+  const previstoRef = useRef<Previsao | null>(null);
   const [aulas, setAulas] = useState<AulaDoCelular[]>([]);
   const [busca, setBusca] = useState("");
   const connRef = useRef<DataConnection | null>(null);
@@ -188,7 +197,8 @@ export const TelaControle = ({ sala }: { sala: string }) => {
           );
         } else {
           const e = lerEstado(dado);
-          if (e) {
+          if (e && !estadoAtrasado(previstoRef.current, e)) {
+            previstoRef.current = null;
             setEstado(e);
           }
         }
@@ -285,6 +295,19 @@ export const TelaControle = ({ sala }: { sala: string }) => {
   const enviar = (cmd: ComandoControle) => {
     if (connRef.current?.open) {
       connRef.current.send(cmd);
+      // interface otimista: o espelho já vai para o passo, o computador confirma
+      setEstado((atual) => {
+        const previsto = atual && preverEstado(atual, cmd);
+        if (!previsto || !atual) {
+          return atual;
+        }
+        previstoRef.current = {
+          de: atual.passo,
+          para: previsto.passo,
+          ate: Date.now() + 1500,
+        };
+        return previsto;
+      });
       if (cmd.tipo !== "traco") {
         navigator.vibrate?.(15);
       }
