@@ -107,8 +107,12 @@ const ALFABETO = "abcdefghjkmnpqrstuvwxyz23456789";
 
 /** Código de sala curto e difícil de adivinhar (10 caracteres, ~49 bits). */
 export const criarSala = (
-  aleatorio: (n: number) => Uint8Array = (n) =>
-    crypto.getRandomValues(new Uint8Array(n)),
+  aleatorio: (n: number) => Uint8Array = (n) => {
+    // usa o próprio array: há ambientes em que a função não o devolve
+    const bytes = new Uint8Array(n);
+    crypto.getRandomValues(bytes);
+    return bytes;
+  },
 ): string =>
   Array.from(aleatorio(10), (b) => ALFABETO[b % ALFABETO.length]).join("");
 
