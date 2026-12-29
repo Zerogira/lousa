@@ -48,11 +48,11 @@
 
     &:active:enabled {
       transform: scale(0.97);
-      background: rgba($moderno-ciano, 0.12);
+      background: rgba($moderno-marca, 0.12);
     }
 
     &:focus-visible {
-      outline: 2px solid $moderno-ciano;
+      outline: 2px solid $moderno-marca;
       outline-offset: 2px;
     }
 
@@ -62,19 +62,15 @@
 
     &.is-principal {
       border-color: transparent;
-      background: linear-gradient(
-        135deg,
-        $moderno-ciano-claro,
-        $moderno-violeta-claro
-      );
-      color: $moderno-fundo;
+      background: $moderno-marca;
+      color: $moderno-sobre-marca;
       font-weight: 700;
     }
 
     &[aria-pressed="true"] {
-      border-color: rgba($moderno-ciano, 0.6);
-      background: rgba($moderno-ciano, 0.14);
-      color: $moderno-ciano-claro;
+      border-color: rgba($moderno-marca, 0.6);
+      background: rgba($moderno-marca, 0.14);
+      color: $moderno-marca-tinta;
     }
   }
 
@@ -95,16 +91,16 @@
     background: $moderno-texto-3;
 
     &.is-conectado {
-      background: #69db7c;
+      background: #10b981;
     }
 
     &.is-esperando {
-      background: #ffd43b;
+      background: #edd13d;
     }
 
     &.is-perdido,
     &.is-recusado {
-      background: #ff8787;
+      background: #f43f5e;
     }
   }
 
@@ -145,7 +141,7 @@
     margin-bottom: 12px;
     border-radius: 50%;
     border: 1px solid $moderno-borda-forte;
-    color: $moderno-ciano;
+    color: $moderno-marca;
 
     .lousa-icone {
       width: 36px;
@@ -157,7 +153,7 @@
       position: absolute;
       inset: -1px;
       border-radius: 50%;
-      border: 1px solid $moderno-ciano;
+      border: 1px solid $moderno-marca;
       animation: lousa-pulsar 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
     }
   }
@@ -192,7 +188,7 @@
     color: $moderno-texto-3;
 
     &:focus-within {
-      border-color: $moderno-ciano;
+      border-color: $moderno-marca;
     }
 
     input {
@@ -203,7 +199,7 @@
       outline: 0;
       background: none;
       color: $moderno-texto;
-      caret-color: $moderno-ciano;
+      caret-color: $moderno-marca;
       font: inherit;
     }
   }
@@ -260,8 +256,8 @@
       font-variant-numeric: tabular-nums;
 
       &.is-atual {
-        border-color: rgba($moderno-ciano, 0.6);
-        background: rgba($moderno-ciano, 0.14);
+        border-color: rgba($moderno-marca, 0.6);
+        background: rgba($moderno-marca, 0.14);
       }
 
       small {
@@ -330,7 +326,7 @@
     padding: 8px;
     border: 1px solid $moderno-borda;
     border-radius: 16px;
-    background: #0b0f16;
+    background: $moderno-superficie;
     box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.9);
 
     button {
@@ -381,7 +377,7 @@
     padding: 6px;
     border: 1px solid $moderno-borda;
     border-radius: 18px;
-    background: #0b0f16;
+    background: $moderno-superficie;
 
     button {
       width: 44px;
@@ -507,6 +503,7 @@
 }
 
 .lousa-celular {
+  font-family: $moderno-sans;
   position: fixed;
   right: 18px;
   bottom: 72px;
@@ -518,8 +515,8 @@
   padding: 16px;
   max-width: 260px;
   border-radius: 14px;
-  background: var(--lousa-painel, #15181c);
-  color: #e9ecef;
+  background: $moderno-superficie;
+  color: $moderno-texto;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   font-size: 13px;
   text-align: center;
@@ -529,14 +526,14 @@
   }
 
   a {
-    color: #a5d8ff;
+    color: $moderno-marca-tinta;
     word-break: break-all;
   }
 
   button {
     padding: 6px 12px;
     border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    border: 1px solid $moderno-borda-forte;
     background: transparent;
     color: inherit;
     cursor: pointer;

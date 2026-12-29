@@ -48,7 +48,7 @@
     padding: 2px 9px;
     border-radius: 999px;
     border: 1px solid $lousa-border;
-    background: rgba(233, 236, 239, 0.05);
+    background: rgba(251, 250, 247, 0.05);
     color: $lousa-muted;
     font: inherit;
     font-size: 12px;
@@ -58,13 +58,13 @@
 
     &:hover {
       color: $lousa-chalk;
-      border-color: rgba(233, 236, 239, 0.3);
+      border-color: rgba(251, 250, 247, 0.3);
     }
 
     &.is-active {
       color: $lousa-accent;
-      border-color: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.45);
-      background: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.12);
+      border-color: rgba(var(--lousa-accent-rgb, 251, 154, 50), 0.45);
+      background: rgba(var(--lousa-accent-rgb, 251, 154, 50), 0.12);
     }
   }
 
@@ -93,7 +93,7 @@
 
     &:hover {
       opacity: 0.9;
-      background: rgba(233, 236, 239, 0.06);
+      background: rgba(251, 250, 247, 0.06);
     }
   }
 
@@ -104,7 +104,7 @@
   li.is-current button {
     opacity: 1;
     color: $lousa-accent;
-    background: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.12);
+    background: rgba(var(--lousa-accent-rgb, 251, 154, 50), 0.12);
   }
 
   &__num {
@@ -140,7 +140,7 @@
 
     &:hover {
       opacity: 0.95;
-      background: rgba(233, 236, 239, 0.06);
+      background: rgba(251, 250, 247, 0.06);
     }
   }
 
@@ -159,7 +159,7 @@
     height: 22px;
     border-radius: 50%;
     background: $lousa-accent;
-    color: #04060a;
+    color: #201308;
     font-size: 12px;
     font-weight: 700;
     display: inline-flex;
@@ -221,7 +221,7 @@
 
     &:hover {
       color: $lousa-chalk;
-      background: rgba(233, 236, 239, 0.06);
+      background: rgba(251, 250, 247, 0.06);
     }
   }
 
@@ -229,9 +229,9 @@
     width: 100%;
     margin: 1px 0;
     padding: 4px 8px;
-    border: 1px solid rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.45);
+    border: 1px solid rgba(var(--lousa-accent-rgb, 251, 154, 50), 0.45);
     border-radius: 8px;
-    background: rgba(233, 236, 239, 0.06);
+    background: rgba(251, 250, 247, 0.06);
     color: $lousa-chalk;
     font: inherit;
     font-size: 14px;
@@ -258,7 +258,7 @@
     padding: 4px 8px;
     border: 1px solid $lousa-border;
     border-radius: 999px;
-    background: rgba(233, 236, 239, 0.05);
+    background: rgba(251, 250, 247, 0.05);
     color: $lousa-chalk;
     font: inherit;
     font-size: 12px;
@@ -266,13 +266,13 @@
     cursor: pointer;
 
     &:hover {
-      border-color: rgba(233, 236, 239, 0.3);
+      border-color: rgba(251, 250, 247, 0.3);
     }
 
     &--principal {
       color: $lousa-accent;
-      border-color: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.45);
-      background: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.12);
+      border-color: rgba(var(--lousa-accent-rgb, 251, 154, 50), 0.45);
+      background: rgba(var(--lousa-accent-rgb, 251, 154, 50), 0.12);
     }
   }
 
@@ -323,7 +323,7 @@
     padding: 3px 7px;
     border: 1px solid $lousa-border;
     border-radius: 6px;
-    background: rgba(233, 236, 239, 0.05);
+    background: rgba(251, 250, 247, 0.05);
     color: $lousa-chalk;
     font: inherit;
     font-size: 12px;
@@ -331,7 +331,7 @@
 
     &:hover {
       color: $lousa-accent;
-      border-color: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.45);
+      border-color: rgba(var(--lousa-accent-rgb, 251, 154, 50), 0.45);
     }
   }
 }
@@ -351,7 +351,7 @@
   right: 16px;
   z-index: 4;
   padding: 6px 14px;
-  border: 1px solid rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.45);
+  border: 1px solid rgba(var(--lousa-accent-rgb, 251, 154, 50), 0.45);
   border-radius: 999px;
   background: $lousa-panel;
   color: $lousa-chalk;

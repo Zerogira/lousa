@@ -620,8 +620,8 @@ export default defineConfig(({ mode }) => {
           start_url: "/",
           id: "excalidraw",
           display: "standalone",
-          theme_color: "#121212",
-          background_color: "#ffffff",
+          theme_color: "#211d1a",
+          background_color: "#211d1a",
           file_handlers: [
             {
               action: "/",

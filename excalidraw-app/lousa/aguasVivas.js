@@ -11,11 +11,11 @@ export function criarAguasVivas(host, canvas) {
   const SS = 2; // offscreen samples per cell, per axis
 
   const PALETTES = {
-    auto: { a: [92, 226, 240], b: [164, 140, 255], tempo: 1, size: 1 },
+    auto: { a: [251, 154, 50], b: [254, 215, 166], tempo: 1, size: 1 },
     fast: { a: [98, 240, 192], b: [92, 194, 255], tempo: 1.55, size: 0.86 },
     think: { a: [168, 132, 255], b: [238, 140, 214], tempo: 0.66, size: 1.14 },
   };
-  const ACCENTS = ["#f9a8d4", "#fcd34d", "#86efac", "#c4b5fd"];
+  const ACCENTS = ["#feb554", "#fed7a6", "#ed8600", "#fbfaf7"];
   const RAMP = [
     [".", ","],
     ["'", "`"],
@@ -216,7 +216,7 @@ export function criarAguasVivas(host, canvas) {
         seed: Math.random() * 6.28,
         g: SNOW[(Math.random() * SNOW.length) | 0],
         run: Math.random() < 0.16 ? 2 + ((Math.random() * 3) | 0) : 1,
-        style: `rgba(150,172,205,${a.toFixed(3)})`,
+        style: `rgba(186,170,154,${a.toFixed(3)})`,
       });
     }
   }

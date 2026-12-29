@@ -27,7 +27,7 @@
     padding: 3px 7px;
     border-radius: 6px;
     border: 1px solid $lousa-border;
-    background: rgba(233, 236, 239, 0.05);
+    background: rgba(251, 250, 247, 0.05);
     color: inherit;
     font: inherit;
     font-size: 12px;
@@ -35,8 +35,8 @@
 
     &.is-active {
       color: $lousa-accent;
-      border-color: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.5);
-      background: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.14);
+      border-color: rgba(var(--lousa-accent-rgb, 251, 154, 50), 0.5);
+      background: rgba(var(--lousa-accent-rgb, 251, 154, 50), 0.14);
     }
   }
 
@@ -64,7 +64,7 @@
     height: 28px;
     border-radius: 6px;
     border: 1px solid $lousa-border;
-    background: rgba(233, 236, 239, 0.05);
+    background: rgba(251, 250, 247, 0.05);
     color: inherit;
   }
 
@@ -72,8 +72,8 @@
     margin-top: 4px;
     height: 32px;
     border-radius: 8px;
-    border: 1px solid rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.45);
-    background: rgba(var(--lousa-accent-rgb, 124, 232, 242), 0.16);
+    border: 1px solid rgba(var(--lousa-accent-rgb, 251, 154, 50), 0.45);
+    background: rgba(var(--lousa-accent-rgb, 251, 154, 50), 0.16);
     color: $lousa-accent;
     font: inherit;
     font-size: 13px;
