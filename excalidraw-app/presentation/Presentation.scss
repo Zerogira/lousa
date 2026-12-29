@@ -627,3 +627,14 @@
     max-width: none;
   }
 }
+
+// Ícones do pack no lugar dos símbolos de texto
+.lousa-bar__arrow svg,
+.lousa-bar__full svg {
+  display: block;
+}
+
+.lousa-material__btn svg {
+  margin-right: 6px;
+  vertical-align: -3px;
+}

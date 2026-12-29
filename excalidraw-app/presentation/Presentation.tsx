@@ -36,6 +36,21 @@ import { buildSections } from "../lousa/sections";
 import { NavegadorPassos } from "../lousa/NavegadorPassos";
 
 import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowRightToLine,
+  BookOpen,
+  Eraser,
+  MousePointer2,
+  Palette,
+  Pencil,
+  RectangleHorizontal,
+  Smartphone,
+  Type,
+  X,
+} from "../lousa/lontra-icons";
+
+import {
   CamadaEfeitos,
   cenaParaTela,
   prefersReducedMotion,
@@ -2309,7 +2324,7 @@ export function PresentationScene(props: {
               setShowStyleMenu(false);
             }}
           >
-            ↖
+            <MousePointer2 size={18} />
           </button>
 
           <div className="lousa-caneta-bar__pen-wrap">
@@ -2330,7 +2345,7 @@ export function PresentationScene(props: {
                 }
               }}
             >
-              ✎
+              <Pencil size={18} />
             </button>
 
             {showStyleMenu && (
@@ -2381,7 +2396,7 @@ export function PresentationScene(props: {
               setShowStyleMenu(false);
             }}
           >
-            ⌫
+            <Eraser size={18} />
           </button>
 
           <button
@@ -2397,7 +2412,7 @@ export function PresentationScene(props: {
               setShowStyleMenu(false);
             }}
           >
-            ▭
+            <RectangleHorizontal size={18} />
           </button>
 
           <button
@@ -2413,7 +2428,7 @@ export function PresentationScene(props: {
               setShowStyleMenu(false);
             }}
           >
-            T
+            <Type size={18} />
           </button>
 
           <button
@@ -2423,7 +2438,7 @@ export function PresentationScene(props: {
             aria-label="Limpar passo"
             onClick={clearCurrentStepStrokes}
           >
-            ✕
+            <X size={18} />
           </button>
 
           <div className="lousa-caneta-bar__sep" aria-hidden="true" />
@@ -2437,7 +2452,7 @@ export function PresentationScene(props: {
             aria-label={`Trocar tema (atual: ${tema.nome})`}
             onClick={() => handleChangeConfig({ tema: proximoTema(tema.id) })}
           >
-            ▧
+            <Palette size={18} />
           </button>
 
           {CORES_CANETA.map((c) => (
@@ -2541,8 +2556,9 @@ export function PresentationScene(props: {
           onClick={(e) => {
             // sem foco preso num botão da barra: as teclas (F, setas...)
             // continuam valendo depois do clique
-            if (e.target instanceof HTMLButtonElement) {
-              e.target.blur();
+            // o alvo pode ser o desenho (svg) dentro do botão
+            if (e.target instanceof Element) {
+              e.target.closest("button")?.blur();
             }
           }}
         >
@@ -2553,7 +2569,7 @@ export function PresentationScene(props: {
             disabled={frameIndex === 0}
             aria-label="Passo anterior"
           >
-            ←
+            <ArrowLeft size={22} />
           </button>
           <div className="lousa-bar__groups">
             {sections.map((section, sIdx) => (
@@ -2596,7 +2612,7 @@ export function PresentationScene(props: {
             disabled={frameIndex === frames.length - 1}
             aria-label="Próximo passo"
           >
-            →
+            <ArrowRight size={22} />
           </button>
           <button
             type="button"
@@ -2606,7 +2622,7 @@ export function PresentationScene(props: {
             title="Ir para o fim, com tudo revelado (End)"
             aria-label="Ir para o fim"
           >
-            ⇥
+            <ArrowRightToLine size={22} />
           </button>
           {!isFlatMode && sections[currentSectionIndex]?.titulo && (
             <span className="lousa-bar__section">
@@ -2635,7 +2651,7 @@ export function PresentationScene(props: {
               vinculo.ligar();
             }}
           >
-            📱
+            <Smartphone size={18} />
           </button>
         </div>
       )}
@@ -2709,7 +2725,8 @@ export function PresentationScene(props: {
                 aria-expanded={mostrarMaterial}
                 onClick={() => setMostrarMaterial((v) => !v)}
               >
-                📖 Material
+                <BookOpen size={15} />
+                Material
               </button>
             </>
           ) : (
@@ -2733,7 +2750,8 @@ export function PresentationScene(props: {
                   rel="noopener noreferrer"
                   title={material[0].url}
                 >
-                  📖 Material
+                  <BookOpen size={15} />
+                  Material
                 </a>
               ) : (
                 <button
@@ -2742,7 +2760,8 @@ export function PresentationScene(props: {
                   aria-expanded={mostrarMaterial}
                   onClick={() => setMostrarMaterial((v) => !v)}
                 >
-                  📖 Material ({material.length})
+                  <BookOpen size={15} />
+                  Material ({material.length})
                 </button>
               )}
             </>
